@@ -32,6 +32,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -80,6 +81,8 @@ internal class TranscriptionRunner(
     private val saves = Mutex()
     private var prepared = false
     private val runs = AtomicInteger()
+    /** How many wait in [alone] for the work to pause. */
+    private val pauses = AtomicInteger()
     @Volatile private var current: Current? = null
 
     /** Why the requests, and the rest of the library, were left when last looked at. */
@@ -140,12 +143,14 @@ internal class TranscriptionRunner(
             while (true) {
                 // Taken anew for each recording, so that whoever waits for a pause gets one.
                 val more = lock.withLock {
+                    if (pauses.get() > 0) return@withLock true
                     writeStatuses()
                     val request = pass.next() ?: return@withLock false
                     if (request.explicit) onExplicit()
                     pass.note(request, process(request, pass))
                 }
                 if (!more) break
+                if (pauses.get() > 0) yield()
             }
         } finally {
             withContext(NonCancellable) {
@@ -222,8 +227,14 @@ internal class TranscriptionRunner(
 
     /** Interrupts the current recording and does [action] while nothing is running. */
     suspend fun <T> alone(action: suspend () -> T): T {
-        current?.job?.cancel(Yield())
-        return lock.withLock { saves.withLock { action() } }
+        // Counted first: a recording that is being picked at this moment sees it and gives way too.
+        pauses.incrementAndGet()
+        try {
+            current?.job?.cancel(Yield())
+            return lock.withLock { saves.withLock { action() } }
+        } finally {
+            pauses.decrementAndGet()
+        }
     }
 
     /** The user says the sides of this call are reversed. */
@@ -296,6 +307,7 @@ internal class TranscriptionRunner(
         refresh()
         // Asked for by hand while this one was being picked.
         if (pass.nextRequest()?.priority == Priority.BY_HAND) makeWay()
+        if (pauses.get() > 0) job.cancel(Yield())
         try {
             job.await()
         } catch (_: Yield) {

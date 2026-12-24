@@ -209,8 +209,9 @@ class ControllerTest {
         library.rows.value += "old" to recording("old", local = false)
         controller.transcribe("old", Engine.GEMINI)
         controller.transcribe("today", Engine.GEMINI)
+        // The second connection only after the first has made the database.
+        eventually { controller.state.value.queued == 2 }
         val queue = RequestQueue(SpeechDb(app, File(app.noBackupFilesDir, "speech/speech.db")))
-        eventually { queue.size() == 2 }
         assertEquals(mapOf("old" to true, "today" to false), queue.all().associate { it.recordingId to it.fromDrive })
     }
 
