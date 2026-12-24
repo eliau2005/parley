@@ -1,7 +1,10 @@
 name: Release
 
-# Started by the owner: Actions > Release > Run workflow. The version comes from the commits since the last release.
+# Every feature or fix that lands on main becomes a release. Other changes only run the short first job. Started by hand,
+# it can also raise the major number. The version comes from the commits since the last release.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       bump:
@@ -22,11 +25,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Builds without the signing key: Gradle plugins and dependencies run here and must never be able to read it.
-  build:
+  # A few seconds: is there anything to release?
+  plan:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -36,16 +39,35 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Next version and notes
         id: plan
         env:
-          BUMP: ${{ inputs.bump }}
+          BUMP: ${{ inputs.bump || 'auto' }}
         run: |
-          mkdir out
-          version=$(tools/release-plan.sh "$BUMP" out/notes.md)
+          version=$(tools/release-plan.sh "$BUMP" notes.md)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          { echo "## Parley $version"; cat out/notes.md; } >> "$GITHUB_STEP_SUMMARY"
+          if [[ -z $version ]]; then echo "Nothing to release." >> "$GITHUB_STEP_SUMMARY"; exit; fi
+          { echo "## Parley $version"; cat notes.md; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.version != ''
+        with:
+          name: notes
+          path: notes.md
+          retention-days: 7
+
+  # Builds without the signing key: Gradle plugins and dependencies run here and must never be able to read it.
+  build:
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -54,8 +76,9 @@ jobs:
       # exactly these files in the pull request.
       - name: Build
         env:
-          VERSION: ${{ steps.plan.outputs.version }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
+          mkdir out
           ./gradlew --no-daemon --no-build-cache --console=plain "-Pparley.version=$VERSION" :app:assembleRelease
           cp app/build/outputs/apk/release/app-release-unsigned.apk out/unsigned.apk
           cp app/build/outputs/mapping/release/mapping.txt out/mapping.txt
@@ -67,7 +90,7 @@ jobs:
 
   # Waits for the owner's approval in the `release` environment, which alone holds the signing key.
   publish:
-    needs: build
+    needs: [plan, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: release
@@ -76,11 +99,14 @@ jobs:
       id-token: write
       attestations: write
     env:
-      VERSION: ${{ needs.build.outputs.version }}
+      VERSION: ${{ needs.plan.outputs.version }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: unsigned
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
       - name: Sign
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -120,6 +146,7 @@ jobs:
         # the line.
         run: |
           apk="parley-$VERSION.apk"
+          # shellcheck disable=SC2016 # The backticks are Markdown.
           {
             cat notes.md
             printf -- '\n---\n\nFor Android 13 and later, 64-bit ARM.\n\nSHA-256: `%s`\n\n' "$(cut -d' ' -f1 "$apk.sha256")"
