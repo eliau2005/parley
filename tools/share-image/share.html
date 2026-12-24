@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!-- The picture that appears when a link to the website is shared. make.sh turns it into site/share-en.png and share-he.png.
+     1200 x 630. Some apps cut a square out of the middle, so the name, the headline and the phone stay within the middle
+     630. Open share.html#en or share.html#he to see one. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>Share image</title>
+<style>
+@font-face { font-family: Rubik; src: url(../../site/fonts/rubik-latin.woff2); font-weight: 300 900; unicode-range: U+0000-00FF; }
+@font-face { font-family: Rubik; src: url(../../site/fonts/rubik-hebrew.woff2); font-weight: 300 900; unicode-range: U+0590-05FF; }
+* { box-sizing: border-box; margin: 0; }
+article { display: none; position: relative; width: 1200px; height: 630px; overflow: hidden; background: #7A2F62; color: #FFFFFF; font-family: Rubik; }
+article:target { display: block; }
+.shapes, .line { position: absolute; left: 0; width: 1200px; }
+.shapes { top: 0; }
+.line { top: 482px; height: 116px; --mine: #A15C8C; --theirs: #75844F; }
+.played { --mine: #F2B0D5; --theirs: #B4D18B; clip-path: inset(0 440px 0 0); }
+[dir=rtl] .played { clip-path: inset(0 760px 0 0); }
+.mine { fill: var(--mine); }
+.theirs { fill: var(--theirs); }
+.middle { position: absolute; inset: 0 306px; display: flex; justify-content: space-between; }
+.words { width: 302px; padding-top: 48px; }
+.mark { display: block; width: 88px; }
+b { display: block; margin-top: 12px; font-size: 93px; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+[dir=rtl] h1 { font-size: 44px; line-height: 1.15; }
+[dir=rtl] b { direction: ltr; text-align: right; }
+h1 { margin-top: 16px; font-size: 45px; font-weight: 700; line-height: 1.08; color: #FFD8EB; }
+img { width: 272px; height: 574px; margin-top: 42px; border: 9px solid #1D1B1D; border-radius: 38px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position: absolute"><defs>
+  <path id="cookie" d="M50.0 1.0L52.5 1.5L54.9 2.9L57.1 4.9L59.1 7.2L60.9 9.3L62.7 10.8L64.7 11.7L67.0 11.8L69.6 11.5L72.5 11.0L75.5 10.7L78.4 11.0L80.8 12.0L82.7 13.7L83.8 16.2L84.4 19.1L84.5 22.1L84.5 24.9L84.8 27.4L85.5 29.5L86.9 31.2L89.0 32.7L91.4 34.1L94.0 35.7L96.2 37.6L97.7 39.9L98.3 42.3L98.0 45.0L96.8 47.5L95.0 50.0L93.1 52.3L91.5 54.4L90.5 56.4L90.3 58.6L90.7 60.9L91.6 63.5L92.6 66.4L93.3 69.3L93.3 72.0L92.4 74.5L90.7 76.4L88.3 77.8L85.5 78.7L82.5 79.3L79.8 79.8L77.6 80.6L75.8 81.9L74.5 83.8L73.5 86.2L72.5 89.0L71.3 91.7L69.6 94.1L67.5 95.7L65.1 96.4L62.4 96.2L59.6 95.2L56.9 93.8L54.5 92.4L52.2 91.4L50.0 91.0L47.8 91.4L45.5 92.4L43.1 93.8L40.4 95.2L37.6 96.2L34.9 96.4L32.5 95.7L30.4 94.1L28.7 91.7L27.5 89.0L26.5 86.2L25.5 83.8L24.2 81.9L22.4 80.6L20.2 79.8L17.5 79.3L14.5 78.7L11.7 77.8L9.3 76.4L7.6 74.5L6.7 72.0L6.7 69.3L7.4 66.4L8.4 63.5L9.3 60.9L9.7 58.6L9.5 56.4L8.5 54.4L6.9 52.3L5.0 50.0L3.2 47.5L2.0 45.0L1.7 42.3L2.3 39.9L3.8 37.6L6.0 35.7L8.6 34.1L11.0 32.7L13.1 31.2L14.5 29.5L15.2 27.4L15.5 24.9L15.5 22.1L15.6 19.1L16.2 16.2L17.3 13.7L19.2 12.0L21.6 11.0L24.5 10.7L27.5 11.0L30.4 11.5L33.0 11.8L35.3 11.7L37.3 10.8L39.1 9.3L40.9 7.2L42.9 4.9L45.1 2.9L47.5 1.5Z"/>
+  <path id="clover" d="M50 13a24 24 0 0 1 37 37 24 24 0 0 1-37 37 24 24 0 0 1-37-37 24 24 0 0 1 37-37z"/>
+  <g id="call">
+        <rect class="theirs" x="-30" y="62" width="120" height="54" rx="11"/>
+        <rect class="mine" x="64" y="0" width="150" height="54" rx="11"/>
+        <rect class="theirs" x="228" y="62" width="96" height="54" rx="11"/>
+        <rect class="mine" x="300" y="0" width="70" height="54" rx="11"/>
+        <rect class="theirs" x="384" y="62" width="150" height="54" rx="11"/>
+        <rect class="mine" x="520" y="0" width="130" height="54" rx="11"/>
+        <rect class="theirs" x="650" y="62" width="170" height="54" rx="11"/>
+        <rect class="mine" x="800" y="0" width="90" height="54" rx="11"/>
+        <rect class="theirs" x="900" y="62" width="44" height="54" rx="11"/>
+        <rect class="mine" x="938" y="0" width="120" height="54" rx="11"/>
+        <rect class="theirs" x="1052" y="62" width="96" height="54" rx="11"/>
+        <rect class="mine" x="1130" y="0" width="110" height="54" rx="11"/>
+  </g>
+</defs></svg>
+<article id="en" lang="en" dir="ltr">
+  <svg class="shapes" viewBox="0 0 1200 630"><use href="#cookie" transform="translate(-150 -170) scale(4.3)" fill="#8D4274"/><use href="#clover" transform="translate(935 -130) scale(4.2)" fill="#486524"/></svg>
+  <svg class="line" viewBox="0 0 1200 116"><use href="#call"/></svg>
+  <svg class="line played" viewBox="0 0 1200 116"><use href="#call"/></svg>
+  <div class="middle">
+    <div class="words">
+      <svg class="mark" viewBox="18 18 72 72"><rect x="18" y="18" width="72" height="72" rx="20" fill="#F6EDF2"/><path fill="#7A2F62" d="M32 36h20a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5H32a5 5 0 0 1-5-5v-5a5 5 0 0 1 5-5zM75 36h1a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-5a5 5 0 0 1 5-5z"/><path fill="#486524" d="M32 57h1a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-5a5 5 0 0 1 5-5zM48 57h28a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5H48a5 5 0 0 1-5-5v-5a5 5 0 0 1 5-5z"/></svg>
+      <b>Parley</b>
+      <h1>Read your phone calls like&nbsp;a&nbsp;chat</h1>
+    </div>
+    <img src="../../site/screens/call-en-light.webp" alt="">
+  </div>
+</article>
+<article id="he" lang="he" dir="rtl">
+  <svg class="shapes" viewBox="0 0 1200 630"><use href="#cookie" transform="translate(-150 -170) scale(4.3)" fill="#8D4274"/><use href="#clover" transform="translate(935 -130) scale(4.2)" fill="#486524"/></svg>
+  <svg class="line" viewBox="0 0 1200 116"><use href="#call"/></svg>
+  <svg class="line played" viewBox="0 0 1200 116"><use href="#call"/></svg>
+  <div class="middle">
+    <div class="words">
+      <svg class="mark" viewBox="18 18 72 72"><rect x="18" y="18" width="72" height="72" rx="20" fill="#F6EDF2"/><path fill="#7A2F62" d="M32 36h20a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5H32a5 5 0 0 1-5-5v-5a5 5 0 0 1 5-5zM75 36h1a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-5a5 5 0 0 1 5-5z"/><path fill="#486524" d="M32 57h1a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-5a5 5 0 0 1 5-5zM48 57h28a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5H48a5 5 0 0 1-5-5v-5a5 5 0 0 1 5-5z"/></svg>
+      <b>Parley</b>
+      <h1>לקרוא שיחות<br>טלפון כמו צ׳אט</h1>
+    </div>
+    <img src="../../site/screens/call-he-light.webp" alt="">
+  </div>
+</article>
+</body>
+</html>
