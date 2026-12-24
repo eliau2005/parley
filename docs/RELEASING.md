@@ -21,7 +21,7 @@ a protected `main` it could be merged only with an extra personal token. Tags al
 | CI, `app`, `core/domain` or the build itself: also renders every screen | " | 12–17 minutes |
 | PR title | When opened, pushed or renamed | seconds |
 | Cache | On `main`, only when dependencies or build files changed | 10–14 minutes |
-| Release | By hand | 8–12 minutes, plus approval |
+| Release | Every push to `main`; builds only for a feature or a fix | Seconds, or 8–12 minutes plus approval |
 
 Nothing is tested again on `main`: a pull request must be up to date before merging, so the files are the same. Standard
 runners are free for public repositories.
@@ -71,13 +71,11 @@ gh secret list --env release     # names only
     <https://eliau2005.github.io/parley/> and the policy <https://eliau2005.github.io/parley/privacy/> come first.
 
 ## Every later release
-1. Merge what should be in it.
-2. Actions > Release > Run workflow, or `gh workflow run release.yml`. (`-f bump=major` only for a deliberate 1.0.0, 2.0.0…)
-3. When it waits, open the run: its summary shows the version and the notes. If they are right, *Review deployments* >
+1. Merge a pull request. A `feat`, `fix` or `perf` title starts the release by itself; other kinds release nothing.
+   A deliberate 1.0.0, 2.0.0… is started by hand: `gh workflow run release.yml -f bump=major`.
+2. When it waits, open the run: its summary shows the version and the notes. If they are right, *Review deployments* >
    approve. If not, reject; nothing was published, and a corrected title in a new pull request changes the next notes.
-4. Install it on your own phone from Settings > Updates.
-
-It stops by itself when nothing users would notice has changed.
+3. Install it on your own phone from Settings > Updates.
 
 **If publishing fails** after signing, delete the draft on the releases page and use *Re-run failed jobs*.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Decides the next version from the commits on main since the last release tag, and writes its notes.
-# Usage: release-plan.sh auto|major NOTES_FILE     Prints the version, or fails when there is nothing to release.
+# Usage: release-plan.sh auto|major NOTES_FILE     Prints the version, or nothing when there is nothing to release.
 #
 # Every commit on main is one squashed pull request whose title is "feat: …", "fix: …", "perf: …" or a kind that users do
 # not notice (docs, ci, build, test, refactor, chore). A feature raises the minor number, a fix the patch number. The
@@ -19,7 +19,7 @@ if [[ $bump == major ]]; then version=$((${major:-0} + 1)).0.0
 elif [[ -z $last ]]; then version=0.1.0
 elif [[ -n $features ]]; then version=$major.$((minor + 1)).0
 elif [[ -n $fixes ]]; then version=$major.$minor.$((patch + 1))
-else echo "Nothing users would notice has changed since $last." >&2; exit 1
+else echo "Nothing users would notice has changed since $last." >&2; exit 0
 fi
 
 # "feat(library): search by date (#12)" -> "- Search by date"
