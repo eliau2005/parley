@@ -1,0 +1,191 @@
+/* A call is two voices: plum is the reader, moss is the other person. Those two colours mean nothing else on this site,
+   except that links are plum, as in the app. Headings are in Rubik, drawn for Hebrew and Latin together and served from this site
+   (fonts/OFL.txt); everything else is in the device's own typeface. */
+@font-face { font-family: Rubik; src: url(fonts/rubik-latin.woff2) format("woff2"); font-weight: 300 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-200B, U+2010-206F, U+20AC, U+2122; }
+@font-face { font-family: Rubik; src: url(fonts/rubik-hebrew.woff2) format("woff2"); font-weight: 300 900; font-display: swap; unicode-range: U+0590-05FF, U+200C-200F, U+20AA, U+FB1D-FB4F; }
+:root {
+  color-scheme: light dark;
+  --page: #FCF9FB; --text: #1D1B1D; --soft: #4C464A; --line: #CEC5CA; --panel: #F1EDEF;
+  --me: #7A2F62; --me-box: #F6DFEB; --me-text: #5F174A;
+  --other: #486524; --other-box: #DDE8CB; --other-text: #334C10;
+  --button-text: #FFFFFF; --band: #7A2F62; --band-text: #FFFFFF; --band-soft: #F6DFEB; --frame: #1D1B1D;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #151315; --text: #E7E1E5; --soft: #CEC5CA; --line: #4C464A; --panel: #211F21;
+    --me: #F2B0D5; --me-box: #572B49; --me-text: #FFD8EB;
+    --other: #B4D18B; --other-box: #38472A; --other-text: #DDE8CB;
+    --button-text: #4B0F39; --band: #572B49; --band-text: #FFFFFF; --band-soft: #FFD8EB; --frame: #4C464A;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--text); font: 1.0625rem/1.65 system-ui, sans-serif; }
+h1, h2, h3, p, ul, dl, dd, figure { margin: 0; }
+h1, h2, h3 { font-family: Rubik, system-ui, sans-serif; text-wrap: balance; }
+p, li, dd { text-wrap: pretty; overflow-wrap: break-word; }
+a { color: var(--me); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--me); outline-offset: 3px; border-radius: 4px; }
+:target { scroll-margin-top: 1.5rem; }
+
+.wrap { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
+.skip { position: absolute; inset-inline-start: 1rem; top: -5rem; padding: .5rem 1rem; background: var(--page); }
+.skip:focus { top: 1rem; }
+
+/* Top and bottom of every page */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; padding-block: 1rem; }
+.brand { display: flex; align-items: center; gap: .6rem; margin-inline-end: auto; color: var(--text); font: 700 1.375rem/1 Rubik, system-ui, sans-serif; text-decoration: none; }
+.brand svg { width: 2.25rem; height: 2.25rem; }
+.top nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
+.top nav a, .bottom a { display: inline-block; padding-block: .6rem; }
+.top nav .github { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1rem; border: 1.5px solid var(--line); border-radius: 1.5rem; color: var(--text); font-weight: 600; text-decoration: none; }
+.top nav .github:hover { border-color: var(--text); }
+.github svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }
+.github .star { width: 1rem; height: 1rem; margin-inline-start: .25rem; fill: var(--me); }
+.bottom { margin-top: 5rem; border-top: 1px solid var(--line); color: var(--soft); }
+.bottom .wrap { display: flex; flex-wrap: wrap; gap: 0 1.5rem; padding-block: 1rem 2rem; }
+
+.me { fill: var(--me); }
+.other { fill: var(--other); }
+
+/* Home. The page is a call: a timeline with the phone as its playhead, then speech bubbles from either side. */
+.home h1, .home h2 { font-weight: 800; letter-spacing: -.02em; }
+.home:lang(he) :is(h1, h2) { letter-spacing: 0; }
+.hero { position: relative; overflow: clip; padding-block: 1.5rem 0; }
+.hero .wrap { position: relative; z-index: 1; }
+.hero h1 { font-size: clamp(2.75rem, 1.6rem + 5vw, 5rem); line-height: 1; }
+.lead { max-width: 33rem; margin-top: 1.25rem; font-size: 1.25rem; line-height: 1.5; }
+.get { margin-top: 1.75rem; }
+.button { display: inline-flex; align-items: center; gap: .75rem; min-height: 3.75rem; padding: .75rem 1.75rem; border-radius: 1.25rem; background: var(--me); color: var(--button-text); font: 700 1.25rem/1.2 Rubik, system-ui, sans-serif; text-decoration: none; transition: border-radius .2s; }
+.button:hover, .button:active { border-radius: 2rem; }
+.button svg { width: 1.5rem; height: 1.5rem; fill: currentColor; }
+.about { margin-top: .75rem; color: var(--soft); }
+.source { max-width: 33rem; margin-top: 1.75rem; padding-inline-start: 1rem; border-inline-start: 4px solid var(--other); }
+
+.phone { display: block; align-self: start; width: 100%; height: auto; border: .625rem solid var(--frame); border-radius: 2.5rem; background: var(--frame); }
+.phone img { display: block; width: 100%; height: auto; border-radius: 1.875rem; }
+
+.timeline { position: absolute; inset-inline: 0; height: 11rem; direction: ltr; }
+.timeline::before, .timeline::after { content: ""; position: absolute; top: calc(50% - 2px); left: 0; width: 100%; height: 4px; background: var(--line); }
+.timeline::after { width: var(--now); background: var(--text); }
+.timeline svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.timeline .later { opacity: .28; }
+.timeline .played { clip-path: inset(0 calc(100% - var(--now)) 0 0); }
+.shapes { position: absolute; width: 0; height: 0; }
+
+.bubbles { display: grid; gap: 1.25rem; padding-top: 4.5rem; }
+.bubble { display: grid; overflow: clip; border-radius: 2.5rem; }
+.bubble h2 { font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem); line-height: 1.08; }
+.bubble p { margin-top: 1rem; font-size: 1.125rem; }
+.bubble a { color: inherit; }
+.bubble ul { margin-top: 1rem; padding-inline-start: 1.2rem; }
+.bubble li::marker { color: inherit; }
+.theirs { background: var(--other-box); color: var(--other-text); border-end-start-radius: .5rem; }
+.mine { background: var(--me-box); color: var(--me-text); border-end-end-radius: .5rem; }
+.words { padding: 2.25rem 1.5rem 0; }
+.peek { width: min(17.5rem, 78%); margin: 2rem auto -13rem; }
+.peek.end { margin: -11rem auto 0; order: -1; transform: translateY(-1px); }
+.bubble:has(.end) .words { padding-block: 2rem 2.25rem; }
+
+.private { padding-top: 6rem; }
+.private h2 { max-width: 20ch; font-size: clamp(2.25rem, 1.5rem + 3.4vw, 4rem); line-height: 1.05; }
+.three { display: grid; gap: 2rem; margin-top: 2.5rem; padding: 0; list-style: none; }
+.three li { margin: 0; }
+.three h3 { margin-top: 1rem; font-size: 1.375rem; line-height: 1.25; }
+.three p { margin-top: .4rem; color: var(--soft); }
+.shape { position: relative; display: grid; place-items: center; width: 5rem; height: 5rem; }
+.shape > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shape > .icon { inset: 1.5rem; width: 2rem; height: 2rem; }
+.bubble h2 span { display: block; }
+.shape b { position: relative; font: 800 1.75rem/1 Rubik, system-ui, sans-serif; }
+
+.install { margin-top: 6rem; padding-block: 4rem; background: var(--band); color: var(--band-text); }
+.install h2 { font-size: clamp(2.25rem, 1.5rem + 3.4vw, 4rem); line-height: 1.05; }
+.install a:not(.button) { color: inherit; }
+.install :focus-visible { outline-color: currentColor; }
+.install .three p, .install .about { color: var(--band-soft); }
+.install .button { background: var(--band-text); color: var(--band); }
+.install .shape { color: #5F174A; }
+.install .shape > svg { fill: #F6DFEB; }
+.install .three li:nth-child(2) .shape { color: #334C10; }
+.install .three li:nth-child(2) .shape > svg { fill: #DDE8CB; }
+
+.mebox { fill: var(--me-box); }
+.otherbox { fill: var(--other-box); }
+.mebox + .icon { fill: var(--me-text); }
+.otherbox + .icon { fill: var(--other-text); }
+.more { margin-top: 2rem; font-size: 1.125rem; }
+.law h2:nth-of-type(2) { margin-top: 2rem; }
+.law { padding-top: 4rem; }
+.law h2 { font-size: 1.5rem; letter-spacing: 0; }
+.law p { max-width: 44rem; margin-top: .5rem; color: var(--soft); }
+.home + .bottom { margin-top: 4rem; }
+
+@media (max-width: 35.99rem) {
+  /* The name and GitHub share the first row, the links have the second. */
+  .top { column-gap: 1.25rem; }
+  .top nav { display: contents; }
+  .top nav a:not(.github) { order: 1; }
+}
+@media (max-width: 57.99rem) {
+  .hero .phone { width: 15.5rem; margin: 2.5rem auto 0; }
+  .timeline { --now: 50%; bottom: 10rem; height: 7rem; }
+}
+@media (min-width: 36rem) and (max-width: 57.99rem) { .words { padding-inline: 2.5rem; } }
+@media (min-width: 58rem) {
+  .hero { --side: min(50vw - 1.25rem, 34rem); }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 3rem; padding-bottom: 0; }
+  .pitch { padding: 2rem 0 13rem; }
+  .timeline { bottom: 1.5rem; height: 9rem; --now: calc(50% + var(--side) - 11rem); }
+  [dir=rtl] .timeline { --now: calc(50% - var(--side) + 11rem); }
+  .bubble { width: 93%; grid-template-columns: minmax(0, 1fr) 19rem; gap: 3.5rem; padding-inline: 3.5rem; }
+  .bubble.mine { justify-self: end; grid-template-columns: 19rem minmax(0, 1fr); }
+  .words, .bubble:has(.end) .words { align-self: center; padding: 3.5rem 0; }
+  .peek { width: 19rem; margin: 3.5rem 0 -9.5rem; }
+  .peek.end { margin: -9.5rem 0 3.5rem; }
+  .bubble .long { align-self: start; margin-bottom: -4rem; }
+  .three { grid-template-columns: repeat(3, 1fr); gap: 3rem; }
+}
+/* Once, when the page opens: the call is played up to where the phone is. */
+@media (prefers-reduced-motion: no-preference) {
+  .timeline .played { animation: play 1.4s cubic-bezier(.3, 0, .1, 1) .15s backwards; }
+  @keyframes play { from { clip-path: inset(0 100% 0 0); } }
+}
+
+.facts dt { font-weight: 650; }
+.facts dd { color: var(--soft); }
+.facts dd + dt { margin-top: 1.25rem; }
+
+li + li { margin-top: .5rem; }
+li::marker { color: var(--soft); }
+
+/* Privacy policy */
+.policy header { padding-block: 2.5rem 0; }
+.policy h1 { font-size: clamp(2rem, 1.4rem + 2.6vw, 3rem); font-weight: 700; line-height: 1.15; }
+.date { margin-top: .75rem; color: var(--soft); }
+.short { margin-top: 2rem; padding: 1.5rem; border-radius: 1rem; background: var(--panel); }
+.short h2 { font-size: 1.25rem; }
+.short ul { margin-top: .75rem; }
+.contents { margin-top: 2rem; }
+.contents h2 { font-size: 1rem; }
+.contents ul { margin-top: .5rem; padding: 0; list-style: none; }
+.contents li + li { margin: 0; }
+.contents a { display: inline-block; padding-block: .3rem; }
+.policy section { padding-top: 3rem; }
+.policy ul { padding-inline-start: 1.25rem; }
+.policy .contents ul { padding: 0; }
+.policy section > * + * { margin-top: 1rem; }
+.policy section h2 { font-size: 1.625rem; line-height: 1.25; }
+.policy section h3 { margin-top: 2rem; font-size: 1.125rem; line-height: 1.4; }
+.policy section h3 + * { margin-top: .5rem; }
+.note { padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: .75rem; }
+
+@media (min-width: 60rem) {
+  .policy .columns { display: grid; grid-template-columns: 15rem minmax(0, 42rem); gap: 4rem; align-items: start; }
+  .contents { position: sticky; top: 1.5rem; margin-top: 3rem; }
+}
+@media print {
+  .top nav, .timeline, .contents, .skip { display: none; }
+}

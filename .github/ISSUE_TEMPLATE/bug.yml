@@ -1,0 +1,27 @@
+name: Something does not work
+description: אפשר לכתוב גם בעברית
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public.** Do not include recordings, transcripts, names or phone numbers, also not in screenshots."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+  - type: input
+    id: version
+    attributes:
+      label: Parley version
+      description: Settings > About
+    validations: { required: true }
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+    validations: { required: true }

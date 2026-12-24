@@ -1,0 +1,114 @@
+package app.parley.core
+
+import kotlinx.coroutines.flow.Flow
+import java.time.Instant
+
+data class ScanResult(val added: List<String>, val total: Int)
+
+/**
+ * The catalogue of calls: the single source of truth for every screen and worker. A row is never dropped because
+ * its audio left the phone. Implemented in :core:data.
+ */
+interface RecordingRepository {
+    /** Newest first. [query] matches names, numbers and transcript text. */
+    fun library(query: String = "", filter: LibraryFilter = LibraryFilter.ALL, partyKey: String? = null): Flow<List<LibraryItem>>
+    fun parties(): Flow<List<Party>>
+    fun stats(): Flow<LibraryStats>
+    fun recording(id: String): Flow<Recording?>
+    suspend fun get(id: String): Recording?
+
+    /** Reads the phone's recordings, call log and contacts into the catalogue. Read-only for the phone's files. */
+    suspend fun scan(): ScanResult
+
+    suspend fun pinContact(id: String, name: String?, number: String?)
+    suspend fun unpinContact(id: String)
+
+    /** Recordings with audio on the phone and no copy in the cloud, oldest first. */
+    suspend fun pendingBackup(): List<Recording>
+    suspend fun setRemote(id: String, remote: RemoteCopy?)
+    /**
+     * Adds a call that is in the cloud but not in the library. For one already here, sets its remote copy only when it
+     * has no audio on this phone: a call with local audio gets its remote copy only through [setRemote], from the
+     * uploader, after comparing MD5. Otherwise a different file in Drive would count as this one's backup.
+     */
+    suspend fun addFromCloud(recording: Recording)
+
+    /** Recordings with audio somewhere and transcript status NONE or QUEUED, newest first. */
+    suspend fun pendingTranscription(): List<Recording>
+    suspend fun setTranscriptStatus(id: String, status: TranscriptStatus)
+    /** RUNNING rows left by a process that died go back to QUEUED. */
+    suspend fun resetInterrupted()
+}
+
+interface TranscriptRepository {
+    fun transcript(recordingId: String): Flow<Transcript?>
+    suspend fun get(recordingId: String): Transcript?
+    /**
+     * Replaces any earlier transcript, updates the search index and marks the recording DONE (or NO_SPEECH when empty).
+     * An empty transcript never replaces one that has text: the old one stays and the recording is DONE.
+     */
+    suspend fun save(transcript: Transcript)
+    /** Renames speakers in one step; those not in [change] stay. Swapping is {ME: OTHER, OTHER: ME}. */
+    suspend fun relabel(recordingId: String, change: Map<Speaker, Speaker>)
+
+    /**
+     * Sets the text of the turn starting at [startMs] that now reads [expected]; does nothing and returns null if there is
+     * no such turn any more. Keeps the engine's text in [Turn.original]; writing that text back makes the turn untouched
+     * again. Returns the word changes worth offering to learn (often none, for example when a sentence was rewritten).
+     */
+    suspend fun editTurn(recordingId: String, startMs: Long, expected: String, text: String): List<WordChange>?
+}
+
+/** One or more whole words that the user replaced: "גמל" by "גב״ל". */
+data class WordChange(val from: String, val to: String)
+
+data class LearnedWord(val id: Long, val change: WordChange, val learnedAt: Instant, val timesUsed: Int)
+
+/**
+ * Words the user said to always correct. Applied to every transcript as it is saved, whatever engine made it. Learned only
+ * when the user says so, never guessed: a wrongly heard word may be a right one elsewhere. Stays on this phone.
+ */
+interface WordRepository {
+    fun words(): Flow<List<LearnedWord>>
+    /** Replaces an earlier rule for the same [WordChange.from]. */
+    suspend fun learn(change: WordChange)
+    suspend fun forget(id: Long)
+    /** How many places in how many calls already transcribed [change] would alter. Turns edited by hand are left out. */
+    suspend fun countExisting(change: WordChange): Occurrences
+    /** Alters them. They do not count as edited by hand. */
+    suspend fun applyToExisting(change: WordChange): Occurrences
+}
+
+data class Occurrences(val places: Int, val calls: Int)
+
+enum class AppLanguage(val tag: String?) { SYSTEM(null), ENGLISH("en"), HEBREW("iw") }
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class TranscribeWhen { AFTER_CALL, WHILE_CHARGING, MANUAL }
+
+data class Settings(
+    val onboardingDone: Boolean = false,
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = false,
+    /** Off until the user turns it on; recommended in onboarding and settings. */
+    val backupEnabled: Boolean = false,
+    val backupOnMeteredNetwork: Boolean = false,
+    /** Applies to new calls. Older recordings always wait for charging, unless asked for by hand. */
+    val transcribeWhen: TranscribeWhen = TranscribeWhen.AFTER_CALL,
+    /** Learn voices on this phone to tell who is speaking. Voiceprints never leave the phone. */
+    val voiceRecognition: Boolean = true,
+    /** Re-transcribe with Gemini when a key is set. Sends call audio to Google; off by default. */
+    val geminiEnabled: Boolean = false,
+    /**
+     * May Gemini also get calls whose audio is only in Drive? Off by default and asked separately, because Google's rules
+     * on data that comes from Drive are stricter, and a free Gemini key lets Google train on what it is sent.
+     */
+    val geminiFromDrive: Boolean = false,
+    /** Ask GitHub once a day for a newer Parley. */
+    val checkForUpdates: Boolean = true,
+)
+
+interface SettingsRepository {
+    val settings: Flow<Settings>
+    suspend fun current(): Settings
+    suspend fun update(change: (Settings) -> Settings)
+}

@@ -1,0 +1,72 @@
+# Parley
+
+An Android app for reading, searching and keeping your recorded calls.
+
+- **Transcribes Hebrew calls on the phone** and shows who said what. No server, no account.
+- **Search** names, numbers and everything that was said. Tap a line to hear it.
+- **Backs up to your own Google Drive**, if you want, and can then free space on the phone: the call stays in the library
+  and plays from Drive. Nothing is ever deleted from the phone unless you ask for it in the Free up space screen.
+- English and Hebrew. Android 13 or later, 64-bit ARM.
+
+**Parley does not record calls.** It reads the recordings that JemRec makes in `Recordings/JemRec`.
+
+<p>
+  <img src="site/screens/call-en-light.webp" width="230" alt="A call shown as a conversation, with the player below">
+  <img src="site/screens/library-search-en-light.webp" width="230" alt="Searching all calls for one word">
+  <img src="site/screens/settings-en-light.webp" width="230" alt="Settings, with the Google Drive backup">
+</p>
+
+The calls in these pictures are invented.
+
+[Website](https://eliau2005.github.io/parley/) · [Privacy policy](https://eliau2005.github.io/parley/privacy/) ·
+[Releases](https://github.com/eliau2005/parley/releases)
+
+## Install
+1. Download `parley-….apk` from the [latest release](https://github.com/eliau2005/parley/releases/latest) on the phone.
+2. Open it and allow the browser or file app to install it when Android asks.
+
+Parley then looks for a newer release once a day (this can be turned off) and installs one only after you tap and Android
+asks you. Your calls, transcripts and settings stay.
+
+To check a download: `gh attestation verify parley-0.1.0.apk --repo eliau2005/parley` proves that it was built from this
+repository, and the release shows its SHA-256.
+
+## Privacy
+Everything stays on the phone except what you turn on:
+
+| What | Sent to | When |
+|---|---|---|
+| Recordings, with name, number and time | Your own Google Drive | Backup is on (off at first). Parley can see only files it made itself. |
+| The audio of calls | Google Gemini, with your own key | Gemini is on (off at first). With a free key, Google may use it for training. Calls that are only in Drive need a second switch. |
+| Nothing about you; like any download, it shows your IP address | GitHub, Hugging Face | The speech model once, and a daily look for updates |
+
+There are no analytics, no ads and no server of ours. Voiceprints never leave the phone. The
+[privacy policy](https://eliau2005.github.io/parley/privacy/) has the details.
+
+## Recording calls and the law
+The rules for recording calls differ by country, and in some places by state. Some require everyone on the call to agree.
+Knowing and following the rules that apply to you, also for keeping and sharing recordings and transcripts, is your
+responsibility. This is not legal advice.
+
+## Build
+JDK 21 and an Android SDK with platform 37.0.
+```bash
+tools/gradle.sh testDebugUnitTest :app:lintDebug
+tools/gradle.sh :app:assembleDebug
+```
+Drive backup works only in a build that Google knows by its signature. For your own, see
+[Google Cloud](docs/GOOGLE-CLOUD.md#for-a-fork). Everything else works without that.
+
+- [Architecture, and the rules that must always hold](docs/ARCHITECTURE.md)
+- [Speech: how it works and what was measured](docs/SPEECH.md)
+- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Releasing](docs/RELEASING.md)
+
+## Credits
+Hebrew speech recognition: [zipformer2-66m-streaming-he](https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he) by
+Yakov Kolani, trained on ivrit.ai data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Telling voices apart:
+3D-Speaker CAM++. Running both on the phone: sherpa-onnx. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Licence
+[Apache-2.0](LICENSE). The speech models have their own licences, see above.
+
+Parley is not affiliated with JemRec, Google or the messengers whose calls it can show.

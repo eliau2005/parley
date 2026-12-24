@@ -1,0 +1,50 @@
+package app.parley.data
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import app.parley.core.Settings
+import app.parley.core.ThemeMode
+import app.parley.core.TranscribeWhen
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class SettingsTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val store by lazy { PreferenceDataStoreFactory.create { folder.root.resolve("settings.preferences_pb") } }
+    private val settings by lazy { DataStoreSettingsRepository(store) }
+
+    @Test fun `defaults, then what was saved`() = runTest {
+        assertEquals(Settings(), settings.current())
+        val changed = Settings(
+            onboardingDone = true, theme = ThemeMode.DARK, dynamicColor = true, backupEnabled = true,
+            backupOnMeteredNetwork = true, transcribeWhen = TranscribeWhen.MANUAL, voiceRecognition = false,
+            geminiEnabled = true, geminiFromDrive = true, checkForUpdates = false,
+        )
+        settings.update { changed }
+        assertEquals(changed, settings.current())
+    }
+
+    @Test fun `changes at the same time do not undo each other`() = runTest {
+        launch { settings.update { it.copy(backupEnabled = true) } }
+        launch { settings.update { it.copy(theme = ThemeMode.LIGHT) } }.join()
+        testScheduler.advanceUntilIdle()
+        settings.update { it.copy(onboardingDone = true) }
+        assertEquals(Settings(onboardingDone = true, backupEnabled = true, theme = ThemeMode.LIGHT), settings.current())
+    }
+
+    @Test fun `settings saved before updates existed stay, and checking is on`() = runTest {
+        store.edit { it[stringPreferencesKey("theme")] = "DARK" }
+        assertEquals(Settings(theme = ThemeMode.DARK, checkForUpdates = true), settings.current())
+    }
+
+    @Test fun `an unknown value falls back to the default`() = runTest {
+        store.edit { it[stringPreferencesKey("theme")] = "SEPIA" }
+        assertEquals(ThemeMode.SYSTEM, settings.current().theme)
+    }
+}

@@ -1,0 +1,48 @@
+# Parley
+
+Android app that keeps a searchable, readable library of recorded phone and messenger calls. It transcribes on the
+phone, can back up to the user's own Google Drive, and can free space on the phone while keeping every call one tap away.
+
+Recordings are made by another app (JemRec, `Recordings/JemRec/yyyyMMdd_HHmmss_in|out[_app][_caller].ogg`). Parley never
+records. In Drive it touches only its own files, marked with `parley_*` properties, in its own folder: under the
+`drive.file` scope, other apps of the same Google Cloud project could be visible to it, and it must never change theirs.
+
+## Rules that must always hold
+1. **Nothing is deleted from the phone except by the user in the Free up space screen.** `SpaceManager` in `:cloud:drive`
+   is the only caller of `MediaStore.createDeleteRequest`, and nothing in Parley calls `ContentResolver.delete` or
+   `File.delete` on a recording. No worker, schedule, setting or notification may reach it.
+2. A file may be offered for removal only after a **live** check that Drive holds it, not trashed, with equal size and MD5.
+3. A row in the library is never dropped because its audio left the phone. Its transcript stays.
+4. Drive backup is optional. Everything except cloud features works without a Google account, and offline.
+5. Voiceprints and API keys never leave the phone, are excluded from Android backup, and are never logged.
+   Names, numbers and transcript text are never logged either.
+6. Gemini is off by default. Turning it on says plainly that call audio is sent to Google and may be used for training.
+7. An update is installed only by the user's tap, and Android asks again. Nothing is offered that is not newer, signed
+   like the installed app and identical to what GitHub published. The check sends nothing about the user.
+8. English is the source language (`values/`); Hebrew (`values-iw/`) is complete and right-to-left.
+
+## Modules
+| Module | Holds | May depend on |
+|---|---|---|
+| `:core:domain` | Models and the interfaces between modules. No logic. | – |
+| `:core:data` | Room catalogue and search, settings, JemRec scan, call log, contacts | domain |
+| `:cloud:drive` | Google authorization, Drive client, backup worker, Free up space, streaming | domain |
+| `:speech` | Models, decoding, recognition, speaker identification, Gemini, transcription worker | domain |
+| `:update` | Checking, downloading and verifying a newer release from GitHub, handing it to Android's installer | domain |
+| `:app` | Compose UI, navigation, player, wiring (`AppGraph`) | all |
+
+Modules talk only through `:core:domain` interfaces. Wiring is by constructor: `:app` has one `AppGraph`, no DI framework.
+Each module exposes one entry point (`DataModule`, `DriveModule`, `SpeechModule`, `UpdateModule`), including its WorkManager
+`WorkerFactory`; `:app` joins them in a `DelegatingWorkerFactory`.
+
+## Background work
+- A `MediaStore` content trigger and a 15-minute periodic scan (owned by `:app`) call `RecordingRepository.scan()`, then
+  `TranscriptionController.onNewRecordings`, and `BackupController.backUpNow` when backup is on.
+- Workers handle one recording at a time, check `isStopped`, and save after each, so being stopped loses at most one.
+
+## Speech pipeline
+Prototype and measurements: `research/*.py` and `docs/SPEECH.md`.
+
+## Known limits
+- Two phones backing up to one Drive can each have a recording with the same id (recorded in the same second, in the same
+  direction) but with different audio. Both files stay in Drive; the library shows only one of them.

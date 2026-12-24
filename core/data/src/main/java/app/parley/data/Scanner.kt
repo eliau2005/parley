@@ -1,0 +1,185 @@
+package app.parley.data
+
+import androidx.room.withTransaction
+import app.parley.core.CallApp
+import app.parley.core.ScanResult
+import app.parley.core.TranscriptStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.time.ZoneId
+import kotlin.coroutines.CoroutineContext
+
+/**
+ * A file may still be being written when it changed this recently, or when its call began within [LONGEST_CALL_MS]: the
+ * date in MediaStore can stand still during a call.
+ */
+private const val RECENT_MS = 60_000L
+private const val LONGEST_CALL_MS = 6 * 3600_000L
+private const val GROWTH_CHECK_MS = 2_000L
+
+/** The call log entry is written around the end of the call; after this it will not come. */
+private const val GIVE_UP_MS = 24 * 3600_000L
+
+/** Brings the library in line with the phone. Reads the phone first, then writes the differences in one transaction. */
+internal class Scanner(
+    private val db: LibraryDatabase,
+    private val phone: Phone,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val io: CoroutineContext = Dispatchers.IO,
+) {
+    private val dao = db.recordings()
+    private val oneAtATime = Mutex()
+
+    suspend fun scan(): ScanResult = oneAtATime.withLock { withContext(io) { reconcile() } }
+
+    private suspend fun reconcile(): ScanResult {
+        val copies = phone.recordings()?.filter { JemRecName.parse(it.name) != null }?.groupBy { it.name }
+            ?: return ScanResult(emptyList(), 0)
+        val known = dao.all()
+        val currentUris = known.associate { it.id to it.localUri }
+        val files = copies.mapValues { (name, sameName) -> choose(sameName, currentUris[name]) }
+        val candidates = files.values.filter { it.name !in currentUris && !it.isPending }.map(::newRow)
+        val changes = known.mapNotNull { row -> files[row.id]?.let { changeOf(row, it) } }.associateBy { it.row.id }
+
+        val (unsure, settled) = candidates.partition { mayBeWriting(it.modifiedAt, it.startedAt) }
+        val suspects = changes.values.filter { it.isNewContent && mayBeWriting(it.file.modifiedAtMs, it.row.startedAt) }
+        val firstSizes = unsure.associate { it.localUri!! to measure(it.localUri) } + suspects.associate { it.file.uri to it.measured }
+        val growing = stillGrowing(firstSizes)
+        val new = settled + unsure.mapNotNull { row ->
+            firstSizes[row.localUri]?.takeIf { row.localUri !in growing }?.let { row.copy(sizeBytes = it) }
+        }
+
+        val contacts = phone.contacts() ?: Contacts(emptyList())
+        val rows = known.map { it.copy(localUri = files[it.id]?.uri) } + new
+        val calls = callsFor(rows)
+        val identified = rows.associate { it.id to if (it.contactPinned) it else refresh(identify(it, calls, contacts, it.id in changes), contacts) }
+
+        val added = db.withTransaction {
+            known.forEach { row ->
+                if (row.id !in files) { if (row.localUri != null) dao.clearLocal(row.rowId) }
+                else changes[row.id]?.let { save(it, isGrowing = it.file.uri in growing) }
+                val found = identified.getValue(row.id)
+                if (!found.sameContact(row)) dao.setFound(row.rowId, found.contactName, found.number, found.identified)
+            }
+            new.map { identified.getValue(it.id) }.filter { dao.insert(it) }.map { it.id }
+        }
+        return ScanResult(added, files.size)
+    }
+
+    /** A name can be on two storage volumes. Staying with the file already in use keeps the choice from flipping. */
+    private fun choose(sameName: List<PhoneFile>, currentUri: String?): PhoneFile =
+        sameName.find { it.uri == currentUri } ?: sameName.find { it.onPrimaryVolume } ?: sameName.first()
+
+    private fun mayBeWriting(modifiedAtMs: Long, startedAtMs: Long) =
+        now() - modifiedAtMs < RECENT_MS || now() - startedAtMs < LONGEST_CALL_MS
+
+    private fun measure(uri: String): Long? = phone.size(uri)?.takeIf { it > 0 }
+
+    /** Looks at all the files again after one short wait. */
+    private suspend fun stillGrowing(firstSizes: Map<String, Long?>): Set<String> {
+        if (firstSizes.isEmpty()) return emptySet()
+        delay(GROWTH_CHECK_MS)
+        return firstSizes.filter { (uri, size) -> measure(uri) != size }.keys
+    }
+
+    private class Change(val row: RecordingEntity, val file: PhoneFile, val measured: Long?, listed: Long?) {
+        val size = measured ?: listed
+        /** Not the file the library knew, or more or less of it. */
+        val isNewContent = file.uri != row.localUri || (size != null && size != row.sizeBytes)
+        val hasGrown = size != null && row.sizeBytes in 1..<size
+    }
+
+    /**
+     * What is different about a file already in the library, or null. MediaStore's size can be late, so on any doubt the
+     * file itself is measured. A cloud size unlike the row's is a doubt too: the file may have grown during its upload.
+     */
+    private fun changeOf(row: RecordingEntity, file: PhoneFile): Change? {
+        val listed = file.sizeBytes.takeIf { it > 0 }
+        val doubtful = file.uri != row.localUri || file.modifiedAtMs != row.modifiedAt ||
+            (listed != null && listed != row.sizeBytes) || (row.remote != null && row.remote.sizeBytes != row.sizeBytes)
+        if (!doubtful && (file.durationMs <= 0 || file.durationMs == row.durationMs)) return null
+        return Change(row, file, if (doubtful) measure(file.uri) else null, listed)
+    }
+
+    private suspend fun save(change: Change, isGrowing: Boolean) = with(change) {
+        // A transcription under way read the shorter file and will end as DONE. Seen as new again by the next scan, the
+        // rest of the call then gets its turn.
+        val wait = isGrowing || (hasGrown && dao.transcriptStatus(row.rowId) == TranscriptStatus.RUNNING)
+        if (!wait) {
+            val duration = file.durationMs.takeIf { it > 0 } ?: row.durationMs
+            dao.setLocal(row.rowId, file.uri, size ?: row.sizeBytes, duration, file.modifiedAtMs)
+            if (hasGrown) dao.transcribeAgain(row.rowId)
+        }
+        // While the library does not show this file yet, the cloud copy is still all it has.
+        val isShown = !wait || row.localUri != null
+        if (isShown && (isNewContent || measured != null)) dao.clearRemoteUnlessSize(row.rowId, size)
+    }
+
+    private fun newRow(file: PhoneFile): RecordingEntity {
+        val name = checkNotNull(JemRecName.parse(file.name))
+        return RecordingEntity(
+            id = file.name,
+            startedAt = name.startedAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+            direction = name.direction,
+            app = name.app,
+            contactName = null,
+            number = null,
+            partyKey = null,
+            durationMs = file.durationMs,
+            sizeBytes = file.sizeBytes,
+            localUri = file.uri,
+            modifiedAt = file.modifiedAtMs,
+            remote = null,
+        )
+    }
+
+    /** One read of the call log covering every call still without an answer; null when it cannot be read. */
+    private fun callsFor(rows: List<RecordingEntity>): List<LoggedCall>? {
+        val times = rows.filter { it.app == CallApp.PHONE && !it.identified && !it.contactPinned }.map { it.startedAt }
+        if (times.isEmpty()) return null
+        val window = callWindow(times.min(), times.max())
+        return phone.calls(window.first, window.last)
+    }
+
+    private fun identify(
+        row: RecordingEntity, calls: List<LoggedCall>?, contacts: Contacts, fileChanged: Boolean,
+    ): RecordingEntity {
+        // The recorder may add the caller to a messenger recording after it was first read.
+        val tagMayBeNew = fileChanged && row.app != CallApp.PHONE && row.partyKey == null
+        if (row.identified && !tagMayBeNew) return row
+        val inFileName = JemRecName.parse(row.id)?.caller
+        if (row.app == CallApp.PHONE) {
+            val call = calls?.matching(row.startedAt, row.direction)
+                ?: return row.withCaller(inFileName, contacts).copy(identified = calls != null && now() - row.startedAt > GIVE_UP_MS)
+            return row.withContact(call.name, call.number).copy(identified = true)
+        }
+        val head = row.localUri?.let(phone::head)
+        return row.withCaller(head?.let(OpusTags::caller) ?: inFileName, contacts).copy(identified = head != null)
+    }
+
+    /** Contacts change after the call: one saved or renamed since gives the call its name. */
+    private fun refresh(row: RecordingEntity, contacts: Contacts): RecordingEntity {
+        val number = row.number ?: row.contactName?.let(contacts::numberOf)
+        return row.withContact(number?.let(contacts::nameOf) ?: row.contactName, number)
+    }
+
+    /** [caller] is a name or a number, whichever the recorder could see. Keeps what is known when there is none. */
+    private fun RecordingEntity.withCaller(caller: String?, contacts: Contacts): RecordingEntity {
+        val number = PhoneNumbers.normalize(caller)
+        val name = PhoneNumbers.nameOrNull(caller)
+        return when {
+            number != null -> withContact(contacts.nameOf(number) ?: contactName.takeIf { number == this.number }, number)
+            name != null -> withContact(name, contacts.numberOf(name))
+            else -> this
+        }
+    }
+
+    private fun RecordingEntity.withContact(name: String?, number: String?) =
+        copy(contactName = name, number = number, partyKey = number ?: name)
+
+    private fun RecordingEntity.sameContact(other: RecordingEntity) =
+        contactName == other.contactName && number == other.number && identified == other.identified
+}

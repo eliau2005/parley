@@ -1,0 +1,500 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Parley</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="delete">Delete</string>
+    <string name="remove">Remove</string>
+    <string name="try_again">Try again</string>
+    <string name="menu">More options</string>
+    <string name="loading">Loading</string>
+    <string name="recommended">Recommended</string>
+    <string name="not_now">Not now</string>
+    <string name="next">Next</string>
+    <string name="percent" translatable="false">%1$d%%</string>
+    <string name="part_of_whole">%1$s of %2$s</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="date_and_time">%1$s, %2$s</string>
+    <string name="unknown_party">Unknown number</string>
+    <string name="app_phone">Phone</string>
+    <string name="app_other">Other app</string>
+    <string name="sign_in">Sign in</string>
+
+    <!-- Library -->
+    <string name="search_hint">Names, numbers, words</string>
+    <string name="clear_search">Clear search</string>
+    <string name="tab_calls">Calls</string>
+    <string name="tab_people">People</string>
+    <string name="filter_all">All</string>
+    <string name="filter_incoming">Incoming</string>
+    <string name="filter_outgoing">Outgoing</string>
+    <string name="filter_messengers">Messengers</string>
+    <string name="filter_transcribed">Transcribed</string>
+    <string name="filter_not_backed_up">Not backed up</string>
+    <string name="filter_drive_only">Only in Drive</string>
+    <string name="app_and_duration">%1$s, %2$s</string>
+    <string name="number_and_calls">%1$s, %2$s</string>
+    <string name="row_incoming">%1$s. Incoming call, %2$s, %3$s, %4$s</string>
+    <string name="row_outgoing">%1$s. Outgoing call, %2$s, %3$s, %4$s</string>
+    <string name="transcript_none">Not transcribed</string>
+    <string name="transcript_queued">Waiting to be transcribed</string>
+    <string name="transcript_running">Being transcribed now</string>
+    <string name="transcript_done">Transcribed</string>
+    <string name="transcript_no_speech">No speech found</string>
+    <string name="transcript_failed">Transcription failed</string>
+    <string name="location_phone">Audio on this phone</string>
+    <string name="location_both">Audio on this phone and in Drive</string>
+    <string name="location_drive">Audio in Drive only</string>
+    <string name="location_missing">Audio not found</string>
+    <string name="no_access_title">Parley can\'t see your recordings</string>
+    <string name="no_access_text">Allow access to audio files and your recorded calls will appear here.</string>
+    <string name="allow_access">Allow access</string>
+    <string name="empty_title">No calls yet</string>
+    <string name="empty_text">Parley looks for calls recorded by JemRec. New ones appear here a few seconds after the call ends.</string>
+    <string name="look_again">Look again</string>
+    <string name="search_empty_title">Nothing found for %1$s</string>
+    <string name="search_empty_text">Search looks in names, numbers and everything said in transcribed calls.</string>
+    <string name="filter_empty_title">No calls here</string>
+    <string name="filter_empty_text">No call matches this filter.</string>
+    <string name="open_call">Open the call</string>
+    <string name="stop_playing">Stop playing</string>
+
+    <!-- Status and activity -->
+    <string name="activity_title">Activity</string>
+    <string name="status_transcribing">Transcribing call %1$d of %2$d</string>
+    <string name="status_transcribing_one">Transcribing a call</string>
+    <string name="status_backing_up">Backing up, %1$d%%</string>
+    <string name="status_model">Downloading the speech model, %1$d%%</string>
+    <string name="status_backup_waits">Backup is waiting for unmetered Wi-Fi</string>
+    <string name="status_needs_model">Download the speech model to read your calls</string>
+    <string name="problem_sign_in">Backup has stopped. Sign in to Google again to continue.</string>
+    <string name="problem_network">No internet connection. Parley will continue when there is one.</string>
+    <string name="problem_drive_full">Your Google storage is full. Free some space there to continue backing up.</string>
+    <string name="problem_not_configured">Drive backup isn\'t set up in this version of Parley.</string>
+    <string name="problem_other">Google Drive didn\'t respond as expected. Parley will try again later.</string>
+    <string name="section_transcription">Transcription</string>
+    <string name="section_backup">Google Drive backup</string>
+    <string name="all_transcribed">Every call has been transcribed.</string>
+    <string name="transcribe_them_now">Transcribe now</string>
+    <string name="stop_transcribing">Stop for now</string>
+    <string name="phase_preparing">Preparing the audio</string>
+    <string name="phase_listening">Writing down what is said</string>
+    <string name="phase_identifying">Working out who is speaking</string>
+    <string name="phase_gemini">Waiting for Gemini</string>
+    <string name="phase_saving">Saving</string>
+    <string name="speech_model">Speech model</string>
+    <string name="model_ready">On this phone, %1$s</string>
+    <string name="model_missing">Needed to transcribe calls on this phone.</string>
+    <string name="model_failed">The download didn\'t finish. Trying again continues from where it stopped.</string>
+    <string name="model_downloading">Downloading</string>
+    <string name="model_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="use_mobile_data">Use mobile data</string>
+    <string name="cancel_download">Cancel download</string>
+    <string name="download_model">Download (%1$s)</string>
+    <string name="last_backup">Last backup: %1$s</string>
+    <string name="never_backed_up">Nothing backed up yet</string>
+    <string name="back_up_now">Back up now</string>
+
+    <!-- Call -->
+    <string name="header_incoming">%2$s. Incoming, %1$s</string>
+    <string name="header_outgoing">%2$s. Outgoing, %1$s</string>
+    <string name="speaker_me">Me</string>
+    <string name="speaker_unknown">Speaker</string>
+    <string name="search_in_call">Search in this call</string>
+    <string name="match_of">%1$d of %2$d</string>
+    <string name="no_matches">No matches</string>
+    <string name="previous_match">Previous match</string>
+    <string name="next_match">Next match</string>
+    <string name="play_from_here">Play from here</string>
+    <string name="copy_line">Copy this line</string>
+    <string name="now_playing">Playing now</string>
+    <string name="follow_playback">Back to what is playing</string>
+    <string name="voices_not_learned">Parley couldn\'t tell the voices apart, and doesn\'t know yours yet. It learns it from messenger calls, such as WhatsApp.</string>
+    <string name="made_on_phone">Transcribed on this phone</string>
+    <string name="made_by_gemini">Transcribed with Gemini</string>
+    <string name="copy_transcript">Copy transcript</string>
+    <string name="share_transcript">Share transcript</string>
+    <string name="share_audio">Share audio</string>
+    <string name="swap_sides">Swap sides</string>
+    <string name="swap_sides_detail">When your words appear as theirs</string>
+    <string name="choose_contact">Choose contact</string>
+    <string name="unpin_contact">Undo chosen contact</string>
+    <string name="transcribe_again">Transcribe again</string>
+    <string name="improve_with_gemini">Improve with Gemini</string>
+    <string name="improve_with_gemini_detail">Sends this call\'s audio to Google</string>
+    <string name="transcribing_this">Transcribing this call</string>
+    <string name="waiting_to_transcribe">This call is waiting to be transcribed.</string>
+    <string name="not_transcribed_title">Not transcribed yet</string>
+    <string name="not_transcribed_text">It happens on this phone. Most calls take less than a minute, long ones a few minutes.</string>
+    <string name="not_transcribed_no_model">Transcribing needs a one-time download of the speech model.</string>
+    <string name="not_transcribed_offline">The audio is in Drive. Connect to the internet to transcribe it.</string>
+    <string name="get_speech_model">Download the speech model (%1$s)</string>
+    <string name="transcribe_now">Transcribe now</string>
+    <string name="no_speech_title">No speech found</string>
+    <string name="no_speech_text">This recording seems to be silent or too unclear to write down.</string>
+    <string name="failed_title">Transcription didn\'t finish</string>
+    <string name="failed_text">The recording itself is unharmed.</string>
+    <string name="no_audio_title">The audio was deleted</string>
+    <string name="no_audio_text">It was deleted outside Parley and there is no copy in Drive.</string>
+    <string name="call_gone_title">This call isn\'t in the library</string>
+    <string name="call_gone_text">Go back to see the calls that are.</string>
+    <string name="shared_header">Call with %1$s (%2$s). %3$s</string>
+
+    <!-- Player -->
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="back_10">Back 10 seconds</string>
+    <string name="forward_10">Forward 10 seconds</string>
+    <string name="speed">Speed, %1$s</string>
+    <string name="position">Position in the call</string>
+    <string name="audio_missing">The audio of this call was deleted outside Parley.</string>
+    <string name="audio_offline">The audio is in Drive. Connect to the internet to listen.</string>
+    <string name="audio_not_in_drive">Drive didn\'t provide this audio. If it was backed up to a different Google account, connect that account again in Settings to listen.</string>
+    <string name="audio_failed">The audio couldn\'t be played. Press play to try again.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="backup_switch">Back up to Google Drive</string>
+    <string name="backup_why">Your recordings survive a lost or broken phone, and you can free space here while they keep playing from Drive.</string>
+    <string name="connecting">Connecting to Google</string>
+    <string name="metered">Back up over mobile data</string>
+    <string name="metered_detail">When off, backup waits for Wi-Fi. A phone hotspot counts as mobile data.</string>
+    <string name="open_folder">Open the backup folder</string>
+    <string name="no_folder_yet">The folder is created with the first backup.</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="disconnect_title">Disconnect Google Drive?</string>
+    <string name="disconnect_text">Backup stops. Files already in Drive stay there. Google\'s permission itself stays until you remove it in your Google Account.</string>
+    <string name="section_storage">Storage</string>
+    <string name="free_up_setting_detail">Remove audio from this phone once it is in Drive</string>
+    <string name="transcribe_when">Transcribe new calls</string>
+    <string name="when_after_call">After each call</string>
+    <string name="when_after_call_detail">Usually ready within a few minutes. Older calls are transcribed while charging.</string>
+    <string name="when_charging">While charging</string>
+    <string name="when_charging_detail">Uses no battery</string>
+    <string name="when_manual">Only when I ask</string>
+    <string name="when_manual_detail">From the call or from Activity</string>
+    <string name="delete_model_title">Delete the speech model?</string>
+    <string name="delete_model_text">Transcripts you already have stay. New calls can\'t be transcribed until you download it again.</string>
+    <string name="voice_recognition">Recognise voices</string>
+    <string name="voice_recognition_detail">Learns to recognise you and your contacts, first from messenger calls, to mark who said what. What it learns never leaves the phone.</string>
+    <string name="voices_learned">Voices learned</string>
+    <string name="voices_none">No voices learned yet. They are learned from messenger calls, such as WhatsApp, or when you mark which speaker is you.</string>
+    <string name="voices_you">Your voice</string>
+    <string name="voices_you_and">Your voice and %1$s</string>
+    <string name="forget">Forget</string>
+    <string name="forget_title">Forget all voices?</string>
+    <string name="forget_text">Transcripts stay as they are. Parley starts learning again from the next calls.</string>
+    <string name="gemini">Use Gemini</string>
+    <string name="gemini_detail">Often more accurate, but call audio is sent to Google. Needs your own API key.</string>
+    <string name="gemini_dialog_title">Send calls to Gemini?</string>
+    <string name="gemini_privacy">The audio of new calls, and of older calls that aren\'t transcribed yet, will be sent to Google. With a free key, Google may use it to train its models, and people there may listen to it. The other party isn\'t told.\n\nCalls that are only in Drive are not included. There is a separate switch for them.</string>
+    <string name="gemini_key_how">You need a Gemini API key. It is stored encrypted on this phone only.</string>
+    <string name="gemini_get_key">Get a key from Google</string>
+    <string name="gemini_key">API key</string>
+    <string name="gemini_accept">Agree and turn on</string>
+    <string name="gemini_checking">Checking</string>
+    <string name="gemini_invalid">Google didn\'t accept this key.</string>
+    <string name="gemini_no_network">The key couldn\'t be checked without internet.</string>
+    <string name="gemini_drive">Also calls that are only in Drive</string>
+    <string name="gemini_drive_detail">Downloads the recording from Drive and sends it to Google\'s Gemini. With a free key, Google may use it to train its models.</string>
+    <string name="gemini_drive_title">Send calls from Drive to Gemini?</string>
+    <string name="gemini_drive_text">For calls that aren\'t transcribed yet and whose audio is only in Drive, Parley will download the recording from your Drive and send it to Google\'s Gemini. With a free key, Google may use it to train its models, and people there may listen to it. The other party isn\'t told.\n\nYou can turn this off at any time. What was already sent can\'t be taken back.</string>
+    <string name="gemini_drive_call_title">Send this call from Drive to Gemini?</string>
+    <string name="gemini_drive_call_text">The audio of this call is only in Drive. Parley will download it from your Drive and send it to Google\'s Gemini. With a free key, Google may use it to train its models, and people there may listen to it. The other party isn\'t told.\n\nThis is for this call only.</string>
+    <string name="gemini_drive_call_accept">Agree and send</string>
+    <string name="gemini_remove_key">Remove the Gemini key</string>
+    <string name="gemini_key_stored">A key is stored on this phone</string>
+    <string name="gemini_remove_text">Calls will be transcribed only on this phone.</string>
+    <string name="section_appearance">Appearance and language</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">Same as the phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="dynamic_color">Colours from your wallpaper</string>
+    <string name="dynamic_color_detail">When off, Parley uses its own</string>
+    <string name="language">Language</string>
+    <string name="language_system">Same as the phone</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_hebrew" translatable="false">עברית</string>
+    <string name="section_about">About</string>
+    <string name="about_title">About Parley</string>
+    <string name="about_detail">Version, credits and licences</string>
+    <string name="about_text">A library of your recorded calls that you can read and search. Transcription happens on this phone unless you choose Gemini.</string>
+    <string name="version">Version %1$s</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_url">https://eliau2005.github.io/parley/privacy/</string>
+    <string name="credits">Credits</string>
+    <string name="credit_zipformer">Hebrew speech recognition by Yakov Kolani, trained on ivrit.ai data. CC BY 4.0.</string>
+    <string name="credit_campplus">Voice recognition. Apache 2.0.</string>
+    <string name="credit_sherpa">Runs both models on the phone. Apache 2.0.</string>
+    <string name="credit_libraries">The app is built with these. Apache 2.0.</string>
+    <string name="licences">Licences</string>
+
+    <!-- Free up space -->
+    <string name="free_up_title">Free up space</string>
+    <string name="free_up_text">Removes the audio of calls that are safely in Drive. The calls and their transcripts stay in your library, and you can play them whenever you\'re online. After that the only copy is in Drive, and deleting it there deletes the recording.</string>
+    <string name="choose_age">Which recordings</string>
+    <string name="age_any">Any age</string>
+    <string name="age_month">Over 30 days</string>
+    <string name="age_three_months">Over 90 days</string>
+    <string name="checking_start">Checking your copies in Drive</string>
+    <string name="checking">Checking in Drive: %1$d of %2$d</string>
+    <string name="nothing_to_remove">Nothing to remove right now</string>
+    <string name="staying_on_phone">Staying on the phone</string>
+    <string name="remove_button">Free up %1$s</string>
+    <string name="freed">%1$s freed</string>
+    <string name="freed_text">The calls are still in your library and play from Drive.</string>
+    <string name="freed_nothing">Nothing was removed</string>
+    <string name="freed_nothing_text">All the files are still on the phone.</string>
+    <string name="look_for_more">Look for more</string>
+    <string name="cannot_check_title">Can\'t check Drive right now</string>
+    <string name="free_up_needs_backup_title">Turn on backup first</string>
+    <string name="free_up_needs_backup_text">Audio can be removed from the phone only after Parley has checked that a copy is in your Google Drive.</string>
+    <string name="turn_on_backup">Turn on backup</string>
+
+    <!-- Onboarding -->
+    <string name="step_of">Step %1$d of %2$d</string>
+    <string name="welcome_title">Read your phone calls</string>
+    <string name="welcome_text">Parley writes down your recorded calls, shows who said what, and finds any word in them.</string>
+    <string name="welcome_recorder">Parley doesn\'t record. It works with calls recorded by JemRec, and writes them down on this phone.</string>
+    <string name="sample_other">So we said Thursday at four?</string>
+    <string name="sample_me">Yes, at the café by the station.</string>
+    <string name="get_started">Get started</string>
+    <string name="permissions_title">What Parley needs to see</string>
+    <string name="permissions_text">Android will ask about each of these. Only the first is required.</string>
+    <string name="permission_audio">Audio files</string>
+    <string name="permission_audio_why">To find your recorded calls</string>
+    <string name="permission_audio_denied">Without access to audio files the library stays empty. You can allow it later.</string>
+    <string name="permission_call_log">Call log</string>
+    <string name="permission_call_log_why">To know who each call was with</string>
+    <string name="permission_contacts">Contacts</string>
+    <string name="permission_contacts_why">To show names instead of numbers</string>
+    <string name="permission_notifications">Notifications</string>
+    <string name="permission_notifications_why">When something needs you, and while transcribing or downloading</string>
+    <string name="allowed">Allowed</string>
+    <string name="not_allowed">Not allowed yet</string>
+    <string name="open_app_settings">Open Android settings</string>
+    <string name="model_title">Transcribe on your phone</string>
+    <string name="model_text">Parley needs a Hebrew speech model. Download it once, and your calls are written down here without being sent anywhere.</string>
+    <string name="also_mobile_data">Also use mobile data</string>
+    <string name="also_mobile_data_detail">Otherwise the download waits for Wi-Fi</string>
+    <string name="model_continues">You can go on. The download continues in the background.</string>
+    <string name="backup_title">Keep a copy in your Drive</string>
+    <string name="backup_text">Optional. You can turn it on or off at any time in Settings.</string>
+    <string name="backup_point_safe">Your recordings survive a lost or broken phone. Transcripts aren\'t backed up, but can be made again.</string>
+    <string name="backup_point_space">You can free space on the phone and still listen.</string>
+    <string name="backup_point_private">The files are in your own account, and their names include the contact and number. Parley uses only the files it made.</string>
+    <string name="connect_drive">Connect Google Drive</string>
+    <string name="drive_connected">Google Drive is connected</string>
+    <string name="finish">Open my library</string>
+
+    <!-- Notifications -->
+    <string name="channel_attention">Needs your attention</string>
+    <string name="notify_sign_in_title">Backup has stopped</string>
+    <string name="notify_sign_in_text">Sign in to Google again to continue.</string>
+
+    <!-- Less common states -->
+    <string name="status_model_waiting">Speech model waits for Wi-Fi</string>
+    <string name="model_failed_storage">There isn\'t enough free space for the speech model. Free some space and try again.</string>
+    <string name="model_failed_checksum">The download arrived damaged and was discarded. Try again.</string>
+    <string name="model_failed_network">The connection was lost. Trying again continues from where it stopped.</string>
+    <string name="checked_part">%1$d of %2$d were checked so far. Free up these first, then check the rest.</string>
+    <string name="check_again">Check again</string>
+
+    <!-- Reasons and explanations -->
+    <string name="media_title">Recorded call</string>
+    <string name="location_not_backed_up">Audio on this phone, not backed up</string>
+    <string name="access_lost">Parley can\'t see your recordings, so new calls won\'t appear.</string>
+    <string name="permissions_missing">Missing permissions</string>
+    <string name="people_empty_text">This searches names and numbers only. Words from calls are found under Calls.</string>
+    <string name="backed_up_of">%1$d of %2$d calls backed up</string>
+    <string name="nothing_to_back_up">There are no calls to back up yet.</string>
+    <string name="all_backed_up">Everything is backed up</string>
+    <string name="backup_is_off">Backup is off</string>
+    <string name="backing_up_now">Backing up now: %1$d of %2$d</string>
+    <string name="backup_waits_wifi">%1$s. Backup continues on unmetered Wi-Fi. A phone hotspot counts as mobile data.</string>
+    <string name="backup_waits_internet">%1$s. Backup continues when there is internet.</string>
+    <string name="starts_on_wifi">Starts on unmetered Wi-Fi</string>
+    <string name="waiting_model">Waiting for the speech model.</string>
+    <string name="waiting_network">Waiting for an internet connection.</string>
+    <string name="waiting_charging">Waiting until the phone is charging.</string>
+    <string name="waiting_quota">Today\'s free Gemini quota is used up. It continues when the quota renews.</string>
+    <string name="waiting_sign_in">Waiting for you to sign in to Google, because the audio is in Drive.</string>
+    <string name="waiting_storage">There isn\'t enough free space on the phone.</string>
+    <string name="attempt_not_granted">Parley didn\'t get permission to save in Drive. Try again and tick the permission on Google\'s screen.</string>
+    <string name="attempt_offline">No internet connection. Try again when there is one.</string>
+    <string name="attempt_other">Google Drive didn\'t respond as expected. Try again.</string>
+    <string name="speaker_1">Speaker 1</string>
+    <string name="speaker_2">Speaker 2</string>
+    <string name="who_is_me">Which one is you?</string>
+    <string name="who_is_me_text">Parley heard two voices but doesn\'t know yours yet. Tap a line to listen. Your answer also teaches it for the next calls.</string>
+    <string name="i_am">I\'m %1$s</string>
+    <string name="voices_unclear">Parley couldn\'t tell who is speaking in this call.</string>
+    <string name="sides_not_certain">Who said what isn\'t always right.</string>
+    <string name="audio_missing_transcript_kept">The audio of this call was deleted outside Parley. The transcript is kept.</string>
+    <string name="failure_quota">Today\'s free Gemini quota is used up. Try again tomorrow, or transcribe on this phone.</string>
+    <string name="failure_key">Google didn\'t accept your Gemini key. Check it in Settings.</string>
+    <string name="failure_gemini">Gemini couldn\'t transcribe this call.</string>
+    <string name="failure_audio">The audio couldn\'t be read.</string>
+    <string name="failure_quota_kept">Today\'s free Gemini quota is used up. The existing transcript is unchanged.</string>
+    <string name="failure_key_kept">Google didn\'t accept your Gemini key. Check it in Settings. The existing transcript is unchanged.</string>
+    <string name="failure_gemini_kept">Gemini couldn\'t transcribe this call. The existing transcript is unchanged.</string>
+    <string name="failure_kept">Transcribing again didn\'t work. The existing transcript is unchanged.</string>
+    <string name="model_voices">To mark who said what, Parley also learns voices. That stays on this phone, and you can turn it off in Settings.</string>
+
+    <!-- Correcting lines and learning words -->
+    <string name="correct_line">Correct this line</string>
+    <string name="line_text">What was said</string>
+    <string name="save">Save</string>
+    <string name="undo">Undo</string>
+    <string name="line_options">Options for this line</string>
+    <string name="play_line">Play this line</string>
+    <string name="edited">Corrected</string>
+    <string name="restore_original">Restore original</string>
+    <string name="copy_correction">Copy your text</string>
+    <string name="line_corrected">Line corrected</string>
+    <string name="line_corrected_and_learned">Line corrected, and learned for new calls</string>
+    <string name="line_restored">Original text restored</string>
+    <string name="line_changed">The line has changed since, so nothing was done.</string>
+    <string name="draft_changed">This line changed while you were editing. Save again to replace it with your text. It now says: %1$s</string>
+    <string name="draft_gone">This line is no longer in the transcript, so the correction can\'t be saved. You can copy your text.</string>
+    <string name="draft_failed">The correction couldn\'t be saved. Your text is still here; try again.</string>
+    <string name="discard_title">Discard the correction?</string>
+    <string name="discard_text">What you wrote will not be saved.</string>
+    <string name="discard">Discard</string>
+    <string name="learn_title">Remember this correction?</string>
+    <string name="learn_text">Parley can write it this way in every new call. If the old word can also be right elsewhere, choose “Only here”.</string>
+    <string name="always_write">Always write %1$s instead of %2$s?</string>
+    <string name="will_always_write">From now on: %1$s instead of %2$s</string>
+    <string name="only_here_done">%1$s, only in this line</string>
+    <string name="always">Always</string>
+    <string name="only_here">Only here</string>
+    <string name="fix_existing_optional">The old word also appears in calls you already have. Fixing them is optional.</string>
+    <string name="fix_existing">Fix %1$s</string>
+    <string name="fixed_existing">Fixed %1$s</string>
+    <string name="places_in_calls">%1$s %2$s</string>
+    <string name="correcting_hint">Something written wrong? Press and hold a line to correct it.</string>
+    <string name="got_it">Got it</string>
+    <string name="replace_corrections_title">Replace your corrections?</string>
+    <string name="replace_corrections_text">Lines in this call were corrected by hand. A new transcript will replace them. Words Parley learned will still be used.</string>
+    <string name="words_title">Words Parley learned</string>
+    <string name="words_none">None yet</string>
+    <string name="words_text">Parley writes these in every new transcript. Removing a word doesn\'t change calls that were already corrected. The words stay on this phone.</string>
+    <string name="words_empty_title">No words learned yet</string>
+    <string name="words_empty_text">Press and hold a line in a call to correct it. When you change a word, Parley asks whether to always write it that way. What it learns stays on this phone.</string>
+    <string name="word_not_used">Not used yet</string>
+    <string name="word_spoken">%1$s instead of %2$s. %3$s</string>
+    <string name="remove_word">Remove %1$s</string>
+    <string name="word_removed">Word removed</string>
+
+    <!-- Counts -->
+    <plurals name="calls">
+        <item quantity="one">%d call</item>
+        <item quantity="other">%d calls</item>
+    </plurals>
+    <plurals name="calls_waiting">
+        <item quantity="one">%d more call is waiting</item>
+        <item quantity="other">%d more calls are waiting</item>
+    </plurals>
+    <plurals name="calls_without_transcript">
+        <item quantity="one">%d call isn\'t transcribed.</item>
+        <item quantity="other">%d calls aren\'t transcribed.</item>
+    </plurals>
+    <plurals name="voices_contacts">
+        <item quantity="one">%d contact</item>
+        <item quantity="other">%d contacts</item>
+    </plurals>
+    <plurals name="disconnect_warning">
+        <item quantity="one">%d call has its audio only in Drive. You won\'t be able to play it here until you connect this same account again. The file stays in Drive.</item>
+        <item quantity="other">%d calls have their audio only in Drive. You won\'t be able to play them here until you connect this same account again. The files stay in Drive.</item>
+    </plurals>
+    <plurals name="can_be_removed">
+        <item quantity="one">%d recording was just checked in Drive and can be removed from the phone.</item>
+        <item quantity="other">%d recordings were just checked in Drive and can be removed from the phone.</item>
+    </plurals>
+    <plurals name="keep_recent">
+        <item quantity="one">%d is more recent than you chose</item>
+        <item quantity="other">%d are more recent than you chose</item>
+    </plurals>
+    <plurals name="keep_not_backed_up">
+        <item quantity="one">%d isn\'t backed up yet</item>
+        <item quantity="other">%d aren\'t backed up yet</item>
+    </plurals>
+    <plurals name="keep_missing">
+        <item quantity="one">%d is no longer in Drive</item>
+        <item quantity="other">%d are no longer in Drive</item>
+    </plurals>
+    <plurals name="keep_differs">
+        <item quantity="one">%d is different from its copy in Drive</item>
+        <item quantity="other">%d are different from their copies in Drive</item>
+    </plurals>
+    <plurals name="keep_not_checked">
+        <item quantity="one">%d couldn\'t be checked in Drive just now</item>
+        <item quantity="other">%d couldn\'t be checked in Drive just now</item>
+    </plurals>
+    <plurals name="keep_unreadable">
+        <item quantity="one">%d couldn\'t be read on this phone</item>
+        <item quantity="other">%d couldn\'t be read on this phone</item>
+    </plurals>
+    <plurals name="calls_queued">
+        <item quantity="one">%d call is waiting to be transcribed.</item>
+        <item quantity="other">%d calls are waiting to be transcribed.</item>
+    </plurals>
+    <plurals name="waiting_for_backup">
+        <item quantity="one">%d is waiting for backup</item>
+        <item quantity="other">%d are waiting for backup</item>
+    </plurals>
+    <plurals name="places">
+        <item quantity="one">%d more place</item>
+        <item quantity="other">%d more places</item>
+    </plurals>
+    <plurals name="in_calls">
+        <item quantity="one">in %d call</item>
+        <item quantity="other">in %d calls</item>
+    </plurals>
+    <plurals name="words_count">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
+    </plurals>
+    <plurals name="word_used">
+        <item quantity="one">Used once</item>
+        <item quantity="other">Used %d times</item>
+    </plurals>
+
+    <!-- Updates -->
+    <string name="open_source">Parley is open source under Apache License 2.0</string>
+    <string name="notices">Third-party notices</string>
+    <string name="update_title">Updates</string>
+    <string name="update_newest">You have the newest version</string>
+    <string name="update_never_checked">Not checked yet. Tap to check now.</string>
+    <string name="update_checked">Last checked: %1$s</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_available">Version %1$s is available (%2$s)</string>
+    <string name="update_downloading">Downloading, %1$d%%</string>
+    <string name="update_ready">Parley %1$s is ready to install</string>
+    <string name="update_install">Update</string>
+    <string name="update_preparing">Preparing…</string>
+    <string name="update_notes">What\'s new</string>
+    <string name="update_dismiss">Not now, hide this version</string>
+    <string name="update_sheet_title">What\'s new in %1$s</string>
+    <string name="update_download_now">Download now</string>
+    <string name="update_waits_wifi">Otherwise it downloads by itself on unmetered Wi-Fi.</string>
+    <string name="update_waits_connection">The download starts as soon as there is a connection.</string>
+    <string name="update_safe">Your calls, transcripts and settings stay as they are. Android asks you before anything is installed.</string>
+    <string name="update_auto">Check for updates</string>
+    <string name="update_auto_detail">Asks GitHub once a day and downloads on unmetered Wi-Fi. Sends nothing about your calls, and never installs by itself.</string>
+    <string name="update_permission_title">Android needs your permission first</string>
+    <string name="update_permission_text">Parley isn\'t allowed to install updates yet. On the next screen, turn on the switch for Parley and come back.\n\nAndroid will still ask you before each update, and you can turn the switch off again at any time.</string>
+    <string name="update_permission_open">Open settings</string>
+    <string name="update_problem_network">Couldn\'t reach GitHub</string>
+    <string name="update_problem_later">GitHub asks to try again later</string>
+    <string name="update_problem_verify">The downloaded file didn\'t pass the safety checks, so it was deleted</string>
+    <string name="update_problem_android">The new version needs a newer Android</string>
+    <string name="update_problem_space">Not enough free space on the phone</string>
+    <string name="update_problem_install">Android didn\'t install the update. Nothing was changed.</string>
+    <string name="update_problem_other">The update didn\'t work. Try again later.</string>
+</resources>

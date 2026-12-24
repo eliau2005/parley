@@ -1,0 +1,130 @@
+name: Release
+
+# Started by the owner: Actions > Release > Run workflow. The version comes from the commits since the last release.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "auto: a feature raises the minor number, a fix the patch number. major: only when you decide so."
+        type: choice
+        options: [auto, major]
+        default: auto
+
+permissions: {}
+
+# Named, bash also fails when a part of a pipe does.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Builds without the signing key: Gradle plugins and dependencies run here and must never be able to read it.
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Next version and notes
+        id: plan
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          mkdir out
+          version=$(tools/release-plan.sh "$BUMP" out/notes.md)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          { echo "## Parley $version"; cat out/notes.md; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # From scratch, without a cache: slower, but nothing left by another run can end up in a release. The tests ran on
+      # exactly these files in the pull request.
+      - name: Build
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          ./gradlew --no-daemon --no-build-cache --console=plain "-Pparley.version=$VERSION" :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk out/unsigned.apk
+          cp app/build/outputs/mapping/release/mapping.txt out/mapping.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: out/
+          retention-days: 7
+
+  # Waits for the owner's approval in the `release` environment, which alone holds the signing key.
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+      - name: Sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          key="$RUNNER_TEMP/key.jks"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; base64 -d <<<"$KEYSTORE_BASE64" > "$key")
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out "parley-$VERSION.apk" unsigned.apk
+      - name: Check what will be published
+        env:
+          CERTIFICATE_SHA1: de6778bca81489e90d039aece1d6d274d8185291
+        run: |
+          tools="$ANDROID_HOME/build-tools/36.0.0" apk="parley-$VERSION.apk"
+          "$tools/apksigner" verify --print-certs "$apk" | tee certificates.txt
+          [[ $(grep -c 'certificate SHA-1 digest' certificates.txt) == 1 ]]
+          grep -qi "SHA-1 digest: $CERTIFICATE_SHA1\$" certificates.txt
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          IFS=. read -r major minor patch <<<"$VERSION"
+          code=$((major * 1000000 + minor * 1000 + patch))
+          "$tools/aapt2" dump badging "$apk" > badging.txt
+          grep -q "^package: name='app.parley' versionCode='$code' versionName='$VERSION'" badging.txt
+          grep -qx "native-code: 'arm64-v8a'" badging.txt
+          if grep -q '^application-debuggable' badging.txt; then exit 1; fi
+          sha256sum "$apk" | tee "$apk.sha256"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: parley-${{ env.VERSION }}.apk
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        # A draft first: the release appears, with its tag, only once every file is in place. The app shows the notes above
+        # the line.
+        run: |
+          apk="parley-$VERSION.apk"
+          {
+            cat notes.md
+            printf -- '\n---\n\nFor Android 13 and later, 64-bit ARM.\n\nSHA-256: `%s`\n\n' "$(cut -d' ' -f1 "$apk.sha256")"
+            printf 'Check that this file was built from this repository: `gh attestation verify %s --repo %s`\n' "$apk" "$GH_REPO"
+          } > body.md
+          gh release create "v$VERSION" "$apk" "$apk.sha256" mapping.txt --draft --target "$GITHUB_SHA" \
+            --title "Parley $VERSION" --notes-file body.md
+          gh release edit "v$VERSION" --draft=false --latest

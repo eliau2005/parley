@@ -1,0 +1,58 @@
+name: Website
+
+# Publishes site/ at https://eliau2005.github.io/parley/
+# The pages have no scripts, so the newest version and the number of stars are written into them here, by
+# tools/site-build.py. That is why this also runs every day and after a release.
+# Needs Settings > Pages > Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'tools/site-build.py', '.github/workflows/pages.yml']
+  # A release made by a workflow does not start others through the "release" event.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+# One at a time. A deployment that has started is allowed to finish, and only the newest waiting one follows it.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # A manual run can be started from any branch, but only main is published.
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write # Proves to Pages that the files come from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            site
+            tools
+      - name: Write the version and the stars into the pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tools/site-build.py --self-test
+          tools/site-build.py _site
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment

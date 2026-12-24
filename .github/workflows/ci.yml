@@ -1,0 +1,125 @@
+name: CI
+
+# Pull requests only. main accepts nothing but an up-to-date, squashed pull request, so the commit that lands there has
+# exactly the files that were tested here, and testing it again would only cost time.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# Named, bash also fails when a part of a pipe does.
+defaults:
+  run:
+    shell: bash
+
+# A new push makes the run for the previous one pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Under a minute: decides what the change needs, and looks for what must never be published.
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.changed.outputs.code }}
+      screens: ${{ steps.changed.outputs.screens }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: No keys or personal data
+        run: tools/check-public.sh
+      - name: What changed
+        id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          code=true screens=true workflows=true
+          if [[ -n $PR ]]; then
+            # A renamed file counts under both names.
+            files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')
+            has() { if grep -qE "$1" <<<"$files"; then echo true; else echo false; fi; }
+            # Everything is code unless it is known not to be, so a new kind of file is tested rather than missed.
+            others=$(grep -vE '\.md$|^docs/|^research/|^site/|^tools/|^\.github/(ISSUE_TEMPLATE/|dependabot\.yml|workflows/(release|pr-title|cache|pages)\.yml|rulesets/)|^(LICENSE|NOTICE)' <<<"$files" || true)
+            if [[ -z $others ]]; then code=false; fi
+            screens=$(has '^(app|core/domain|gradle)/|^[^/]*\.kts$|^gradle\.properties$|^\.github/workflows/ci\.yml$')
+            workflows=$(has '^\.github/workflows/')
+          fi
+          { echo "code=$code"; echo "screens=$screens"; echo "workflows=$workflows"; } | tee -a "$GITHUB_OUTPUT"
+      - name: Check the workflows
+        if: steps.changed.outputs.workflows == 'true'
+        # actionlint 1.7.12
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+
+  # One job: every part needs the same compiled modules, so splitting it would compile them several times.
+  build:
+    needs: look
+    if: needs.look.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # A pull request reads the entry made on main and, only when that is missing, writes one that no other can see.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/wrapper
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/build-cache-1
+            .gradle/robolectric
+          key: gradle-${{ hashFiles('gradle/**', '**/*.gradle.kts', 'gradle.properties') }}
+          restore-keys: gradle-
+      - name: Tests, lint and minified release
+        env:
+          SCREENS: ${{ needs.look.outputs.screens }}
+        # Lint of :app covers every module. R8 is the part of a release build that can fail when nothing else does.
+        run: |
+          options=(--no-daemon --continue --console=plain)
+          if [[ $SCREENS != true ]]; then options+=(-PskipScreenshots); fi
+          ./gradlew "${options[@]}" testDebugUnitTest :app:lintDebug :app:minifyReleaseWithR8
+      - name: Keep the reports of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            **/build/reports/tests/
+            **/build/reports/lint-results-*.html
+            app/build/screenshots/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # The one check that main requires. It always runs and always answers, also when the build was not needed.
+  ci:
+    name: CI
+    needs: [look, build]
+    if: always()
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    steps:
+      - env:
+          LOOK: ${{ needs.look.result }}
+          BUILD: ${{ needs.build.result }}
+          CODE: ${{ needs.look.outputs.code }}
+        run: |
+          echo "look: $LOOK, build: $BUILD, code changed: $CODE"
+          [[ $LOOK == success ]]
+          [[ $BUILD == success || ( $BUILD == skipped && $CODE == false ) ]]

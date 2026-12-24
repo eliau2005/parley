@@ -1,0 +1,139 @@
+package app.parley
+
+import androidx.compose.ui.platform.UriHandler
+import androidx.lifecycle.SavedStateHandle
+import app.parley.core.AppLanguage
+import app.parley.core.BackupProblem
+import app.parley.core.BackupState
+import app.parley.core.ConnectStep
+import app.parley.core.GeminiKeyCheck
+import app.parley.core.Settings
+import app.parley.fake.FakeAppGraph
+import app.parley.onboarding.OnboardingStep
+import app.parley.onboarding.OnboardingViewModel
+import app.parley.settings.GeminiDialog
+import app.parley.settings.SettingsViewModel
+import app.parley.settings.appLanguage
+import app.parley.ui.common.QuietUriHandler
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+class SettingsTest {
+    @get:Rule val main = MainDispatcherRule()
+
+    private val graph by lazy { FakeAppGraph(RuntimeEnvironment.getApplication(), MainScope(), settings = Settings()) }
+    private val settings get() = graph.settings.settings.value
+
+    @Test fun `backup turns on only after Google agreed`() {
+        graph.backup.state.value = BackupState()
+        graph.backup.connectResult = ConnectStep.Failed(BackupProblem.NO_NETWORK, null)
+        val viewModel = SettingsViewModel(graph)
+        viewModel.setBackup(true)
+        assertFalse(settings.backupEnabled)
+        assertEquals(BackupProblem.NO_NETWORK, viewModel.connector.state.value.problem)
+
+        graph.backup.connectResult = ConnectStep.Connected
+        viewModel.setBackup(true)
+        assertTrue(settings.backupEnabled)
+        assertEquals(1 to 1, graph.backup.runs to graph.backup.reconciled)
+        assertEquals("calls found in Drive are queued", 1, graph.transcription.queueings)
+    }
+
+    @Test fun `closing Google's screen leaves everything as it was`() {
+        val viewModel = SettingsViewModel(graph)
+        viewModel.connector.onConsentResult(granted = false, data = null)
+        assertFalse(settings.backupEnabled || viewModel.connector.state.value.busy)
+    }
+
+    @Test fun `Gemini needs both consent and a valid key`() = runTest {
+        val viewModel = SettingsViewModel(graph)
+        viewModel.setGemini(true)
+        assertFalse(settings.geminiEnabled)
+
+        graph.transcription.keyCheck = GeminiKeyCheck.INVALID
+        viewModel.acceptGemini("wrong")
+        assertFalse(settings.geminiEnabled)
+        assertEquals(GeminiDialog.Open(problem = GeminiKeyCheck.INVALID), viewModel.state.first { !it.loading }.geminiDialog)
+
+        graph.transcription.keyCheck = GeminiKeyCheck.VALID
+        viewModel.acceptGemini("right")
+        assertTrue(settings.geminiEnabled && graph.transcription.geminiKeySet.value)
+
+        viewModel.removeGeminiKey()
+        assertFalse(settings.geminiEnabled || graph.transcription.geminiKeySet.value)
+        assertEquals("each change reaches the schedule", 2, graph.transcription.rescheduled)
+    }
+
+    @Test fun `calls in Drive need a yes of their own, which ends with Gemini`() {
+        val viewModel = SettingsViewModel(graph)
+        viewModel.setGeminiFromDrive(true)
+        assertFalse("not without Gemini", settings.geminiFromDrive)
+        fun agreeToBoth() {
+            viewModel.acceptGemini("right")
+            assertFalse("the first yes does not include Drive", settings.geminiFromDrive)
+            viewModel.setGeminiFromDrive(true)
+            assertTrue(settings.geminiFromDrive)
+        }
+        agreeToBoth()
+        viewModel.setGeminiFromDrive(false)
+        assertTrue(settings.geminiEnabled && !settings.geminiFromDrive)
+        viewModel.setGeminiFromDrive(true)
+        viewModel.setGemini(false)
+        assertFalse(settings.geminiEnabled || settings.geminiFromDrive)
+        agreeToBoth()
+        viewModel.removeGeminiKey()
+        assertFalse(settings.geminiEnabled || settings.geminiFromDrive)
+    }
+
+    @Test fun `cancelling while the key is checked turns nothing on`() {
+        val viewModel = SettingsViewModel(graph)
+        viewModel.setGemini(true)
+        val gate = CompletableDeferred<Unit>().also { graph.transcription.keyCheckGate = it }
+        viewModel.acceptGemini("slow")
+        viewModel.closeGeminiDialog()
+        gate.complete(Unit)
+        assertFalse(settings.geminiEnabled || graph.transcription.geminiKeySet.value)
+    }
+
+    @Test fun `every onboarding step can be passed, and the end starts the first scan`() {
+        val saved = SavedStateHandle()
+        val viewModel = OnboardingViewModel(graph, saved)
+        repeat(3) { viewModel.next() }
+        assertEquals(OnboardingStep.BACKUP, viewModel.state.value.step)
+        assertEquals("kept after process death", OnboardingStep.BACKUP, OnboardingViewModel(graph, saved).state.value.step)
+        viewModel.next()
+        assertTrue(settings.onboardingDone)
+        assertFalse(settings.backupEnabled)
+        assertEquals(1, graph.recordings.scans)
+    }
+
+    @Test fun `the language choice is Android's own per-app setting`() {
+        val context = RuntimeEnvironment.getApplication()
+        AppLanguage.entries.reversed().forEach {
+            context.appLanguage = it
+            assertEquals(it, context.appLanguage)
+        }
+    }
+
+    @Test fun `each language has its own privacy page, and a phone without a browser ignores the link`() {
+        val pages = listOf("en", "iw").map {
+            RuntimeEnvironment.setQualifiers("+$it")
+            RuntimeEnvironment.getApplication().getString(R.string.privacy_url)
+        }
+        assertEquals(listOf("https://eliau2005.github.io/parley/privacy/", "https://eliau2005.github.io/parley/he/privacy/"), pages)
+        QuietUriHandler(object : UriHandler {
+            override fun openUri(uri: String) = throw IllegalArgumentException("no browser")
+        }).openUri(pages[0])
+    }
+}

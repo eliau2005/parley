@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="speech_channel">Transcription</string>
+    <string name="speech_transcribing">Transcribing calls</string>
+    <string name="speech_downloading">Downloading the speech models</string>
+</resources>

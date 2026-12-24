@@ -1,0 +1,28 @@
+name: PR title
+
+# The title becomes the commit on main, and from it come the next version number and the release notes. Apart from CI, so
+# that correcting a title does not build the app again.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: PR title
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! grep -qE '^(feat|fix|perf|docs|ci|build|test|refactor|chore|revert)(\([a-z0-9 ,./-]+\))?!?: [^ ].{2,}$' <<<"$TITLE"; then
+            echo '::error::Start the title with its kind, for example "feat: search by date" or "fix: keep the player open". Others: perf, docs, ci, build, test, refactor, chore, revert.'
+            exit 1
+          fi

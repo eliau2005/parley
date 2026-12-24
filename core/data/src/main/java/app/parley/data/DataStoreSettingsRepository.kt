@@ -1,0 +1,73 @@
+package app.parley.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import app.parley.core.Settings
+import app.parley.core.SettingsRepository
+import app.parley.core.ThemeMode
+import app.parley.core.TranscribeWhen
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+
+private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+private val THEME = stringPreferencesKey("theme")
+private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+private val BACKUP_ENABLED = booleanPreferencesKey("backup_enabled")
+private val BACKUP_ON_METERED = booleanPreferencesKey("backup_on_metered")
+private val TRANSCRIBE_WHEN = stringPreferencesKey("transcribe_when")
+private val VOICE_RECOGNITION = booleanPreferencesKey("voice_recognition")
+private val GEMINI_ENABLED = booleanPreferencesKey("gemini_enabled")
+private val GEMINI_FROM_DRIVE = booleanPreferencesKey("gemini_from_drive")
+private val CHECK_FOR_UPDATES = booleanPreferencesKey("check_for_updates")
+
+internal class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
+    override val settings: Flow<Settings> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map(::read)
+        .distinctUntilChanged()
+
+    override suspend fun current(): Settings = settings.first()
+
+    override suspend fun update(change: (Settings) -> Settings) {
+        store.edit { it.write(change(read(it))) }
+    }
+}
+
+/** Anything not stored, or stored by a version that knew other values, has its default. */
+private fun read(p: Preferences): Settings {
+    val default = Settings()
+    return Settings(
+        onboardingDone = p[ONBOARDING_DONE] ?: default.onboardingDone,
+        theme = ThemeMode.entries.find { it.name == p[THEME] } ?: default.theme,
+        dynamicColor = p[DYNAMIC_COLOR] ?: default.dynamicColor,
+        backupEnabled = p[BACKUP_ENABLED] ?: default.backupEnabled,
+        backupOnMeteredNetwork = p[BACKUP_ON_METERED] ?: default.backupOnMeteredNetwork,
+        transcribeWhen = TranscribeWhen.entries.find { it.name == p[TRANSCRIBE_WHEN] } ?: default.transcribeWhen,
+        voiceRecognition = p[VOICE_RECOGNITION] ?: default.voiceRecognition,
+        geminiEnabled = p[GEMINI_ENABLED] ?: default.geminiEnabled,
+        geminiFromDrive = p[GEMINI_FROM_DRIVE] ?: default.geminiFromDrive,
+        checkForUpdates = p[CHECK_FOR_UPDATES] ?: default.checkForUpdates,
+    )
+}
+
+private fun MutablePreferences.write(s: Settings) {
+    this[ONBOARDING_DONE] = s.onboardingDone
+    this[THEME] = s.theme.name
+    this[DYNAMIC_COLOR] = s.dynamicColor
+    this[BACKUP_ENABLED] = s.backupEnabled
+    this[BACKUP_ON_METERED] = s.backupOnMeteredNetwork
+    this[TRANSCRIBE_WHEN] = s.transcribeWhen.name
+    this[VOICE_RECOGNITION] = s.voiceRecognition
+    this[GEMINI_ENABLED] = s.geminiEnabled
+    this[GEMINI_FROM_DRIVE] = s.geminiFromDrive
+    this[CHECK_FOR_UPDATES] = s.checkForUpdates
+}

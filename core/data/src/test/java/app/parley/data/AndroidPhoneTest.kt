@@ -1,0 +1,103 @@
+package app.parley.data
+
+import android.Manifest.permission.READ_CALL_LOG
+import android.Manifest.permission.READ_CONTACTS
+import android.Manifest.permission.READ_MEDIA_AUDIO
+import android.app.Application
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.provider.CallLog
+import android.provider.ContactsContract
+import android.provider.MediaStore
+import app.parley.core.Direction
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowContentResolver
+
+/** Answers every query with [rows], or as a broken provider does when there are none. */
+private class FakeProvider(private val rows: List<List<Any?>>?) : ContentProvider() {
+    override fun onCreate() = true
+    override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?): Cursor? =
+        rows?.let { MatrixCursor(columns!!).apply { it.forEach { row -> addRow(row) } } }
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri = throw UnsupportedOperationException()
+    override fun delete(uri: Uri, where: String?, args: Array<String>?): Int = throw UnsupportedOperationException()
+    override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?): Int =
+        throw UnsupportedOperationException()
+}
+
+@RunWith(RobolectricTestRunner::class)
+class AndroidPhoneTest {
+    private val phone = AndroidPhone(context())
+
+    private fun provide(authority: String, vararg rows: List<Any?>) =
+        ShadowContentResolver.registerProviderInternal(authority, FakeProvider(rows.toList()))
+
+    private fun allow(vararg permissions: String) = shadowOf(context() as Application).grantPermissions(*permissions)
+
+    @Test fun `without permission nothing is read`() {
+        provide(MediaStore.AUTHORITY, listOf(7, "a.ogg", 1, 2, 3, 0, "external_primary"))
+        assertNull(phone.recordings())
+        assertNull(phone.calls(0, 1))
+        assertNull(phone.contacts())
+    }
+
+    @Test fun `a failed query is not an empty phone`() {
+        allow(READ_MEDIA_AUDIO)
+        ShadowContentResolver.registerProviderInternal(MediaStore.AUTHORITY, FakeProvider(null))
+        assertNull(phone.recordings())
+        provide(MediaStore.AUTHORITY)
+        assertEquals(emptyList<PhoneFile>(), phone.recordings())
+    }
+
+    @Test fun recordings() {
+        allow(READ_MEDIA_AUDIO)
+        provide(MediaStore.AUTHORITY, listOf(7, "a.ogg", 5_000, 100, 60, 0, "external_primary"),
+            listOf(8, "b.ogg", null, null, 60, 1, "1a2b-3c4d"))
+        assertEquals(
+            listOf(
+                PhoneFile("a.ogg", "content://media/external/audio/media/7", 5_000, 100, 60_000, isPending = false, onPrimaryVolume = true),
+                PhoneFile("b.ogg", "content://media/external/audio/media/8", 0, 0, 60_000, isPending = true, onPrimaryVolume = false),
+            ),
+            phone.recordings(),
+        )
+    }
+
+    @Test fun `call log`() {
+        allow(READ_CALL_LOG)
+        val shown = CallLog.Calls.PRESENTATION_ALLOWED
+        provide(
+            CallLog.AUTHORITY,
+            listOf(1, CallLog.Calls.INCOMING_TYPE, "+972521234567", shown, "Dana"),
+            listOf(2, CallLog.Calls.OUTGOING_TYPE, "0501111111", shown, "050-1111111"),
+            listOf(3, CallLog.Calls.MISSED_TYPE, "0501111111", shown, null),
+            listOf(4, CallLog.Calls.ANSWERED_EXTERNALLY_TYPE, "-2", CallLog.Calls.PRESENTATION_RESTRICTED, null),
+        )
+        assertEquals(
+            listOf(
+                LoggedCall(1, Direction.INCOMING, "0521234567", "Dana"),
+                LoggedCall(2, Direction.OUTGOING, "0501111111", null),
+                LoggedCall(4, Direction.INCOMING, null, null),
+            ),
+            phone.calls(0, 10),
+        )
+    }
+
+    @Test fun contacts() {
+        allow(READ_CONTACTS)
+        provide(ContactsContract.AUTHORITY, listOf(1, "Dana", "052-1234567"), listOf(2, null, "0501111111"))
+        assertEquals("Dana", phone.contacts()?.nameOf("0521234567"))
+    }
+
+    @Test fun `a file that cannot be opened`() {
+        assertNull(phone.size("content://nobody/1"))
+        assertNull(phone.head("content://nobody/1"))
+    }
+}
