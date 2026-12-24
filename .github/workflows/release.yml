@@ -146,6 +146,7 @@ jobs:
         # the line.
         run: |
           apk="parley-$VERSION.apk"
+          # shellcheck disable=SC2016 # The backticks are Markdown.
           {
             cat notes.md
             printf -- '\n---\n\nFor Android 13 and later, 64-bit ARM.\n\nSHA-256: `%s`\n\n' "$(cut -d' ' -f1 "$apk.sha256")"
