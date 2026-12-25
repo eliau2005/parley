@@ -33,8 +33,10 @@ import app.parley.speech.work.UnreachableAudio
 import app.parley.speech.work.UnreadableAudio
 import app.parley.speech.work.edits
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -57,6 +59,7 @@ import java.io.File
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
+import kotlin.coroutines.CoroutineContext
 
 @RunWith(RobolectricTestRunner::class)
 class RunnerTest {
@@ -511,6 +514,19 @@ class RunnerTest {
         run.await()
         assertEquals(listOf(Speaker.OTHER), library.transcripts.value.getValue("mid").turns.map { it.speaker })
         assertEquals(2, served.size)
+    }
+
+    @Test fun workCanBeStoppedFromItsVeryStart() = runBlocking {
+        // Runs what is started at once, before whoever started it goes on.
+        val atOnce = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
+        }
+        var known = false
+        work = { r, _, _ -> known = runner.busy; said(r) }
+        add("mid", null)
+        withContext(atOnce) { runner.run(backlog = false) }
+        assertEquals(listOf("mid"), served)
+        assertTrue("a correction by the user would not find the work to stop", known)
     }
 
     @Test fun namingOneCallNamesTheOthers() = runBlocking {

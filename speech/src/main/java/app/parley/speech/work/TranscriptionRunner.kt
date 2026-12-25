@@ -19,6 +19,7 @@ import app.parley.speech.gemini.GeminiException
 import app.parley.speech.gemini.GeminiException.Kind
 import app.parley.speech.voice.VoiceBook
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -317,8 +318,10 @@ internal class TranscriptionRunner(
 
     private suspend fun process(request: Request, pass: Pass): Outcome = try {
         coroutineScope {
-            val job = async { attempt(request) }
+            // Known before it begins, so that whoever wants to stop it finds it.
+            val job = async(start = CoroutineStart.LAZY) { attempt(request) }
             current = Current(request, job)
+            job.start()
             refresh()
             // Asked for by hand while this one was being picked.
             if (pass.nextRequest()?.priority == Priority.BY_HAND) makeWay()
