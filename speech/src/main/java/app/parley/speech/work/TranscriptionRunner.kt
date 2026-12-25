@@ -315,21 +315,24 @@ internal class TranscriptionRunner(
     private suspend fun noEngine() = !engines.present &&
         settings.current().let { !(geminiKeySet() && it.geminiEnabled) || gemini.isRefused(it.geminiModel) }
 
-    private suspend fun process(request: Request, pass: Pass): Outcome = coroutineScope {
-        val job = async { attempt(request) }
-        current = Current(request, job)
-        refresh()
-        // Asked for by hand while this one was being picked.
-        if (pass.nextRequest()?.priority == Priority.BY_HAND) makeWay()
-        if (pauses.get() > 0) job.cancel(Yield())
-        try {
-            job.await()
-        } catch (_: Yield) {
-            Outcome.Yielded
-        } finally {
-            current = null
-            withContext(NonCancellable) { refresh() }
+    private suspend fun process(request: Request, pass: Pass): Outcome = try {
+        coroutineScope {
+            val job = async { attempt(request) }
+            current = Current(request, job)
+            refresh()
+            // Asked for by hand while this one was being picked.
+            if (pass.nextRequest()?.priority == Priority.BY_HAND) makeWay()
+            if (pauses.get() > 0) job.cancel(Yield())
+            try {
+                job.await()
+            } catch (_: Yield) {
+                Outcome.Yielded
+            }
         }
+    } finally {
+        // Out here it also runs when the work is stopped before the wait for it, and only once it can report no more progress.
+        current = null
+        withContext(NonCancellable) { refresh() }
     }
 
     private suspend fun attempt(request: Request): Outcome {

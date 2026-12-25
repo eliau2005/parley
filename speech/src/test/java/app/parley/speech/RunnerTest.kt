@@ -701,6 +701,25 @@ class RunnerTest {
         assertFalse(parts.walk().any { it.isFile })
     }
 
+    @Test fun workStoppedWhileItsStartIsBeingShownIsNotLeftAsRunning() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        work = { _, _, _ -> started.complete(Unit); awaitCancellation() }
+        // On this one thread, the first to read them once a call is picked is the runner, about to show what is going on.
+        var first = true
+        settings.beforeRead = { if (runner.busy && first) { first = false; awaitCancellation() } }
+        add("mid", null, Priority.NEW_CALL)
+        val job = launch { runner.run(backlog = false) }
+        started.await()
+        assertFalse(first)
+        assertEquals("mid", runner.state.value.current?.recordingId)
+        job.cancelAndJoin()
+        assertNull(runner.state.value.current)
+        assertFalse(runner.busy)
+        assertEquals(1, runner.state.value.queued)
+        assertEquals(QUEUED, library.status("mid"))
+        assertEquals(0, queue.attempts("mid"))
+    }
+
     @Test fun networkErrorOfACancelledCallIsNotAFailure() = runBlocking {
         val started = CompletableDeferred<Unit>()
         work = { _, _, _ -> started.complete(Unit); try { awaitCancellation() } catch (_: Exception) { throw IOException("closed") } }
