@@ -91,24 +91,20 @@
 
   <div class="wrap bubbles">
     <section class="bubble mine" id="languages">
-      <!-- The screenshot of the language choice in the app's setup takes the place of these lines:
-           <picture class="phone peek end">, screens/languages-he-light.webp and -dark.webp. -->
-      <div class="lines" aria-hidden="true">
-        <p class="theirs" lang="he" dir="rtl">אז נקבע ליום חמישי בארבע?</p>
-        <p class="me-line" lang="en" dir="ltr">Perfect, four works for me.</p>
-        <p class="theirs" lang="en" dir="ltr">Shall we meet by the station?</p>
-        <p class="me-line" lang="he" dir="rtl">מצוין, נתראה שם.</p>
-      </div>
       <div class="words">
         <h2>בוחרים את השפות שלכם</h2>
-        <p>אפשר לבחור שפה אחת או כמה, ואז Parley מזהה באיזו מהן מדברים. השפות שזמינות עכשיו:</p>
+        <p>מסמנים את השפות שמדברים בהן בשיחות. כשיש יותר מאחת, Parley מזהה באיזו מדברים. השפות שזמינות עכשיו:</p>
         <ul class="available">
           <li>עברית</li>
           <li>אנגלית</li>
         </ul>
-        <p>יש טעויות בתמלול, ולכן ההקלטה תמיד במרחק נגיעה. בשיחה בשתי שפות, משפטים שלמים מתומללים הכי טוב, ומילה בודדת באנגלית בתוך משפט בעברית יוצאת לעיתים קרובות שגויה.</p>
+        <p>יש טעויות בתמלול, ולכן ההקלטה תמיד במרחק נגיעה. בשיחה בשתי שפות, משפטים שלמים מתומללים הכי טוב, ומילה בשפה אחת בתוך משפט בשפה השנייה יוצאת לעיתים קרובות שגויה. מי שמדבר בטלפון בשפה אחת, עדיף שיבחר רק אותה.</p>
         <p>השפה שלכם חסרה? Parley היא קוד פתוח, ומה ששפה חדשה צריכה בעיקר הוא מודל דיבור טוב שרץ בטלפון. <a href="https://github.com/eliau2005/parley/issues">לעזור להוסיף שפה</a></p>
       </div>
+      <picture class="phone peek">
+        <source srcset="../screens/languages-he-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="../screens/languages-he-light.webp" width="600" height="1301" alt="ההפעלה הראשונה של Parley: שפת האפליקציה, ומתחתיה אנגלית ועברית, שתיהן מסומנות כשפות בשיחות." loading="lazy" decoding="async">
+      </picture>
     </section>
     <section class="bubble theirs">
       <div class="words">
@@ -205,7 +201,7 @@
 <!-- The words of the moving picture at the top, see demo.js. "them" is the other person. Invented people only. -->
 <script type="application/json" id="demo-words">
 {
-  "about": "תמונה נעה של Parley. שיחה מתנגנת, השורה שנשמעת מודגשת והדו־שיח מתקדם איתה. אחר כך חיפוש של ״חמישי״ מוצא ארבע שיחות.",
+  "about": "תמונה נעה של Parley. שיחה מתנגנת, השורה שנשמעת מודגשת והדו־שיח מתקדם איתה. אחר כך חיפוש של ״חמישי״ מוצא חמש שיחות.",
   "play": "הפעלת ההדגמה",
   "pause": "השהיית ההדגמה",
   "person": "נועה ברק",
@@ -228,10 +224,11 @@
   "tabs": ["שיחות", "אנשים"],
   "filters": ["הכול", "נכנסות", "יוצאות", "באפליקציות", "מתומללות"],
   "calls": [
-    {"day": "היום", "name": "נועה ברק", "shape": "clover", "time": "14:32", "way": "incoming", "app": "טלפון, 1:34", "said": "היי, מה שלומך? רציתי לסגור איתך לגבי יום חמישי."},
-    {"day": "אתמול", "name": "איתי שגב", "shape": "pentagon", "time": "19:47", "way": "outgoing", "app": "Telegram, 3:07", "said": "החבילה אמורה להגיע ביום חמישי."},
-    {"day": "יום שבת, 19 בדצמבר", "name": "מרפאת השיניים אלמוג", "shape": "cookie", "time": "17:26", "way": "outgoing", "app": "טלפון, 2:36", "said": "יש לנו תור פנוי ביום חמישי בעשר."},
-    {"day": "", "name": "נועה ברק", "shape": "clover", "time": "8:40", "way": "outgoing", "app": "WhatsApp, 1:04:00", "said": "יום חמישי עדיין מתאים לקבלן?"}
+    {"day": "היום", "name": "נועה ברק", "shape": "clover", "time": "14:32", "way": "incoming", "app": "טלפון, 1:34", "said": "היי, מה שלומך? רציתי לסגור איתך לגבי יום חמישי.", "audio": "cloudDone"},
+    {"day": "אתמול", "name": "איתי שגב", "shape": "pentagon", "time": "19:47", "way": "outgoing", "app": "Telegram,‏ 3:07", "said": "החבילה אמורה להגיע ביום חמישי.", "audio": "cloudDone"},
+    {"day": "יום ראשון, 20 בדצמבר", "name": "מרפאת השיניים אלמוג", "shape": "hexagon", "time": "17:26", "way": "outgoing", "app": "טלפון, 2:36", "said": "יש לנו תור פנוי ביום חמישי בעשר.", "audio": "cloud"},
+    {"day": "", "name": "נועה ברק", "shape": "clover", "time": "8:40", "way": "outgoing", "app": "WhatsApp,‏ 1:04:00", "said": "יום חמישי עדיין מתאים לקבלן?", "audio": "cloud"},
+    {"day": "יום ראשון, 8 בנובמבר", "name": "איתי שגב", "shape": "pentagon", "time": "9:00", "way": "incoming", "app": "Signal,‏ 5:05", "said": "אני בחופש מיום חמישי עד יום שני.", "audio": "missing"}
   ]
 }
 </script>

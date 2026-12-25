@@ -93,24 +93,20 @@
 
   <div class="wrap bubbles">
     <section class="bubble mine" id="languages">
-      <!-- The screenshot of the language choice in the app's setup takes the place of these lines:
-           <picture class="phone peek end">, screens/languages-en-light.webp and -dark.webp. -->
-      <div class="lines" aria-hidden="true">
-        <p class="theirs" lang="en" dir="ltr">Shall we say Thursday at four?</p>
-        <p class="me-line" lang="he" dir="rtl">מצוין, ארבע מתאים לי.</p>
-        <p class="theirs" lang="he" dir="rtl">אז ניפגש ליד התחנה?</p>
-        <p class="me-line" lang="en" dir="ltr">Perfect, see you there.</p>
-      </div>
       <div class="words">
         <h2>Choose the languages you speak</h2>
-        <p>Choose one, or several: Parley then works out which is being spoken. Available now:</p>
+        <p>Choose the ones you use in calls. With more than one, Parley works out which is being spoken. Available now:</p>
         <ul class="available">
           <li>English</li>
           <li>Hebrew</li>
         </ul>
-        <p>Transcripts have mistakes, so the recording is always a tap away. In a call with two languages, whole sentences work best: a single English word inside a Hebrew sentence often comes out wrong.</p>
+        <p>Transcripts have mistakes, so the recording is always a tap away. In a call with two languages, whole sentences work best: a word of one language inside a sentence of the other often comes out wrong. If you speak one language on the phone, choose only that one.</p>
         <p>Is your language missing? Parley is open source, and a good speech model that runs on a phone is the main thing a new language needs. <a href="https://github.com/eliau2005/parley/issues">Help add a language</a></p>
       </div>
+      <picture class="phone peek">
+        <source srcset="screens/languages-en-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="screens/languages-en-light.webp" width="600" height="1301" alt="Setup in Parley: the language of the app, and below it English and Hebrew, both ticked as languages in your calls." loading="lazy" decoding="async">
+      </picture>
     </section>
     <section class="bubble theirs">
       <div class="words">
@@ -207,7 +203,7 @@
 <!-- The words of the moving picture at the top, see demo.js. "them" is the other person. Invented people only. -->
 <script type="application/json" id="demo-words">
 {
-  "about": "A moving picture of Parley. A call plays, the line being heard lights up, and the conversation follows. Then a search for “Thursday” finds four calls.",
+  "about": "A moving picture of Parley. A call plays, the line being heard lights up, and the conversation follows. Then a search for “Thursday” finds five calls.",
   "play": "Play the demo",
   "pause": "Pause the demo",
   "person": "Emma Clarke",
@@ -230,10 +226,11 @@
   "tabs": ["Calls", "People"],
   "filters": ["All", "Incoming", "Outgoing", "Messengers", "Transcribed"],
   "calls": [
-    {"day": "Today", "name": "Emma Clarke", "shape": "clover", "time": "2:32 PM", "way": "incoming", "app": "Phone, 1:34", "said": "Hi, how are you? I wanted to settle Thursday with you."},
-    {"day": "Yesterday", "name": "Liam Novak", "shape": "pentagon", "time": "7:47 PM", "way": "outgoing", "app": "Telegram, 3:07", "said": "The parcel should arrive on Thursday."},
-    {"day": "Saturday, December 19", "name": "Riverside Dental", "shape": "cookie", "time": "5:26 PM", "way": "outgoing", "app": "Phone, 2:36", "said": "We have an opening on Thursday at ten."},
-    {"day": "", "name": "Emma Clarke", "shape": "clover", "time": "8:40 AM", "way": "outgoing", "app": "WhatsApp, 1:04:00", "said": "Is Thursday still good for the builder?"}
+    {"day": "Today", "name": "Emma Clarke", "shape": "hexagon", "time": "2:32 PM", "way": "incoming", "app": "Phone, 1:34", "said": "Hi, how are you? I wanted to settle Thursday with you.", "audio": "cloudDone"},
+    {"day": "Yesterday", "name": "Liam Novak", "shape": "seven", "time": "7:47 PM", "way": "outgoing", "app": "Telegram, 3:07", "said": "The parcel should arrive on Thursday.", "audio": "cloudDone"},
+    {"day": "Sunday, December 20", "name": "Riverside Dental", "shape": "cookie", "time": "5:26 PM", "way": "outgoing", "app": "Phone, 2:36", "said": "We have an opening on Thursday at ten.", "audio": "cloud"},
+    {"day": "", "name": "Emma Clarke", "shape": "hexagon", "time": "8:40 AM", "way": "outgoing", "app": "WhatsApp, 1:04:00", "said": "Is Thursday still good for the builder?", "audio": "cloud"},
+    {"day": "Sunday, November 8", "name": "Liam Novak", "shape": "seven", "time": "9:00 AM", "way": "incoming", "app": "Signal, 5:05", "said": "I am away from Thursday until Monday.", "audio": "missing"}
   ]
 }
 </script>

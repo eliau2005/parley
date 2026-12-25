@@ -31,7 +31,9 @@
     more: "M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
     close: "M19 6.410L17.590 5 12 10.590 6.410 5 5 6.410 10.590 12 5 17.590 6.410 19 12 13.410 17.590 19 19 17.590 13.410 12z",
     notes: "M3 18h12v-2H3zM3 6v2h18V6zm0 7h18v-2H3z",
-    cloud: "M19.350 10.040A7.490 7.490 0 0 0 12 4C9.110 4 6.600 5.640 5.350 8.040A5.994 5.994 0 0 0 0 14c0 3.310 2.690 6 6 6h13a5 5 0 0 0 .35-9.960zM19 18H6a4 4 0 0 1 0-8h.71a5.500 5.500 0 0 1 10.790 1.500v.5H19a3 3 0 0 1 0 6zm-9-3.820l-2.090-2.090L6.500 13.500 10 17l6.010-6.010-1.410-1.410z",
+    cloudDone: "M19.350 10.040A7.490 7.490 0 0 0 12 4C9.110 4 6.600 5.640 5.350 8.040A5.994 5.994 0 0 0 0 14c0 3.310 2.690 6 6 6h13a5 5 0 0 0 .35-9.960zM19 18H6a4 4 0 0 1 0-8h.71a5.500 5.500 0 0 1 10.790 1.500v.5H19a3 3 0 0 1 0 6zm-9-3.820l-2.090-2.090L6.500 13.500 10 17l6.010-6.010-1.410-1.410z",
+    cloud: "M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.310 2.690 6 6 6h13a5 5 0 0 0 .35-9.960zM19 18H6a4 4 0 0 1 0-8h.71a5.500 5.500 0 0 1 10.790 1.500v.5H19a3 3 0 0 1 0 6z",
+    missing: "M12 4a7 7 0 0 1 7 7v1h-2.920L21 16.920V11A9 9 0 0 0 6.620 3.880l1.430 1.430A6.970 6.970 0 0 1 12 4zM2.100 2.100L.69 3.510l3.750 3.750A8.940 8.940 0 0 0 3 12v7a2 2 0 0 0 2 2h4v-8H5v-1c0-1.200.31-2.320.86-3.300L15 17.830V21h3.170l1 1H12v2h7c.34 0 .65-.1.93-.24l.56.550 1.410-1.410z",
     pause: "M6 19h4V5H6zm8-14v14h4V5z",
     play: "M8 5v14l11-7z",
     check: "M9 16.170L4.830 12l-1.420 1.410L9 19 21 7l-1.410-1.410z",
@@ -40,10 +42,17 @@
     again: "M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z",
   };
   const icon = (parent, name, look = "") => svg(parent, "0 0 24 24", `<path d="${ICONS[name]}"/>`, look);
+  // A circle with waves, one of them at the top.
+  const wavy = (waves, depth) => "M" + Array.from({ length: 90 }, (_, i) => {
+    const angle = i / 45 * Math.PI, radius = 50 * (1 - depth + depth * Math.cos(waves * angle));
+    return `${(50 + radius * Math.sin(angle)).toFixed(1)} ${(50 - radius * Math.cos(angle)).toFixed(1)}`;
+  }).join("L") + "Z";
   const SHAPES = {
     clover: ["5 5 90 90", '<use href="#clover"/>'],
     pentagon: ["0 0 48 46", '<path d="M20 2.500a6 6 0 0 1 8 0l16 12a6 6 0 0 1 2 7l-6 18a6 6 0 0 1-6 4.500H14a6 6 0 0 1-6-4.500l-6-18a6 6 0 0 1 2-7z"/>'],
-    cookie: ["2 0 96 98", '<use href="#soft"/>'],
+    hexagon: ["2 0 96 100", `<path d="${wavy(6, .045)}"/>`],
+    seven: ["1 0 98 98", `<path d="${wavy(7, .05)}"/>`],
+    cookie: ["0 0 100 98", '<use href="#cookie"/>'],
   };
   const avatar = (parent, name, shape) => {
     const box = make("avatar", parent);
@@ -58,7 +67,7 @@
   const call = make("screen call", app);
   const top = make("bar", call);
   icon(top, "back", "mirror");
-  avatar(top, words.person, "clover");
+  avatar(top, words.person, words.calls[0].shape);
   const who = make("who", top);
   make("name", who, words.person);
   make("when", who, words.when);
@@ -113,7 +122,7 @@
     if (!i) icon(chip, "check");
     chip.append(text);
   });
-  words.calls.forEach(({ day, name, shape, time, way, app: through, said }) => {
+  words.calls.forEach(({ day, name, shape, time, way, app: through, said, audio }) => {
     if (day) make("day", library, day);
     const row = make("row", library);
     avatar(row, name, shape);
@@ -125,7 +134,7 @@
     icon(two, way, "mirror");
     make("through", two, through);
     icon(two, "notes", "mirror");
-    icon(two, "cloud");
+    icon(two, audio, audio);
     const [before, after] = said.split(words.search);
     const snippet = make("snippet", text, before);
     const mark = document.createElement("mark");
