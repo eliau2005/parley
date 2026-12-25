@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Parley: לקרוא את שיחות הטלפון המוקלטות</title>
   <meta name="description" content="אפליקציית Android שהופכת שיחות מוקלטות לשיחות שאפשר לקרוא ולחפש בהן, בטלפון עצמו. כרגע היא מבינה עברית ואנגלית. חינם ובקוד פתוח.">
@@ -27,6 +27,7 @@
   <link rel="preload" href="../fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../style.css">
+  <script src="../demo.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#content">דילוג לתוכן</a>
@@ -106,7 +107,7 @@
           <li>אנגלית</li>
         </ul>
         <p>בשיחה בשתי שפות, משפטים שלמים מתומללים הכי טוב. מילה בודדת באנגלית בתוך משפט בעברית עלולה לצאת שגויה.</p>
-        <p>השפה שלכם חסרה? Parley היא קוד פתוח, ומה ששפה חדשה צריכה בעיקר הוא מודל דיבור טוב שרץ בטלפון. <a href="https://github.com/eliau2005/parley/blob/main/CONTRIBUTING.md">לעזור להוסיף שפה</a></p>
+        <p>השפה שלכם חסרה? Parley היא קוד פתוח, ומה ששפה חדשה צריכה בעיקר הוא מודל דיבור טוב שרץ בטלפון. <a href="https://github.com/eliau2005/parley/issues">לעזור להוסיף שפה</a></p>
       </div>
     </section>
     <section class="bubble theirs">
@@ -201,5 +202,38 @@
     <a href="https://github.com/eliau2005/parley/issues">דיווח על בעיה</a>
   </div>
 </footer>
+<!-- The words of the moving picture at the top, see demo.js. "them" is the other person. Invented people only. -->
+<script type="application/json" id="demo-words">
+{
+  "about": "תמונה נעה של Parley. שיחה מתנגנת, השורה שנשמעת מודגשת והדו־שיח מתקדם איתה. אחר כך חיפוש של ״חמישי״ מוצא ארבע שיחות.",
+  "play": "הפעלת ההדגמה",
+  "pause": "השהיית ההדגמה",
+  "person": "נועה ברק",
+  "when": "היום, 14:32. נכנסת, טלפון",
+  "me": "אני",
+  "where": "ההקלטה בטלפון וגם ב־Drive",
+  "lines": [
+    ["them", "היי, מה שלומך? רציתי לסגור איתך לגבי יום חמישי."],
+    ["me", "הכול טוב, כן, בדיוק חשבתי על זה."],
+    ["me", "ארבע אחר הצהריים מתאים לך?"],
+    ["them", "מצוין. ניפגש בבית הקפה ליד התחנה?"],
+    ["me", "כן. אני אזמין שולחן לשלושה, גם מאיה אמרה שהיא מגיעה."],
+    ["them", "אז אני מביאה את התוכניות של המטבח, ונעבור עליהן ביחד לפני שמתחילים לדבר עם הקבלן."],
+    ["them", "ואל תשכח את המידות של החלון."],
+    ["me", "רשמתי. נתראה ביום חמישי."],
+    ["them", "נתראה, ביי."]
+  ],
+  "hint": "שמות, מספרים, מילים",
+  "search": "חמישי",
+  "tabs": ["שיחות", "אנשים"],
+  "filters": ["הכול", "נכנסות", "יוצאות", "באפליקציות", "מתומללות"],
+  "calls": [
+    {"day": "היום", "name": "נועה ברק", "shape": "clover", "time": "14:32", "way": "incoming", "app": "טלפון, 1:34", "said": "היי, מה שלומך? רציתי לסגור איתך לגבי יום חמישי."},
+    {"day": "אתמול", "name": "איתי שגב", "shape": "pentagon", "time": "19:47", "way": "outgoing", "app": "Telegram, 3:07", "said": "החבילה אמורה להגיע ביום חמישי."},
+    {"day": "יום שבת, 19 בדצמבר", "name": "מרפאת השיניים אלמוג", "shape": "cookie", "time": "17:26", "way": "outgoing", "app": "טלפון, 2:36", "said": "יש לנו תור פנוי ביום חמישי בעשר."},
+    {"day": "", "name": "נועה ברק", "shape": "clover", "time": "8:40", "way": "outgoing", "app": "WhatsApp, 1:04:00", "said": "יום חמישי עדיין מתאים לקבלן?"}
+  ]
+}
+</script>
 </body>
 </html>

@@ -5,7 +5,7 @@
     tools/site-build.py OUT --state release   uses a sample answer: release, soon (no release yet) or failure
     tools/site-build.py --self-test
 
-The pages have no scripts, so this runs when they are deployed. A page holds its own words for every state:
+The pages ask GitHub nothing themselves, so this runs when they are deployed. A page holds its own words for every state:
 
     <!-- download -->
     shown when GitHub did not answer, and when the page is opened without building it
@@ -18,7 +18,7 @@ The pages have no scripts, so this runs when they are deployed. A page holds its
     <!-- stars --><!-- when known: markup with {stars} --><!-- /stars -->
 
 Languages: English is at the root and every other language in a folder named after its code. To add one, add site/<code>/ with
-pages under the same names as the English ones, starting <html lang="<code>" dir="..." data-language="its own name">, its
+pages under the same names as the English ones (the words of the moving picture are at the end of the home page), starting <html lang="<code>" dir="..." data-language="its own name">, its
 screens in site/screens, and an <article> in tools/share-image/share.html. These two are then written into every page:
 
     <!-- alternates -->   for search engines and link previews: the same page in the other languages, English for everyone else
@@ -191,6 +191,12 @@ def self_test():
                 assert page.count(releases) == (2 if state == "failure" else 0), (state, home)
                 assert ("<ol" in page) == (state != "soon"), (state, home)
                 assert ("1.2k" in page) == (state == "release"), (state, home)
+        words = [json.loads(re.search(r'id="demo-words">(.*?)</script>', (SITE / home).read_text(encoding="utf-8"), re.S)[1])
+                 for home in ["index.html", *(f"{code}/index.html" for code, _, _ in languages() if code != "en")]]
+        for one in words:
+            assert one.keys() == words[0].keys() and len(one["tabs"]) == 2, "the words of the moving picture"
+            assert {side for side, _ in one["lines"]} == {"me", "them"}, "the words of the moving picture"
+            assert all(one["search"] in call["said"] for call in one["calls"]), "the search must find every call shown"
         for page, other, link in (("index.html", "he/", "he/"), ("he/index.html", "", "../"),
                                   ("privacy/index.html", "he/privacy/", "../he/privacy/"),
                                   ("he/privacy/index.html", "privacy/", "../../privacy/")):
