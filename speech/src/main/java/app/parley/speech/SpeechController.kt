@@ -158,7 +158,10 @@ internal class SpeechController(
         val current = settings.current()
         val pending = if (current.transcribeWhen == TranscribeWhen.MANUAL) emptyList() else runner.waiting()
         val cancelled = queue.cancelledAt
-        val new = pending.filter { isNewCall(it, current, now(), cancelled) }
+        // Marked as queued without being in the queue: picked by the backlog, which then never got to finish it.
+        val queued = queue.all().mapTo(mutableSetOf()) { it.recordingId }
+        val new = pending.map { if (it.transcriptStatus == TranscriptStatus.QUEUED && it.id !in queued) it.copy(transcriptStatus = TranscriptStatus.NONE) else it }
+            .filter { isNewCall(it, current, now(), cancelled) }
         for (recording in new) {
             queue.add(recording.id, null, Priority.NEW_CALL, recording.transcriptStatus)
             runner.setStatus(recording.id, TranscriptStatus.QUEUED)

@@ -1,11 +1,16 @@
 package app.parley.speech
 
 import android.annotation.SuppressLint
+import android.content.Context
 import androidx.work.Configuration
+import androidx.work.ListenableWorker
 import androidx.work.NetworkType
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.WorkerFactory
+import androidx.work.WorkerParameters
 import androidx.work.testing.SynchronousExecutor
+import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.parley.core.GeminiKeyCheck
 import app.parley.core.GeminiModel
@@ -20,8 +25,10 @@ import app.parley.speech.gemini.GeminiEngine
 import app.parley.speech.gemini.GeminiKeyStore
 import app.parley.speech.gemini.GeminiQuota
 import app.parley.speech.gemini.SecretBox
+import app.parley.speech.models.ModelFile
 import app.parley.speech.models.ModelStore
 import app.parley.speech.voice.VoiceBook
+import app.parley.speech.work.ModelDownloadWorker
 import app.parley.speech.work.RequestQueue
 import app.parley.speech.work.ScratchStore
 import app.parley.speech.work.SpeechWork
@@ -119,6 +126,27 @@ class ControllerTest {
         WorkManager.getInstance(app).cancelUniqueWork(SpeechWork.REQUESTS).result.get()
         controller.queueWaiting()
         assertTrue(works(SpeechWork.REQUESTS).any { it.state != WorkInfo.State.CANCELLED })
+    }
+
+    @Test fun aNewCallLeftHalfWayWithoutARequestDoesNotWaitForCharging() = runBlocking {
+        // The backlog had picked it before it was queued, and then the process died.
+        library.setTranscriptStatus("today", TranscriptStatus.RUNNING)
+        module.start()
+        eventually { works(SpeechWork.REQUESTS).isNotEmpty() }
+        assertEquals(TranscriptStatus.QUEUED, library.status("today"))
+    }
+
+    @Test fun aDownloadThatIsInterruptedOftenIsNotAbandoned() = runBlocking {
+        val server = MockWebServer().apply { start() }
+        val models = ModelStore(File(app.filesDir, "models"), OkHttpClient(), listOf(ModelFile("one", server.url("/one").toString(), 10, "")))
+        server.enqueue(MockResponse(code = 503))
+        val worker = TestListenableWorkerBuilder<ModelDownloadWorker>(app).setRunAttemptCount(5).setWorkerFactory(object : WorkerFactory() {
+            override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
+                ModelDownloadWorker(appContext, workerParameters, models) { }
+        }).build()
+        assertEquals(ListenableWorker.Result.retry(), worker.doWork())
+        assertEquals("and the user is told", ModelState.Failed(ModelStore.NO_NETWORK), models.state.value)
+        server.close()
     }
 
     @Test fun aPassThatMissedTheNetworkComesBackWithIt() {

@@ -116,6 +116,7 @@ data class LibraryActions(
     val openFreeUp: () -> Unit = {},
     val openSettings: () -> Unit = {},
     val allowAudio: () -> Unit = {},
+    val openAppSettings: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,6 +129,8 @@ fun LibraryScreen(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     /** News that can wait. Not shown while something needs the user, nor among the answers to a search. */
     news: (@Composable () -> Unit)? = null,
+    /** Android has been told not to let Parley work while it is closed. */
+    backgroundRestricted: Boolean = false,
     bottomBar: @Composable () -> Unit = {},
 ) {
     val calls = rememberLazyListState()
@@ -146,7 +149,10 @@ fun LibraryScreen(
         Column(Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = ContentWidth)) {
                 SearchField(state.query, actions)
-                if (!canReadAudio && !state.libraryIsEmpty && !state.loading) NoAccessLine(actions.allowAudio)
+                if (!canReadAudio && !state.libraryIsEmpty && !state.loading)
+                    NoAccessLine(R.string.access_lost, R.string.allow_access, actions.allowAudio)
+                else if (backgroundRestricted && !state.libraryIsEmpty && !state.loading)
+                    NoAccessLine(R.string.background_restricted, R.string.update_permission_open, actions.openAppSettings)
                 StatusLine(activity, if (activity.problem == BackupProblem.NEEDS_SIGN_IN) actions.signIn else actions.openActivity)
                 ChoiceButtons(
                     LibraryTab.entries, state.tab, actions.show, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -178,15 +184,15 @@ fun LibraryScreen(
     }
 }
 
-/** Without it new calls would simply stop appearing, with nothing to say why. */
+/** Without it new calls or their transcripts would simply stop appearing, with nothing to say why. */
 @Composable
-private fun NoAccessLine(onAllow: () -> Unit) = Surface(
+private fun NoAccessLine(text: Int, action: Int, onAllow: () -> Unit) = Surface(
     onAllow, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     shape = MaterialTheme.shapes.largeIncreased, color = MaterialTheme.colorScheme.errorContainer,
 ) {
     Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Text(stringResource(R.string.access_lost), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text(stringResource(R.string.allow_access), style = MaterialTheme.typography.labelLargeEmphasized)
+        Text(stringResource(text), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(action), style = MaterialTheme.typography.labelLargeEmphasized)
     }
 }
 
