@@ -15,6 +15,13 @@ class SearchTextTest {
         assertEquals(listOf("0521234567", "0501234567"), SearchText.query("0521234567 0501234567"))
     }
 
+    @Test fun `a number with a country code is found as it is dialled at home`() {
+        for (typed in listOf("07911 123", "+44 7911", "+44 (0)7911", "0044 7911", "123456")) {
+            assertTrue(typed, SearchText.matchesWho(SearchText.query(typed), null, "+447911123456"))
+        }
+        assertFalse(SearchText.matchesWho(SearchText.query("07912"), null, "+447911123456"))
+    }
+
     @Test fun `terms hold only letters and digits`() {
         val hostile = "\"a* OR (b NEAR/3 c) -d who:e ^f 'g ⑴ ½ ;--\u0000 \uD83D\uDE00"
         SearchText.query(hostile).forEach { term -> assertTrue(term, term.all { it.isLetterOrDigit() }) }

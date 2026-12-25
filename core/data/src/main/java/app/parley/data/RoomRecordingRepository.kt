@@ -19,7 +19,9 @@ import java.time.Instant
 /** Below SQLite's limit on query arguments, and small enough that a cancelled search stops soon. */
 private const val SNIPPET_BATCH = 200
 
-internal class RoomRecordingRepository(private val dao: RecordingDao, private val scanner: Scanner) : RecordingRepository {
+internal class RoomRecordingRepository(
+    private val dao: RecordingDao, private val scanner: Scanner, private val home: HomeCountry,
+) : RecordingRepository {
 
     override fun library(query: String, filter: LibraryFilter, partyKey: String?): Flow<List<LibraryItem>> {
         val terms = SearchText.query(query)
@@ -54,7 +56,7 @@ internal class RoomRecordingRepository(private val dao: RecordingDao, private va
     override suspend fun scan(): ScanResult = scanner.scan()
 
     override suspend fun pinContact(id: String, name: String?, number: String?) =
-        dao.pin(id, PhoneNumbers.nameOrNull(name), PhoneNumbers.normalize(number))
+        dao.pin(id, PhoneNumbers.nameOrNull(name), PhoneNumbers(home.get()).normalize(number))
 
     override suspend fun unpinContact(id: String) = dao.unpin(id)
 
@@ -64,7 +66,8 @@ internal class RoomRecordingRepository(private val dao: RecordingDao, private va
 
     override suspend fun addFromCloud(recording: Recording) {
         val name = PhoneNumbers.nameOrNull(recording.contactName)
-        val number = PhoneNumbers.normalize(recording.number)
+        // Written by any version of Parley, on any phone.
+        val number = recording.number?.let { PhoneNumbers(home.get()).renew(it) }
         val added = dao.insert(
             RecordingEntity(
                 id = recording.id,

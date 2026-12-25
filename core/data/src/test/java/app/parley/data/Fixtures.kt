@@ -46,7 +46,9 @@ internal class FakePhone : Phone {
     override fun size(uri: String) = sizeOf(uri).also { sizeReads++ }
     override fun head(uri: String): ByteArray? = heads[uri].also { headReads++ }
     override fun calls(fromMs: Long, toMs: Long) = calls?.filter { it.atMs in fromMs..toMs }.also { callReads++ }
-    override fun contacts() = contacts?.let(::Contacts)
+    override fun contacts() = contacts
+    var country: String? = null
+    override fun simCountry() = country
 }
 
 internal val NOW = localMs("2026-12-20T12:00:00")
@@ -56,7 +58,12 @@ internal class Library(io: CoroutineContext) {
     val phone = FakePhone()
     var now = NOW
     var settings = Settings()
-    val recordings = RoomRecordingRepository(db.recordings(), Scanner(db, phone, { settings }, { now }, io))
+    var homeCountry: String? = null
+    private val home = object : HomeCountry {
+        override suspend fun get() = homeCountry
+        override suspend fun set(country: String) { homeCountry = country }
+    }
+    val recordings = RoomRecordingRepository(db.recordings(), Scanner(db, phone, { settings }, home, { now }, io), home)
     val transcripts = RoomTranscriptRepository(db)
     val words = RoomWordRepository(db)
 

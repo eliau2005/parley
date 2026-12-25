@@ -17,7 +17,7 @@ internal data class PhoneFile(
     val inChosenFolder: Boolean = true,
 )
 
-/** An answered or placed call from the phone's log. [number] is null when it was withheld. */
+/** An answered or placed call from the phone's log. [number] is as the log has it, and null when it was withheld. */
 internal data class LoggedCall(val atMs: Long, val direction: Direction, val number: String?, val name: String?)
 
 /**
@@ -30,24 +30,28 @@ internal interface Phone {
     fun size(uri: String): Long?
     fun head(uri: String): ByteArray?
     fun calls(fromMs: Long, toMs: Long): List<LoggedCall>?
-    fun contacts(): Contacts?
+    fun contacts(): List<ContactNumber>?
+    /** ISO code of the SIM card's country. */
+    fun simCountry(): String?
 }
 
 internal data class ContactNumber(val contactId: Long, val name: String, val number: String)
 
 /** The phone's contacts by number and by name. When a number is in several contacts, the first in [entries] wins. */
-internal class Contacts(entries: List<ContactNumber>) {
+internal class Contacts(entries: List<ContactNumber>, private val numbers: PhoneNumbers) {
     private val byNumber = entries.asReversed()
-        .mapNotNull { e -> PhoneNumbers.normalize(e.number)?.let { n -> PhoneNumbers.nameOrNull(e.name)?.let { n to it } } }
+        .mapNotNull { e -> numbers.normalize(e.number)?.let { n -> PhoneNumbers.nameOrNull(e.name)?.let { n to it } } }
         .toMap()
     private val byName = entries.groupBy { it.name.trim() }
 
     fun nameOf(number: String): String? = byNumber[number]
 
+    operator fun contains(number: String) = number in byNumber
+
     /** Null when different people share the name, since guessing would file the call under the wrong one. */
     fun numberOf(name: String): String? {
         val found = byName[name] ?: return null
-        val numbers = found.mapNotNull { PhoneNumbers.normalize(it.number) }.distinct()
+        val numbers = found.mapNotNull { this.numbers.normalize(it.number) }.distinct()
         return if (found.distinctBy { it.contactId }.size == 1) numbers.firstOrNull() else numbers.singleOrNull()
     }
 }

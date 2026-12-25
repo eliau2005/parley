@@ -33,7 +33,8 @@ internal object SearchText {
     fun query(typed: String): List<String> {
         val terms = mutableListOf<String>()
         val words = DIGIT_RUN.replace(typed.take(MAX_QUERY_CHARS)) { run ->
-            val digits = run.value.filter(Char::isAsciiDigit)
+            // The 0 in +44 (0)7911 is not dialled with the country code.
+            val digits = run.value.replace("(0)", "").filter(Char::isAsciiDigit)
             val isPhone = digits.length in 2..15 && (run.value[0] in "+(0" || digits.length >= 7)
             if (isPhone) { terms += canonicalDigits(digits); " " } else run.value
         }
@@ -91,7 +92,12 @@ internal object SearchText {
 
     private fun whoTerms(name: String?, number: String?): Set<String> = buildSet {
         name?.let { n -> pieces(n).forEach { addAll(it.terms) } }
-        number?.let { addAll(digitTerms(it.filter(Char::isAsciiDigit))) }
+        number?.let {
+            val digits = it.filter(Char::isAsciiDigit)
+            addAll(digitTerms(digits))
+            // +44 7911… is dialled 07911… at home. A country code has one to three digits, and here it does not matter which.
+            if (it.startsWith("+")) (1..3).mapTo(this) { code -> "0" + digits.drop(code) }
+        }
     }
 
     /** Every ending of the number, local and international, so any part of it finds it by prefix. */

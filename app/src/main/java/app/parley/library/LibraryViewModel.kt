@@ -32,12 +32,16 @@ data class DayGroup(val day: LocalDate, val items: List<LibraryItem>)
 fun groupByDay(items: List<LibraryItem>, zone: ZoneId): List<DayGroup> =
     items.groupBy { it.recording.startedAt.atZone(zone).toLocalDate() }.map { (day, calls) -> DayGroup(day, calls) }
 
-/** A number can be typed with dashes, spaces or +972; the library keeps it as 05…. */
+/** A number can be typed with dashes and spaces, and with a country code or without. */
 fun Party.matches(query: String): Boolean {
     if (query.isEmpty() || name?.contains(query, ignoreCase = true) == true) return true
     val digits = query.filter { it.isDigit() }
     val isNumber = digits.isNotEmpty() && query.none { it.isLetter() }
-    return isNumber && number?.contains(if (digits.startsWith("972")) digits.drop(3) else digits) == true
+    val number = number
+    if (!isNumber || number == null) return false
+    // Israeli numbers are kept as 05…, and others as +447911…, which is 07911… at home.
+    return digits in number || (digits.startsWith("972") && digits.drop(3) in number) ||
+        (number.startsWith("+") && digits.length > 2 && digits[0] == '0' && digits.trimStart('0') in number)
 }
 
 enum class LibraryTab { CALLS, PEOPLE }
