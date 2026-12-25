@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" data-language="English">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,19 +9,17 @@
        (Settings > Ownership verification > HTML tag). It looks like: meta name="google-site-verification" content="...".
        Keep it there after verifying: Google checks again from time to time. -->
   <title>Parley: read your recorded phone calls</title>
-  <meta name="description" content="Parley is an Android app that turns the Hebrew calls you have recorded into conversations you can read and search, on your phone. Free and open source.">
+  <meta name="description" content="Parley is an Android app that turns your recorded calls into conversations you can read and search, on your phone. It understands English and Hebrew today. Free and open source.">
   <meta name="theme-color" content="#FCF9FB" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#151315" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://eliau2005.github.io/parley/">
-  <link rel="alternate" hreflang="en" href="https://eliau2005.github.io/parley/">
-  <link rel="alternate" hreflang="he" href="https://eliau2005.github.io/parley/he/">
+  <!-- alternates -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Parley">
   <meta property="og:title" content="Parley: read your recorded phone calls">
-  <meta property="og:description" content="Parley is an Android app that turns the Hebrew calls you have recorded into conversations you can read and search, on your phone. Free and open source.">
+  <meta property="og:description" content="Parley is an Android app that turns your recorded calls into conversations you can read and search, on your phone. It understands English and Hebrew today. Free and open source.">
   <meta property="og:url" content="https://eliau2005.github.io/parley/">
   <meta property="og:locale" content="en_US">
-  <meta property="og:locale:alternate" content="he_IL">
   <meta property="og:image" content="https://eliau2005.github.io/parley/share-en.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
@@ -55,7 +53,7 @@
   <a class="brand" href="./"><svg viewBox="26 34 56 40" aria-hidden="true" focusable="false"><g class="me"><rect x="27" y="36" width="30" height="15" rx="5"/><rect x="70" y="36" width="11" height="15" rx="5"/></g><g class="other"><rect x="27" y="57" width="11" height="15" rx="5"/><rect x="43" y="57" width="38" height="15" rx="5"/></g></svg>Parley</a>
   <nav aria-label="Main">
     <a href="privacy/">Privacy policy</a>
-    <a href="he/" lang="he" hreflang="he">עברית</a>
+    <!-- languages -->
     <a class="github" href="https://github.com/eliau2005/parley"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub<!-- stars --><!-- when known: <svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span aria-label="{stars} stars">{stars}</span> --><!-- /stars --></a>
   </nav>
 </header>
@@ -68,7 +66,7 @@
     <div class="wrap">
       <div class="pitch">
         <h1>Read your phone calls like a chat</h1>
-        <p class="lead">Parley is a free Android app that turns recorded Hebrew calls into text on your phone, shows who said what, and finds any word.</p>
+        <p class="lead">Parley is a free Android app that turns recorded calls into text on your phone, shows who said what, and finds any word.</p>
         <div class="get">
         <!-- download -->
         <a class="button" href="https://github.com/eliau2005/parley/releases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a1 1 0 0 1 2 0v8.6l2.8-2.8a1 1 0 1 1 1.4 1.4l-4.5 4.5a1 1 0 0 1-1.4 0l-4.5-4.5a1 1 0 1 1 1.4-1.4l2.8 2.8zM5 18a1 1 0 0 0 0 2h14a1 1 0 0 0 0-2z"/></svg>Download from GitHub</a>
@@ -93,10 +91,30 @@
   </section>
 
   <div class="wrap bubbles">
+    <section class="bubble mine" id="languages">
+      <!-- The screenshot of the language choice in the app's setup takes the place of these lines:
+           <picture class="phone peek end">, screens/languages-en-light.webp and -dark.webp. -->
+      <div class="lines" aria-hidden="true">
+        <p class="theirs" lang="en" dir="ltr">Shall we say Thursday at four?</p>
+        <p class="me-line" lang="he" dir="rtl">מצוין, ארבע מתאים לי.</p>
+        <p class="theirs" lang="he" dir="rtl">אז ניפגש ליד התחנה?</p>
+        <p class="me-line" lang="en" dir="ltr">Perfect, see you there.</p>
+      </div>
+      <div class="words">
+        <h2>Choose the languages you speak</h2>
+        <p>Parley writes each one down in its own letters and direction, also when a call moves between them. Available now:</p>
+        <ul class="available">
+          <li>English</li>
+          <li>Hebrew</li>
+        </ul>
+        <p>With two languages in one call, whole sentences work best. A single English word inside a Hebrew sentence can come out wrong.</p>
+        <p>Is your language missing? Parley is open source, and a good speech model that runs on a phone is the main thing a new language needs. <a href="https://github.com/eliau2005/parley/blob/main/CONTRIBUTING.md">Help add a language</a></p>
+      </div>
+    </section>
     <section class="bubble theirs">
       <div class="words">
         <h2><span>Remember one word?</span> <span>Find the call.</span></h2>
-        <p>Search names, numbers and everything that was said. Here, “חמישי”, Thursday, turns up in five calls.</p>
+        <p>Search names, numbers and everything that was said. Here, “Thursday” turns up in five calls.</p>
       </div>
       <picture class="phone peek">
         <source srcset="screens/library-search-en-dark.webp" media="(prefers-color-scheme: dark)">
@@ -149,7 +167,7 @@
       <ol class="three">
         <li><span class="shape" aria-hidden="true"><svg viewBox="0 0 100 100" class=""><use href="#cookie"/></svg><b>1</b></span><h3>Download the file</h3><p>Open this page on your phone and tap the button. The browser may ask whether to keep the file.</p></li>
         <li><span class="shape" aria-hidden="true"><svg viewBox="0 0 100 100" class=""><use href="#cookie"/></svg><b>2</b></span><h3>Allow the installation</h3><p>Open the file. Android asks whether to allow apps from this source: allow it, go back, and tap Install. You can switch it off again afterwards.</p></li>
-        <li><span class="shape" aria-hidden="true"><svg viewBox="0 0 100 100" class=""><use href="#cookie"/></svg><b>3</b></span><h3>Open Parley</h3><p>It asks to see your recordings and downloads its speech model once, 101&nbsp;MB. New versions are offered in the app.</p></li>
+        <li><span class="shape" aria-hidden="true"><svg viewBox="0 0 100 100" class=""><use href="#cookie"/></svg><b>3</b></span><h3>Open Parley</h3><p>It asks which languages you speak and to see your recordings, then downloads the speech models it needs, once. New versions are offered in the app.</p></li>
       </ol>
       <!-- when soon: -->
       <!-- /steps -->

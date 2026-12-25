@@ -17,6 +17,13 @@ The pages have no scripts, so this runs when they are deployed. A page holds its
 
     <!-- stars --><!-- when known: markup with {stars} --><!-- /stars -->
 
+Languages: English is at the root and every other language in a folder named after its code. To add one, add site/<code>/ with
+pages under the same names as the English ones, starting <html lang="<code>" dir="..." data-language="its own name">, its
+screens in site/screens, and an <article> in tools/share-image/share.html. These two are then written into every page:
+
+    <!-- alternates -->   for search engines and link previews: the same page in the other languages, English for everyone else
+    <!-- languages -->    the links in the header
+
 GitHub not answering is never a reason to fail: the pages then link to the list of releases.
 """
 import argparse
@@ -33,6 +40,9 @@ import urllib.request
 from pathlib import Path
 
 REPO = "eliau2005/parley"
+ADDRESS = "https://eliau2005.github.io/parley/"
+GLOBE = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" '
+         'd="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0h18M12 3c-5 5-5 13 0 18c5-5 5-13 0-18"/></svg>')
 SITE = Path(__file__).resolve().parent.parent / "site"
 SAMPLE_RELEASE = {
     "tag_name": "v1.2.3", "draft": False, "prerelease": False,
@@ -112,14 +122,42 @@ def fill(page, block, state, values):
     return re.sub(rf"<!-- {block} -->(.*?)<!-- /{block} -->", one, page, flags=re.S)
 
 
+def languages():
+    """Code, own name and og:locale of every language, English first."""
+    found = []
+    for home in [SITE / "index.html", *sorted(SITE.glob("*/index.html"))]:
+        page = home.read_text(encoding="utf-8")
+        code, name = re.search(r'<html lang="([\w-]+)" dir="\w+" data-language="([^"]+)">', page).groups()
+        if home.parent == SITE or home.parent.name == code:
+            found.append((code, name, re.search(r'property="og:locale" content="(\w+)"', page)[1]))
+    return found
+
+
+def link_languages(page, path, known):
+    """Links a page, given by its path in the site, to the same page in the other languages."""
+    folders = {code: "" if code == "en" else code + "/" for code, _, _ in known}
+    own = path.parts[0] if path.parts[0] in folders else "en"
+    name = path.as_posix().removeprefix(folders[own]).removesuffix("index.html")
+    same = [entry for entry in known if (SITE / folders[entry[0]] / name / "index.html").is_file()]
+    up = "../" * (len(path.parts) - 1)
+    head = [f'<link rel="alternate" hreflang="{code}" href="{ADDRESS}{folders[code]}{name}">' for code, _, _ in same]
+    head.append(f'<link rel="alternate" hreflang="x-default" href="{ADDRESS}{name}">')
+    head += [f'<meta property="og:locale:alternate" content="{locale}">' for code, _, locale in same if code != own]
+    links = [f'<a href="{up + folders[code] + name or "./"}" lang="{code}" hreflang="{code}">{own_name}</a>'
+             for code, own_name, _ in same if code != own]
+    return page.replace("<!-- alternates -->", "\n  ".join(head)).replace(
+        "<!-- languages -->", f'<span class="languages">{GLOBE}{"".join(links)}</span>')
+
+
 def build(out, repository, release):
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(SITE, out)
     found = download(repository, release)
     states = {"download": found, "steps": found, "stars": stars(repository)}
+    known = languages()
     for path in out.rglob("*.html"):
-        page = path.read_text(encoding="utf-8")
+        page = link_languages(path.read_text(encoding="utf-8"), path.relative_to(out), known)
         for block, (state, values) in states.items():
             page = fill(page, block, state, values)
         left = re.search(r"<!-- (when |/?download|/?steps|/?stars)|\{(version|size|url|stars)\}", page)
@@ -153,6 +191,14 @@ def self_test():
                 assert page.count(releases) == (2 if state == "failure" else 0), (state, home)
                 assert ("<ol" in page) == (state != "soon"), (state, home)
                 assert ("1.2k" in page) == (state == "release"), (state, home)
+        for page, other, link in (("index.html", "he/", "he/"), ("he/index.html", "", "../"),
+                                  ("privacy/index.html", "he/privacy/", "../he/privacy/"),
+                                  ("he/privacy/index.html", "privacy/", "../../privacy/")):
+            text = (Path(folder) / "release" / page).read_text(encoding="utf-8")
+            english = ADDRESS + ("privacy/" if "privacy" in page else "")
+            assert f'hreflang="x-default" href="{english}"' in text, page
+            assert re.search(rf'hreflang="\w+" href="{ADDRESS}{other}"', text), page
+            assert f'<a href="{link}" lang=' in text, page
     print("ok")
 
 
