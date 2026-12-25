@@ -118,6 +118,15 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     fun downloadModel(allowMetered: Boolean) = graph.transcription.downloadModels(allowMetered)
     fun cancelModelDownload() = graph.transcription.cancelModelDownload()
     fun deleteModel() { viewModelScope.launch { graph.transcription.deleteModels() } }
+    /** Outlives this screen, so that the models and the settings agree. */
+    fun setCallLanguages(codes: Set<String>) {
+        graph.hints.languagesSeen = true
+        graph.appScope.launch {
+            graph.settings.update { it.copy(callLanguages = codes) }
+            graph.transcription.languagesChanged()
+            graph.transcription.downloadModels(allowMetered = false)
+        }
+    }
     fun forgetVoices() { viewModelScope.launch { graph.transcription.forgetVoiceprints() } }
 
     /** On is a consent of its own: the screen asks first. Without Gemini there is nothing to agree to. */

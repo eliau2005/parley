@@ -150,7 +150,7 @@ fun ModelStatus(activity: ActivityState, onDownload: (allowMetered: Boolean) -> 
         ModelState.Missing, is ModelState.Failed -> {
             Secondary(stringResource((model as? ModelState.Failed)?.sentence ?: R.string.model_missing))
             InlineAction(
-                if (model is ModelState.Failed) stringResource(R.string.try_again) else stringResource(R.string.download_model, size),
+                if (model is ModelState.Failed) stringResource(R.string.try_again) else stringResource(R.string.download_model, formats.size(activity.modelBytesMissing)),
                 { onDownload(false) },
             )
         }

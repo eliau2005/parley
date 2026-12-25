@@ -1,7 +1,9 @@
 package app.parley.speech.work
 
 import app.parley.core.AudioAccess
+import app.parley.core.CallLanguages
 import app.parley.core.Engine
+import app.parley.core.ModelType
 import app.parley.core.Recording
 import app.parley.core.Speaker
 import app.parley.core.Transcript
@@ -13,6 +15,8 @@ import app.parley.speech.audio.CallPcm
 import app.parley.speech.audio.EchoMask
 import app.parley.speech.audio.Layout
 import app.parley.speech.audio.LevelledTrack
+import app.parley.speech.audio.SAMPLE_RATE
+import app.parley.speech.audio.Track
 import app.parley.speech.audio.energy
 import app.parley.speech.audio.joinFrames
 import app.parley.speech.gemini.AudioFile
@@ -21,9 +25,12 @@ import app.parley.speech.gemini.GeminiException
 import app.parley.speech.gemini.GeminiKeyStore
 import app.parley.speech.gemini.GeminiResult
 import app.parley.speech.gemini.nameTurns
-import app.parley.speech.models.Models
+import app.parley.speech.recognition.Heard
+import app.parley.speech.recognition.Word
+import app.parley.speech.recognition.chooseLanguages
 import app.parley.speech.recognition.dropEchoedWords
 import app.parley.speech.recognition.recognize
+import app.parley.speech.recognition.speechStretches
 import app.parley.speech.transcript.VoicedTurn
 import app.parley.speech.transcript.turnsFromMix
 import app.parley.speech.transcript.turnsFromSides
@@ -72,8 +79,9 @@ internal class GeminiConsent(
 )
 
 internal fun interface RecordingTranscriber {
+    /** [languages]: those that may be spoken in it. */
     suspend fun transcribe(
-        recording: Recording, engines: List<Engine>, voiceRecognition: Boolean, scratch: Scratch,
+        recording: Recording, engines: List<Engine>, languages: Set<String>, voiceRecognition: Boolean, scratch: Scratch,
         consent: GeminiConsent, report: (TranscriptionPhase, Int) -> Unit,
     ): Transcribed
 }
@@ -92,7 +100,7 @@ internal class CallTranscriber(
 ) : RecordingTranscriber {
 
     override suspend fun transcribe(
-        recording: Recording, engines: List<Engine>, voiceRecognition: Boolean, scratch: Scratch,
+        recording: Recording, engines: List<Engine>, languages: Set<String>, voiceRecognition: Boolean, scratch: Scratch,
         consent: GeminiConsent, report: (TranscriptionPhase, Int) -> Unit,
     ): Transcribed = withContext(Dispatchers.Default) {
         report(TranscriptionPhase.PREPARING, 0)
@@ -107,7 +115,7 @@ internal class CallTranscriber(
         }
         try {
             decode(uri, { context.ensureActive() }, report).use { pcm ->
-                Call(recording, uri, pcm, scratch, voiceRecognition, consent, { context.ensureActive() }, report).run(engines)
+                Call(recording, uri, pcm, languages, scratch, voiceRecognition, consent, { context.ensureActive() }, report).run(engines)
             }
         } finally {
             audio.releaseTemp(uri)
@@ -127,16 +135,20 @@ internal class CallTranscriber(
         const val SPARE_BYTES = 50L * 1024 * 1024
         /** Two lines of 16-bit samples at 16 kHz. */
         const val PCM_BYTES_PER_MS = 64L
+        /** A model that hears the call as it goes writes a word a little after it was said. In seconds. */
+        const val STREAMING_LAG = .2f
     }
 
     /** One call while it is being worked on. */
     private inner class Call(
-        private val recording: Recording, private val uri: String, private val pcm: CallPcm, private val scratch: Scratch,
-        private val voiceRecognition: Boolean, private val consent: GeminiConsent, private val alive: Alive,
+        private val recording: Recording, private val uri: String, private val pcm: CallPcm, private val languages: Set<String>,
+        private val scratch: Scratch, private val voiceRecognition: Boolean, private val consent: GeminiConsent, private val alive: Alive,
         private val report: (TranscriptionPhase, Int) -> Unit,
     ) {
         /** Only the phone's own recordings are content addresses; whatever else we were given is a copy from Drive. */
         private val fromDrive = !uri.startsWith("content:")
+        /** One for each language, or fewer when languages share one. */
+        private val models = CallLanguages.models(languages)
         private val separate = pcm.layout == Layout.SEPARATE
         private val rightEnergy = if (separate) pcm.right.energy(EchoMask.FRAME, alive) else FloatArray(0)
         private val leftEnergy = if (separate) pcm.left.energy(EchoMask.FRAME, alive) else FloatArray(0)
@@ -161,28 +173,45 @@ internal class CallTranscriber(
 
         private suspend fun listen(geminiFailure: GeminiException?): Transcribed {
             report(TranscriptionPhase.LISTENING, 10)
-            val recognizer = engines.recognizer()
+            val model = models.joinToString(" + ") { it.id }
             if (separate) {
                 val heard = { part: Int -> { done: Float -> report(TranscriptionPhase.LISTENING, 10 + (40 * (part + done)).toInt()) } }
-                val theirs = recognizer.recognize(LevelledTrack(pcm.right, alive), rightEnergy, EchoMask.FRAME, "right", scratch, alive, heard(0))
+                val theirs = words(LevelledTrack(pcm.right, alive), rightEnergy, "right", heard(0))
                 val clean = mask.apply(pcm.left)
-                val mine = recognizer.recognize(LevelledTrack(clean, alive), clean.energy(EchoMask.FRAME, alive), EchoMask.FRAME, "left", scratch, alive, heard(1))
-                return finish(turnsFromSides(dropEchoedWords(mine, theirs), theirs), identify(), Engine.ON_DEVICE, Models.RECOGNISER_NAME, geminiFailure)
+                val mine = words(LevelledTrack(clean, alive), clean.energy(EchoMask.FRAME, alive), "left", heard(1))
+                return finish(turnsFromSides(dropEchoedWords(mine, theirs), theirs), identify(), Engine.ON_DEVICE, model, geminiFailure)
             }
-            val words = recognizer.recognize(pcm.mix, mixEnergy, EchoMask.FRAME, "mix", scratch, alive) {
+            val words = words(pcm.mix, mixEnergy, "mix") {
                 report(TranscriptionPhase.LISTENING, 10 + (55 * it).toInt())
             }
-            if (words.isEmpty()) return finish(emptyList(), Identity.NOBODY, Engine.ON_DEVICE, Models.RECOGNISER_NAME, geminiFailure)
+            if (words.isEmpty()) return finish(emptyList(), Identity.NOBODY, Engine.ON_DEVICE, model, geminiFailure)
             val identity = identify()
             val turns = turnsFromMix(words) { identity.track.isEmpty || identity.track.isFirst((it.start + it.end) / 2) }
-            return finish(turns, identity, Engine.ON_DEVICE, Models.RECOGNISER_NAME, geminiFailure)
+            return finish(turns, identity, Engine.ON_DEVICE, model, geminiFailure)
+        }
+
+        /** Every model hears all of [track]. With more than one, each stretch of speech then keeps the words of one of them. */
+        private fun words(track: Track, energy: FloatArray, name: String, progress: (Float) -> Unit): List<Word> {
+            val heard = models.mapIndexed { i, model ->
+                val key = if (model.type == ModelType.ZIPFORMER2_STREAMING && models.size == 1) name else "$name-${model.id}"
+                val report = { done: Float -> progress((i + done.coerceAtMost(1f)) / models.size) }
+                when (model.type) {
+                    ModelType.ZIPFORMER2_STREAMING ->
+                        Heard(engines.streaming(model).recognize(track, energy, EchoMask.FRAME, key, scratch, alive, report), model.evidence, STREAMING_LAG)
+                    ModelType.NEMO_TRANSDUCER ->
+                        Heard(engines.stretches(model).recognize(track, energy, EchoMask.FRAME, key, scratch, alive, report), model.evidence, 0f)
+                }
+            }
+            val second = SAMPLE_RATE.toFloat() / EchoMask.FRAME
+            return if (heard.size == 1) heard[0].words
+            else chooseLanguages(heard, speechStretches(energy, second.toInt()).map { it.first / second..(it.last + 1) / second })
         }
 
         /** Whatever goes wrong here is Gemini's failure, so that the phone's own model can step in. */
         private suspend fun askGemini(): GeminiResult {
             report(TranscriptionPhase.ASKING_GEMINI, 10)
             try {
-                return gemini.transcribe({ if (consent.mayAsk(fromDrive)) geminiKey.read() else null }, open(uri), pcm.layout, pcm.durationMs, consent.model()) {
+                return gemini.transcribe({ if (consent.mayAsk(fromDrive)) geminiKey.read() else null }, open(uri), pcm.layout, pcm.durationMs, consent.model(), languages) {
                     report(TranscriptionPhase.ASKING_GEMINI, 10 + (55 * it).toInt())
                 }
             } catch (e: GeminiException) {

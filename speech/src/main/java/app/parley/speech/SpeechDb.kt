@@ -10,12 +10,12 @@ import java.io.File
  * Requests, attempts and voices. It lives in noBackupFilesDir: voiceprints must never leave the phone. That also means that
  * there is no other copy of them, so an upgrade must carry everything over.
  */
-internal class SpeechDb(context: Context, file: File) : SQLiteOpenHelper(context, file.path, null, 4) {
+internal class SpeechDb(context: Context, file: File) : SQLiteOpenHelper(context, file.path, null, 5) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE requests (seq INTEGER PRIMARY KEY AUTOINCREMENT, recording TEXT NOT NULL UNIQUE, " +
-                "engine TEXT, priority INTEGER NOT NULL, before TEXT NOT NULL, edits TEXT, from_drive INTEGER NOT NULL DEFAULT 0)",
+                "engine TEXT, priority INTEGER NOT NULL, before TEXT NOT NULL, edits TEXT, from_drive INTEGER NOT NULL DEFAULT 0, language TEXT)",
         )
         db.execSQL("CREATE TABLE attempts (recording TEXT PRIMARY KEY, count INTEGER NOT NULL)")
         db.execSQL(CANCELLED)
@@ -27,6 +27,7 @@ internal class SpeechDb(context: Context, file: File) : SQLiteOpenHelper(context
         if (oldVersion < 3) db.execSQL("ALTER TABLE requests ADD COLUMN edits TEXT")
         // Whoever asked before this version was not asked about audio from Drive.
         if (oldVersion < 4) db.execSQL("ALTER TABLE requests ADD COLUMN from_drive INTEGER NOT NULL DEFAULT 0")
+        if (oldVersion < 5) db.execSQL("ALTER TABLE requests ADD COLUMN language TEXT")
     }
 
     private fun toVersion2(db: SQLiteDatabase) {

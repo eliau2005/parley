@@ -345,7 +345,8 @@ internal class TranscriptionRunner(
         // What can be seen beforehand to lead nowhere is not begun, let alone downloaded.
         val now = settings.current()
         val mayAsk = mayAskGemini(request.engine, request.fromDrive, now, isFromDrive(recording))
-        val ready = engines.ready()
+        val languages = languagesFor(request.language, now.callLanguages)
+        val ready = languages.isNotEmpty() && engines.ready(languages)
         var plan = enginesFor(request.engine, mayAsk, geminiKeySet() && !keyRefused, ready, request.replaces)
         // Asked for Gemini when the audio was still on the phone. The user has to be asked again, not made to wait.
         if (plan.isEmpty() && request.engine == Engine.GEMINI && !mayAsk && request.replaces) {
@@ -384,7 +385,7 @@ internal class TranscriptionRunner(
                 if (fromDrive) foundInDrive += id
                 geminiKeySet() && mayAskGemini(request.engine, request.fromDrive, settings.current(), fromDrive)
             }
-            val result = transcriber.transcribe(recording, plan, now.voiceRecognition, parts, consent) { phase, percent ->
+            val result = transcriber.transcribe(recording, plan, languages, now.voiceRecognition, parts, consent) { phase, percent ->
                 _state.update { it.copy(current = TranscriptionJob(id, phase, percent)) }
             }
             unreachable -= id

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,6 +74,7 @@ import app.parley.activity.lastsAWhile
 import app.parley.activity.phaseText
 import app.parley.activity.sentence
 import app.parley.core.Direction
+import app.parley.core.CallLanguages
 import app.parley.core.Engine
 import app.parley.core.ModelState
 import app.parley.core.Recording
@@ -84,6 +86,11 @@ import app.parley.core.WaitingFor
 import app.parley.library.callAvatarKey
 import app.parley.library.label
 import app.parley.player.PlayerState
+import app.parley.languages.languageName
+import app.parley.languages.screenLocale
+import app.parley.languages.sortedByName
+import app.parley.settings.Choice
+import app.parley.settings.ChoiceDialog
 import app.parley.ui.common.Avatar
 import app.parley.ui.common.BackButton
 import app.parley.ui.common.ConfirmDialog
@@ -115,6 +122,8 @@ data class CallActions(
     val chooseContact: () -> Unit = {},
     val unpinContact: () -> Unit = {},
     val transcribe: (Engine) -> Unit = {},
+    /** On the phone, as a call that is all in this language. */
+    val transcribeIn: (String) -> Unit = {},
     /** For a call that waits in the queue. */
     val transcribeNow: () -> Unit = {},
     val identifyMe: (Speaker) -> Unit = {},
@@ -239,7 +248,7 @@ private fun NoTranscript(state: CallUiState, call: Recording, actions: CallActio
             state.offline || !state.hasAudio -> Unit
             state.modelReady -> MainButton({ actions.transcribe(Engine.ON_DEVICE) }) { Text(stringResource(label)) }
             else -> MainButton(actions.getModel) {
-                Text(stringResource(R.string.get_speech_model, rememberFormats().size(state.activity.modelBytes)))
+                Text(stringResource(R.string.get_speech_model, rememberFormats().size(state.activity.modelBytesMissing)))
             }
         }
     }
@@ -349,10 +358,26 @@ private fun SearchBar(search: CallSearch, actions: CallActions) {
 }
 
 @Composable
+private fun OneLanguageDialog(languages: Set<String>, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
+    val locale = screenLocale()
+    ChoiceDialog<String?>(
+        stringResource(R.string.one_language_title), sortedByName(CallLanguages.of(languages), locale).map { Choice(it.code, languageName(it.code, locale)) },
+        selected = null, { it?.let(onSelect) }, onDismiss,
+    )
+}
+
+@Composable
 private fun CallMenu(state: CallUiState, call: Recording, actions: CallActions) {
     var open by remember { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf<Engine?>(null) }
     val edited = state.transcript?.edited == true
+    var choosingLanguage by rememberSaveable { mutableStateOf(false) }
+    var language by rememberSaveable { mutableStateOf<String?>(null) }
+    if (choosingLanguage) OneLanguageDialog(state.activity.callLanguages, { if (edited) language = it else actions.transcribeIn(it) }) { choosingLanguage = false }
+    language?.let { code ->
+        ConfirmDialog(stringResource(R.string.replace_corrections_title), stringResource(R.string.replace_corrections_text),
+            stringResource(R.string.transcribe_again), { actions.transcribeIn(code) }, { language = null })
+    }
     // The yes to this dialog is what lets :speech send audio from Drive, for this call only.
     fun fromDrive(engine: Engine) = engine == Engine.GEMINI && call.localUri == null
     fun transcribe(engine: Engine) = if (edited || fromDrive(engine)) asking = engine else actions.transcribe(engine)
@@ -403,6 +428,9 @@ private fun CallMenu(state: CallUiState, call: Recording, actions: CallActions) 
             if (call.contactPinned) Item(R.string.unpin_contact, Icons.AutoMirrored.Outlined.Undo, action = actions.unpinContact)
             if (state.transcript != null && state.canTranscribe && state.modelReady)
                 Item(R.string.transcribe_again, Icons.Outlined.Refresh) { transcribe(Engine.ON_DEVICE) }
+            // With one language there is nothing to have got wrong.
+            if (state.transcript != null && state.canTranscribe && state.modelReady && CallLanguages.models(state.activity.callLanguages).size > 1)
+                Item(R.string.one_language, Icons.Outlined.Translate, R.string.one_language_detail) { choosingLanguage = true }
             if (state.geminiAvailable && state.canTranscribe)
                 Item(R.string.improve_with_gemini, Icons.Outlined.AutoAwesome, R.string.improve_with_gemini_detail) {
                     transcribe(Engine.GEMINI)

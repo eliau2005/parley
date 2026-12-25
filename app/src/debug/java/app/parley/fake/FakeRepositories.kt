@@ -34,9 +34,9 @@ class FakeSettings(initial: Settings) : SettingsRepository {
     override suspend fun update(change: (Settings) -> Settings) = settings.update(change)
 }
 
-class FakeTranscripts(calls: List<Recording>) : TranscriptRepository {
+class FakeTranscripts(calls: List<Recording>, language: String) : TranscriptRepository {
     val all = MutableStateFlow(
-        calls.filter { it.transcriptStatus == TranscriptStatus.DONE }.associate { it.id to SampleData.transcript(it.id) },
+        calls.filter { it.transcriptStatus == TranscriptStatus.DONE }.associate { it.id to SampleData.transcript(it.id, language) },
     )
 
     override fun transcript(recordingId: String) = all.map { it[recordingId] }

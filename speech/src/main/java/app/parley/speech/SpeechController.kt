@@ -3,6 +3,7 @@ package app.parley.speech
 import android.util.Log
 import androidx.work.ExistingWorkPolicy
 import app.parley.core.AudioLocation
+import app.parley.core.CallLanguages
 import app.parley.core.Engine
 import app.parley.core.GeminiKeyCheck
 import app.parley.core.GeminiModels
@@ -34,6 +35,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -62,12 +64,13 @@ internal class SpeechController(
 ) : TranscriptionController {
     override val state: StateFlow<TranscriptionState> = runner.state
     override val models: StateFlow<ModelState> = modelStore.state
-    override val modelsSizeBytes: Long = modelStore.totalBytes
+    override val modelBytesOnPhone: StateFlow<Long> = modelStore.bytesOnPhone
     override val geminiKeySet: StateFlow<Boolean> = geminiKey.isSet
 
     /** Picks up after the last process: a download or a transcription may have been cut off. */
     fun start() = background {
         runner.prepare()
+        settings.current().callLanguages.let { if (it.isNotEmpty()) modelStore.choose(CallLanguages.files(it)) }
         if (work.downloadPending()) modelStore.markWaiting()
         // A call that was being worked on when the process died is in the queue again, but its work may be gone.
         queueWaiting()
@@ -94,15 +97,31 @@ internal class SpeechController(
         runner.alone { withContext(Dispatchers.IO) { modelStore.delete() } }
     }
 
+    override suspend fun languagesChanged() = withContext(Dispatchers.IO + NonCancellable) {
+        // The download was for other files.
+        work.cancelDownload()
+        runner.alone {
+            // Read here, so that of two changes in a row the last one stands.
+            val languages = settings.current().callLanguages
+            // Nothing chosen is no reason to delete anything.
+            if (languages.isNotEmpty()) {
+                val needed = CallLanguages.files(languages)
+                val known = CallLanguages.files(CallLanguages.ALL.map { it.code }.toSet())
+                modelStore.choose(needed, unwanted = known.filter { file -> needed.none { it.path == file.path } })
+            }
+        }
+        reschedule()
+    }
+
     /** What was waiting for the models can go ahead. */
     suspend fun onModelsReady() = reschedule()
 
-    override fun transcribe(recordingId: String, engine: Engine?) = background {
+    override fun transcribe(recordingId: String, engine: Engine?, language: String?) = background {
         val recording = recordings.get(recordingId) ?: return@background
         // The user has agreed to lose the corrections made so far, but not any that follow.
         // For a call that is only in Drive the app has also asked whether Gemini may have it.
         val fromDrive = engine == Engine.GEMINI && recording.localUri == null
-        queue.add(recordingId, engine, Priority.BY_HAND, recording.transcriptStatus, transcripts.get(recordingId).edits(), fromDrive)
+        queue.add(recordingId, engine, Priority.BY_HAND, recording.transcriptStatus, transcripts.get(recordingId).edits(), fromDrive, language)
         if (state.value.current?.recordingId != recordingId) runner.setStatus(recordingId, TranscriptStatus.QUEUED)
         startRequests(soon = true)
         runner.makeWay()

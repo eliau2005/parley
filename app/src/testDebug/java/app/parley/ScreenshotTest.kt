@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -25,10 +26,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import app.parley.languages.languageName
+import app.parley.fake.SampleData
+import app.parley.core.Settings
 import app.parley.activity.ActivitySheet
 import app.parley.activity.ActivityViewModel
 import app.parley.background.NetworkStatus
@@ -82,6 +87,7 @@ import app.parley.settings.WordsViewModel
 import app.parley.ui.theme.ParleyTheme
 import app.parley.updates.UpdateViewModel
 import java.io.File
+import java.util.Locale
 import java.time.Instant
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.update
@@ -107,7 +113,14 @@ class ScreenshotTest(private val variant: Variant) {
     }
 
     @get:Rule val compose = createComposeRule()
-    private val graph by lazy { FakeAppGraph(RuntimeEnvironment.getApplication(), MainScope()) }
+    private val hebrew = variant.name.startsWith("iw")
+    private val graph by lazy {
+        val language = if (hebrew) "he" else "en"
+        FakeAppGraph(
+            RuntimeEnvironment.getApplication(), MainScope(), SampleData.calls(language),
+            Settings(onboardingDone = true, backupEnabled = true, callLanguages = setOf(language)), language,
+        )
+    }
 
     private fun show(content: @Composable () -> Unit) =
         compose.setContent { ParleyTheme(dynamicColor = variant.dynamic) { CompositionLocalProvider(LocalAppGraph provides graph, content = content) } }
@@ -146,13 +159,13 @@ class ScreenshotTest(private val variant: Variant) {
 
     @Test fun librarySearch() {
         show { ParleyNav() }
-        compose.onNode(hasSetTextAction()).performTextInput("חמישי")
+        compose.onNode(hasSetTextAction()).performTextInput(if (hebrew) "חמישי" else "Thursday")
         shoot("library-search")
     }
 
     @Test fun people() {
         graph.backup.state.update { it.copy(problem = BackupProblem.NEEDS_SIGN_IN) }
-        graph.player.play(PlayRequest("call-1.ogg", "", "נועה ברק", 94_000), 30_000)
+        graph.player.play(PlayRequest("call-1.ogg", "", if (hebrew) "נועה ברק" else "Emma Clarke", 94_000), 30_000)
         show { ParleyNav() }
         shoot("library-signed-out")
         compose.onNodeWithText(text(R.string.tab_people)).performClick()
@@ -235,14 +248,14 @@ class ScreenshotTest(private val variant: Variant) {
 
     @Test fun activity() {
         busy()
-        graph.transcription.models.value = ModelState.Downloading(42_000_000, graph.transcription.modelsSizeBytes)
+        graph.transcription.models.value = ModelState.Downloading(42_000_000, 100_598_125)
         val viewModel = ActivityViewModel(graph)
         show { ActivitySheet(viewModel) {} }
         shoot("activity")
     }
 
     @Test fun call() {
-        graph.player.play(PlayRequest("call-1.ogg", "", "נועה ברק", 94_000), 19_000)
+        graph.player.play(PlayRequest("call-1.ogg", "", if (hebrew) "נועה ברק" else "Emma Clarke", 94_000), 19_000)
         val viewModel = CallViewModel(graph, "call-1.ogg", SavedStateHandle())
         show { CallRoute(viewModel) {} }
         shoot("call")
@@ -254,7 +267,7 @@ class ScreenshotTest(private val variant: Variant) {
     @Test fun callSearch() {
         val viewModel = CallViewModel(graph, "call-1.ogg", SavedStateHandle())
         show { CallRoute(viewModel) {} }
-        viewModel.search("חמישי")
+        viewModel.search(if (hebrew) "חמישי" else "Thursday")
         shoot("call-search")
     }
 
@@ -291,7 +304,7 @@ class ScreenshotTest(private val variant: Variant) {
             it.copy(speaker = if (it.speaker == Speaker.OTHER) Speaker.VOICE_1 else Speaker.VOICE_2)
         })
         graph.transcripts.all.update { it + ("call-1.ogg" to voices) }
-        graph.player.play(PlayRequest("call-1.ogg", "", "נועה ברק", 94_000), 1_000)
+        graph.player.play(PlayRequest("call-1.ogg", "", if (hebrew) "נועה ברק" else "Emma Clarke", 94_000), 1_000)
         val viewModel = CallViewModel(graph, "call-1.ogg", SavedStateHandle())
         show { CallRoute(viewModel) {} }
         shoot("call-which-is-me")
@@ -319,10 +332,10 @@ class ScreenshotTest(private val variant: Variant) {
         compose.onNodeWithText(text(R.string.correct_line)).performClick()
         shoot("line-editor")
         compose.runOnUiThread {
-            viewModel.editing.type("היי, מה שלומך? רציתי לסגור איתך לגבי יום שישי.")
+            viewModel.editing.type(if (hebrew) "היי, מה שלומך? רציתי לסגור איתך לגבי יום שישי." else "Hi, how are you? I wanted to settle Friday with you.")
             graph.transcripts.all.update { all ->
                 val call = all.getValue("call-1.ogg")
-                all + ("call-1.ogg" to call.copy(turns = call.turns.mapIndexed { i, t -> if (i == 0) t.copy(text = "היי, מה נשמע?") else t }))
+                all + ("call-1.ogg" to call.copy(turns = call.turns.mapIndexed { i, t -> if (i == 0) t.copy(text = if (hebrew) "היי, מה נשמע?" else "Hi, how’s it going?") else t }))
             }
             viewModel.editing.save()
         }
@@ -332,8 +345,8 @@ class ScreenshotTest(private val variant: Variant) {
     @Test fun learnWords() {
         graph.words.existing = Occurrences(7, 4)
         val viewModel = showCall()
-        // An abbreviation with gershayim, and a Latin word inside a Hebrew sentence.
-        correct(viewModel, "היי, מה שלומך? רציתי לסגור איתך לגבי גב״ל Thursday.")
+        // An abbreviation with gershayim or an apostrophe, and a word in the other script.
+        correct(viewModel, if (hebrew) "היי, מה שלומך? רציתי לסגור איתך לגבי גב״ל Thursday." else "Hi, how are you? I wanted to settle O’Hara עם you.")
         shoot("learn-ask")
         compose.runOnUiThread { viewModel.editing.always(viewModel.editing.state.value.lessons[0].change) }
         shoot("learn-offer")
@@ -381,7 +394,7 @@ class ScreenshotTest(private val variant: Variant) {
         show { CallRoute(viewModel) {} }
         shoot("call-needs-model")
         graph.recordings.change("call-8.ogg") { it.copy(transcriptStatus = TranscriptStatus.QUEUED) }
-        graph.transcription.models.value = ModelState.Downloading(42_000_000, graph.transcription.modelsSizeBytes)
+        graph.transcription.models.value = ModelState.Downloading(42_000_000, 100_598_125)
         shoot("call-model-downloading")
     }
 
@@ -407,6 +420,30 @@ class ScreenshotTest(private val variant: Variant) {
         shoot("settings")
         compose.onNodeWithText(text(R.string.gemini)).performScrollTo()
         shoot("settings-lower")
+        compose.onNodeWithText(text(R.string.call_languages)).performScrollTo()
+        shoot("settings-transcription")
+        // With large text the row is partly under the title, where a tap would miss it.
+        compose.onNodeWithText(text(R.string.call_languages)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText(languageName(if (hebrew) "en" else "he", Locale.forLanguageTag(if (hebrew) "he" else "en"))).performScrollTo().performClick()
+        shoot("settings-call-languages")
+    }
+
+    @Test fun languagesOfTheCalls() {
+        graph.hints.languagesSeen = false
+        show { ParleyNav() }
+        shoot("library-languages")
+    }
+
+    @Test fun oneLanguage() {
+        graph.settings.settings.update { it.copy(callLanguages = setOf("he", "en")) }
+        val viewModel = CallViewModel(graph, "call-1.ogg", SavedStateHandle())
+        show { CallRoute(viewModel) {} }
+        compose.waitUntil(5_000) { viewModel.state.value.transcript != null }
+        compose.waitForIdle()
+        tapIcon(R.string.menu)
+        shoot("call-menu-languages")
+        compose.onNodeWithText(text(R.string.one_language)).performScrollTo().performClick()
+        shoot("call-one-language")
     }
 
     @Test fun settingsDialogs() {
@@ -521,11 +558,17 @@ class ScreenshotTest(private val variant: Variant) {
         graph.settings.settings.update { it.copy(backupEnabled = false) }
         graph.backup.state.value = BackupState()
         graph.transcription.models.value = ModelState.Missing
-        val viewModel = OnboardingViewModel(graph, SavedStateHandle())
+        graph.transcription.modelBytesOnPhone.value = 0
+        val viewModel = OnboardingViewModel(graph, SavedStateHandle(), setOf(if (hebrew) "he" else "en"))
         show { OnboardingRoute(viewModel) }
-        (1..4).forEach { page ->
+        (1..5).forEach { page ->
             shoot("onboarding-$page")
-            if (page < 4) viewModel.next()
+            if (page == 2) {
+                compose.onNodeWithText(text(R.string.call_languages)).performScrollTo()
+                viewModel.setLanguages(setOf("en", "he"))
+                shoot("onboarding-2-both")
+            }
+            if (page < 5) viewModel.next()
         }
     }
 

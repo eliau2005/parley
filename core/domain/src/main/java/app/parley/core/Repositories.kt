@@ -116,6 +116,8 @@ data class Settings(
     val transcribeWhen: TranscribeWhen = TranscribeWhen.AFTER_CALL,
     /** Learn voices on this phone to tell who is speaking. Voiceprints never leave the phone. */
     val voiceRecognition: Boolean = true,
+    /** Codes of [CallLanguages] the user speaks on the phone. Empty until they were asked. */
+    val callLanguages: Set<String> = emptySet(),
     /** Re-transcribe with Gemini when a key is set. Sends call audio to Google; off by default. */
     val geminiEnabled: Boolean = false,
     /**

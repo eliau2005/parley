@@ -36,6 +36,7 @@ import java.security.GeneralSecurityException
 import java.security.ProviderException
 import java.time.Instant
 import java.util.Base64
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /** The recording as it is, read again for every request. */
@@ -101,13 +102,16 @@ internal class GeminiEngine(
      * Tries each model that has quota left, and goes round once more if one of them was only busy. [key] is asked for before
      * every request and gives null when the audio may no longer be sent. Fails only with [GeminiException].
      *
-     * With a model [chosen] by the user no other is ever tried, because another may cost more.
+     * With a model [chosen] by the user no other is ever tried, because another may cost more. [languages]: codes of those that
+     * may be spoken in the call.
      */
     suspend fun transcribe(
-        key: suspend () -> String?, audio: AudioFile, layout: Layout, durationMs: Long, chosen: String? = null, progress: (Float) -> Unit,
+        key: suspend () -> String?, audio: AudioFile, layout: Layout, durationMs: Long, chosen: String? = null, languages: Set<String> = emptySet(),
+        progress: (Float) -> Unit,
     ): GeminiResult {
         var failure: GeminiException? = null
         var uploaded: String? = null
+        val task = prompt(layout, languages)
         for (round in 0..1) {
             // Also seen between the rounds: a model put in its place may have answered in the first.
             if (isRefused(chosen)) throw GeminiException(Kind.MODEL_REFUSED, "Refused before")
@@ -118,7 +122,7 @@ internal class GeminiEngine(
                     if (audio.size > INLINE_LIMIT && uploaded == null) uploaded = upload(allowed(key), audio)
                     val allowed = allowed(key)
                     answer = GeminiAnswer()
-                    ask(allowed, model, audio, uploaded, layout, durationMs, answer, progress)
+                    ask(allowed, model, audio, uploaded, task, durationMs, answer, progress)
                     return GeminiResult(answer.replacing(model) ?: model, answer.turns())
                 } catch (e: CancellationException) {
                     throw e
@@ -161,11 +165,11 @@ internal class GeminiEngine(
     }
 
     private suspend fun ask(
-        key: String, model: String, audio: AudioFile, uploaded: String?, layout: Layout, durationMs: Long,
+        key: String, model: String, audio: AudioFile, uploaded: String?, task: String, durationMs: Long,
         answer: GeminiAnswer, progress: (Float) -> Unit,
     ) {
         val request = Request.Builder().url("$baseUrl/v1beta/models/$model:streamGenerateContent?alt=sse").header(KEY, key)
-            .post(if (uploaded != null) question(layout, audio, uploaded).toString().toRequestBody(JSON) else InlineAudio(audio, layout))
+            .post(if (uploaded != null) question(task, audio, uploaded).toString().toRequestBody(JSON) else InlineAudio(audio, task))
             .build()
         client.fetch(request) { response ->
             if (!response.isSuccessful) throw geminiFailure(response.code, response.peekBody(16_384).string())
@@ -210,12 +214,12 @@ internal class GeminiEngine(
     }
 
     /** The question with the audio inside it, encoded while it is sent so that it never sits in memory whole. */
-    private class InlineAudio(private val audio: AudioFile, layout: Layout) : RequestBody() {
+    private class InlineAudio(private val audio: AudioFile, task: String) : RequestBody() {
         private val head: ByteArray
         private val tail: ByteArray
 
         init {
-            val (before, after) = question(layout, audio, null).toString().split(AUDIO_GOES_HERE)
+            val (before, after) = question(task, audio, null).toString().split(AUDIO_GOES_HERE)
             head = before.toByteArray()
             tail = after.toByteArray()
         }
@@ -242,15 +246,17 @@ internal class GeminiEngine(
         private const val AUDIO_GOES_HERE = "@audio@"
         private val JSON = "application/json".toMediaType()
 
-        private fun prompt(layout: Layout): String {
+        private fun prompt(layout: Layout, languages: Set<String>): String {
             val speakers = when (layout) {
                 Layout.SEPARATE -> "The left channel is the phone owner: label those turns \"me\". The right channel is the " +
                     "other party: label those turns \"other\"."
                 Layout.MIX -> "Both sides are mixed together. Tell the two voices apart and label them \"voice 1\" (the first " +
                     "voice heard) and \"voice 2\". Keep each voice's label the same throughout."
             }
+            val names = languages.sorted().map { Locale.forLanguageTag(it).getDisplayLanguage(Locale.ENGLISH) }
+            val spoken = if (names.isEmpty()) "" else " (expected: ${names.joinToString(" or ")})"
             return """
-                Transcribe this phone call recording verbatim, in the language spoken (usually Hebrew).
+                Transcribe this phone call recording verbatim, in the language spoken$spoken. Write each language in its own script.
                 $speakers
                 Return JSON: a list of turns, each with "start" (seconds from the beginning, a number),
                 "speaker" (a label as described) and "text". Do not translate, summarise or add anything.
@@ -258,11 +264,11 @@ internal class GeminiEngine(
             """.trimIndent()
         }
 
-        private fun question(layout: Layout, audio: AudioFile, uploaded: String?) = buildJsonObject {
+        private fun question(task: String, audio: AudioFile, uploaded: String?) = buildJsonObject {
             putJsonArray("contents") {
                 addJsonObject {
                     putJsonArray("parts") {
-                        addJsonObject { put("text", prompt(layout)) }
+                        addJsonObject { put("text", task) }
                         addJsonObject {
                             putJsonObject(if (uploaded == null) "inline_data" else "file_data") {
                                 put("mime_type", audio.mimeType)

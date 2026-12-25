@@ -97,19 +97,25 @@ class FakeAudio : AudioAccess {
 class FakeTranscription(private val transcripts: FakeTranscripts) : TranscriptionController {
     override val state = MutableStateFlow(TranscriptionState())
     override val models = MutableStateFlow<ModelState>(ModelState.Ready)
-    override val modelsSizeBytes = 100_598_125L
+    override val modelBytesOnPhone = MutableStateFlow(100_598_125L)
     override val geminiKeySet = MutableStateFlow(false)
     val voices = MutableStateFlow(VoiceprintInfo(ownerLearned = true, ownerSamples = 6, contacts = 14))
     var keyCheck = GeminiKeyCheck.VALID
     val asked = mutableListOf<Pair<String, Engine?>>()
+    val askedIn = mutableListOf<Pair<String, String>>()
+    var languageChanges = 0
     var queueings = 0
     var keyCheckGate: CompletableDeferred<Unit>? = null
     var rescheduled = 0
 
-    override fun downloadModels(allowMetered: Boolean) { models.value = ModelState.Downloading(0, modelsSizeBytes) }
+    override fun downloadModels(allowMetered: Boolean) { if (models.value != ModelState.Ready) models.value = ModelState.Downloading(0, 100_598_125) }
+    override suspend fun languagesChanged() { languageChanges++ }
     override fun cancelModelDownload() { models.value = ModelState.Missing }
     override suspend fun deleteModels() { models.value = ModelState.Missing }
-    override fun transcribe(recordingId: String, engine: Engine?) { asked += recordingId to engine }
+    override fun transcribe(recordingId: String, engine: Engine?, language: String?) {
+        asked += recordingId to engine
+        language?.let { askedIn += recordingId to it }
+    }
     override fun transcribeAllMissing() = Unit
     override fun cancelAll() { state.value = TranscriptionState() }
     override suspend fun reschedule() { rescheduled++ }

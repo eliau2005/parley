@@ -2,13 +2,14 @@
 
 An Android app for reading, searching and keeping your recorded calls.
 
-- **Transcribes Hebrew calls on the phone** and shows who said what. No server, no account.
+- **Transcribes calls on the phone** in the languages you choose, today Hebrew, English or both, and shows who said what. No server,
+  no account.
 - **Search** names, numbers and everything that was said. Tap a line to hear it.
 - **Backs up to your own Google Drive**, if you want, and can then free space on the phone: the call stays in the library
   and plays from Drive. Nothing is ever deleted from the phone unless you ask for it in the Free up space screen.
 - **Exports transcripts as JSON files**, if you want, to a folder on the phone where [other apps can use
   them](docs/TRANSCRIPT-FILES.md).
-- English and Hebrew. Android 13 or later, 64-bit ARM.
+- The app itself is in English and Hebrew. Android 13 or later, 64-bit ARM.
 
 **Parley does not record calls.** It reads the recordings that JemRec makes in `Recordings/JemRec`,
 or in another folder that you choose in Settings.
@@ -41,7 +42,7 @@ Everything stays on the phone except what you turn on:
 |---|---|---|
 | Recordings, with name, number and time | Your own Google Drive | Backup is on (off at first). Parley can see only files it made itself. |
 | The audio of calls | Google Gemini, with your own key | Gemini is on (off at first). With a free key, Google may use it for training. Calls that are only in Drive need a second switch. |
-| Nothing about you; like any download, it shows your IP address | GitHub, Hugging Face | The speech model once, and a daily look for updates |
+| Nothing about you; like any download, it shows your IP address | GitHub, Hugging Face | The speech models of your languages once, and a daily look for updates |
 
 Transcripts can also be written as files to a folder you choose (off at first). They stay on the phone, but every app with
 access to that folder can read them.
@@ -69,9 +70,10 @@ Drive backup works only in a build that Google knows by its signature. For your 
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Releasing](docs/RELEASING.md)
 
 ## Credits
-Hebrew speech recognition: [zipformer2-66m-streaming-he](https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he) by
+English speech recognition: [Parakeet TDT 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m) by NVIDIA,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hebrew speech recognition: [zipformer2-66m-streaming-he](https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he) by
 Yakov Kolani, trained on ivrit.ai data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Telling voices apart:
-3D-Speaker CAM++. Running both on the phone: sherpa-onnx. See [third-party notices](THIRD_PARTY_NOTICES.md).
+3D-Speaker CAM++. Running them on the phone: sherpa-onnx. See [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Licence
 [Apache-2.0](LICENSE). The speech models have their own licences, see above.

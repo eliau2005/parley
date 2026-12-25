@@ -12,6 +12,7 @@ import app.parley.speech.gemini.GeminiKeyStore
 import app.parley.speech.gemini.GeminiQuota
 import app.parley.speech.gemini.SecretBox
 import app.parley.speech.recognition.SpeechRecognizer
+import app.parley.speech.recognition.StretchRecognizer
 import app.parley.speech.recognition.Token
 import app.parley.speech.voice.CallVoices
 import app.parley.speech.voice.VoiceBook
@@ -81,6 +82,12 @@ class CallTranscriberTest {
         }
     }
 
+    /** Hears English in the 1100 Hz tone and nothing in the other. */
+    private val english = StretchRecognizer { samples ->
+        val other = embedder.embed(samples.copyOfRange(8_000, 32_000))[1] > .5f
+        if (other) "so what do you think of that".split(' ').mapIndexed { i, w -> Token(" $w", i * .5f + .3f) } else emptyList()
+    }
+
     private fun decoder(left: FloatArray, right: FloatArray) = AudioDecoder { _, file, _, _ ->
         CallPcm.Writer(file, 16_000, 2).apply { write(listOf(left, right), left.size) }.finish()
     }
@@ -97,6 +104,7 @@ class CallTranscriberTest {
     private fun transcribe(
         decoder: AudioDecoder, vararg engine: Engine, ready: Boolean = true, voiceRecognition: Boolean = true,
         allowed: Boolean = true, driveAllowed: Boolean = true, elsePhone: Boolean = false, space: Long = Long.MAX_VALUE,
+        languages: Set<String> = setOf("he"),
     ): Transcribed = runBlocking {
         val key = GeminiKeyStore(File(folder.root, "key"), object : SecretBox {
             override fun seal(plain: ByteArray) = plain
@@ -104,12 +112,28 @@ class CallTranscriberTest {
         }).apply { save("k") }
         val gemini = GeminiEngine(OkHttpClient(), GeminiQuota(File(folder.root, "quota")), GeminiCatalogue(File(folder.root, "models")), server.url("/").toString().trimEnd('/'), 1)
         CallTranscriber(
-            audio, decoder, FakeEngines(ready, recognizer, embedder), gemini, key, voices, File(folder.root, "pcm"), { space },
+            audio, decoder, FakeEngines(ready, recognizer, embedder, english), gemini, key, voices, File(folder.root, "pcm"), { space },
         ) { AudioFile(3, "audio/ogg") { ByteArray(3).inputStream() } }
-            .transcribe(recording("call"), engine.toList(), voiceRecognition, MemoryScratch(), GeminiConsent(elsePhone) { drive -> allowed && (!drive || driveAllowed) }) { _, _ -> }
+            .transcribe(recording("call"), engine.toList(), languages, voiceRecognition, MemoryScratch(), GeminiConsent(elsePhone) { drive -> allowed && (!drive || driveAllowed) }) { _, _ -> }
     }
 
     private fun Transcribed.speakers() = transcript.turns.map { it.speaker }
+
+    @Test fun aCallInTwoLanguagesTakesEachStretchFromTheModelThatKnowsIt() {
+        val said = transcribe(decoder(mine, theirs), Engine.ON_DEVICE, languages = setOf("he", "en")).transcript
+        assertEquals("parakeet-tdt-110m-en + zipformer2-66m-streaming-he", said.model)
+        assertTrue(said.turns.filter { it.speaker == Speaker.OTHER }.all { it.text == "so what do you think of that" })
+        assertEquals("w0 w1 w2 w3 w4 w5", said.turns.first { it.speaker == Speaker.ME }.text)
+        val mix = transcribe(decoder(mixed, mixed), Engine.ON_DEVICE, languages = setOf("he", "en")).transcript
+        assertTrue(mix.turns.any { "so what do you think" in it.text } && mix.turns.any { "w2 w3" in it.text })
+    }
+
+    @Test fun oneLanguageNeedsNoOtherModel() {
+        val said = transcribe(decoder(mine, theirs), Engine.ON_DEVICE, languages = setOf("en")).transcript
+        assertEquals("parakeet-tdt-110m-en", said.model)
+        assertTrue(said.turns.isNotEmpty() && said.turns.all { it.speaker == Speaker.OTHER && it.text == "so what do you think of that" })
+        assertEquals("zipformer2-66m-streaming-he", transcribe(decoder(mine, theirs), Engine.ON_DEVICE).transcript.model)
+    }
 
     @Test fun separateChannelsAreNamedAndTeachBothVoices() {
         val done = transcribe(decoder(mine, theirs), Engine.ON_DEVICE)

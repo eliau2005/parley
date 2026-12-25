@@ -26,6 +26,9 @@ class RealStartTest {
 
     @Test fun `first start, everything declined`() {
         tap(R.string.get_started)
+        waitFor(R.string.call_languages)
+        // Robolectric's phone is in English.
+        tap(R.string.next)
         waitFor(R.string.permissions_title)
         tap(R.string.not_now)
         waitFor(R.string.model_title)

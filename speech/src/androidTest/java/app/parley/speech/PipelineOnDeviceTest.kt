@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.parley.core.AudioAccess
 import app.parley.core.CallApp
+import app.parley.core.CallLanguages
 import app.parley.core.Direction
 import app.parley.core.Engine
 import app.parley.core.LibraryFilter
@@ -19,6 +20,7 @@ import app.parley.core.TranscriptionPhase
 import app.parley.core.Turn
 import app.parley.speech.audio.MediaCodecDecoder
 import app.parley.speech.gemini.AudioFile
+import app.parley.speech.gemini.GeminiCatalogue
 import app.parley.speech.gemini.GeminiEngine
 import app.parley.speech.gemini.GeminiKeyStore
 import app.parley.speech.gemini.GeminiQuota
@@ -46,8 +48,8 @@ import java.time.Instant
 
 /**
  * Speed and quality on a real phone. Reads from the test app's external files directory, `speech-test/`:
- * `models/` with the five files under their names in Models, and `audio/` with recordings called `separate_*.ogg` or
- * `mix_*.ogg`. Next to a recording, `<name>.txt` may hold what was said, one `me: ...` or `other: ...` line per turn.
+ * `models/` with the files of all languages under their paths in CallLanguages, and `audio/` with recordings called
+ * `separate_he_*.ogg` or `mix_he-en_*.ogg`, where the middle has the languages to choose from. Next to a recording, `<name>.txt` may hold what was said, one `me: ...` or `other: ...` line per turn.
  * Separate ones run first, so that the user's voice is known for the mixes. Results go to logcat under ParleySpeechTest;
  * they are numbers only. Without the files the test is skipped.
  */
@@ -60,7 +62,7 @@ class PipelineOnDeviceTest {
     @Test fun transcribesTestCalls() = runBlocking {
         val calls = File(input, "audio").listFiles { f -> f.extension != "txt" }.orEmpty()
             .sortedWith(compareBy({ !it.name.startsWith("separate") }, { it.name }))
-        val models = ModelStore(File(input, "models"), OkHttpClient())
+        val models = ModelStore(File(input, "models"), OkHttpClient(), CallLanguages.files(CallLanguages.ALL.map { it.code }.toSet()))
         assumeTrue("No test calls", calls.isNotEmpty())
         assumeTrue("No models", models.state.value == ModelState.Ready)
         assertTrue("Damaged models", models.verify())
@@ -72,7 +74,7 @@ class PipelineOnDeviceTest {
         val engines = SherpaEngines(models)
         val http = OkHttpClient()
         val transcriber = CallTranscriber(
-            FileAudio, MediaCodecDecoder(app), engines, GeminiEngine(http, GeminiQuota(File(scratchDir, "quota"))),
+            FileAudio, MediaCodecDecoder(app), engines, GeminiEngine(http, GeminiQuota(File(scratchDir, "quota")), GeminiCatalogue(File(scratchDir, "models.json"))),
             GeminiKeyStore(File(scratchDir, "key"), KeystoreBox("parley.test")), voices, File(scratchDir, "pcm"),
         ) { AudioFile(0, "audio/ogg") { throw IOException() } }
 
@@ -88,8 +90,9 @@ class PipelineOnDeviceTest {
     private suspend fun check(number: Int, call: File, transcriber: CallTranscriber, voices: VoiceBook) {
         val separate = call.name.startsWith("separate")
         val starts = LinkedHashMap<TranscriptionPhase, Long>()
+        val languages = call.name.substringAfter('_').substringBefore('_').split('-').toSet()
         val began = System.nanoTime()
-        val done = transcriber.transcribe(recording(call), listOf(Engine.ON_DEVICE), true, NoScratch, GeminiConsent { false }) { phase, _ ->
+        val done = transcriber.transcribe(recording(call), listOf(Engine.ON_DEVICE), languages, true, NoScratch, GeminiConsent { false }) { phase, _ ->
             starts.getOrPut(phase) { System.nanoTime() }
         }
         val ended = System.nanoTime()

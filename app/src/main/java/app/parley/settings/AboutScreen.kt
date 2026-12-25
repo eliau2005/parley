@@ -18,8 +18,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.parley.BuildConfig
 import app.parley.R
+import app.parley.core.CallLanguages
+import app.parley.languages.languageNames
+import app.parley.languages.screenLocale
 import app.parley.ui.common.ContentWidth
 import app.parley.ui.common.PageScaffold
+import app.parley.ui.common.isolate
 import app.parley.ui.common.ltr
 
 private const val SOURCE = "https://github.com/eliau2005/parley"
@@ -30,7 +34,6 @@ private const val CC_BY_4 = "https://creativecommons.org/licenses/by/4.0/"
 private data class Credit(val name: String, val what: Int, val source: String)
 
 private val Credits = listOf(
-    Credit("zipformer2-66m-streaming-he", R.string.credit_zipformer, "https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he"),
     Credit("3D-Speaker CAM++", R.string.credit_campplus, "https://github.com/modelscope/3D-Speaker"),
     Credit("sherpa-onnx", R.string.credit_sherpa, "https://github.com/k2-fsa/sherpa-onnx"),
     Credit("AndroidX, Jetpack Compose, Kotlin, OkHttp", R.string.credit_libraries, "https://developer.android.com/jetpack"),
@@ -54,6 +57,14 @@ fun AboutScreen(onCopyDetails: () -> Unit = {}, onBack: () -> Unit) {
                     row { SettingRow(stringResource(R.string.copy_details), stringResource(R.string.copy_details_detail), onCopyDetails) }
                 }
                 SettingsGroup(R.string.credits) {
+                    // Every model says itself whose it is.
+                    CallLanguages.ALL.groupBy { it.model }.forEach { (model, languages) ->
+                        row {
+                            val spoken = languageNames(languages.map { it.code }.toSet(), screenLocale())
+                            SettingRow(ltr(model.name), stringResource(R.string.credit_model, spoken, isolate(model.author), ltr(model.licence.title)),
+                                { links.openUri(model.source) })
+                        }
+                    }
                     Credits.forEach { row { SettingRow(ltr(it.name), stringResource(it.what), { links.openUri(it.source) }) } }
                 }
                 SettingsGroup(R.string.licences) {

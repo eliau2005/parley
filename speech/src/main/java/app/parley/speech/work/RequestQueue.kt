@@ -19,6 +19,8 @@ internal class Request(
     val seq: Long?, val recordingId: String, val engine: Engine?, val priority: Priority, val before: TranscriptStatus,
     /** The user agreed that Gemini gets this call although its audio has to come from Drive. */
     val fromDrive: Boolean = false,
+    /** The user says that all of this call is in this language. Null leaves it to the settings. */
+    val language: String? = null,
 ) {
     val explicit get() = seq != null && priority != Priority.NEW_CALL
     /** Is there a transcript that this would only replace? One of a recording that has grown since does not count. */
@@ -31,15 +33,16 @@ internal class RequestQueue(private val db: SpeechDb) {
     /**
      * A new request replaces an earlier one for the same recording. Asking by hand starts the count of attempts anew.
      * [status] is what the library says now, [edits] are the user's corrections that this request may replace, and
-     * [fromDrive] is their consent to send Gemini this call from Drive.
+     * [fromDrive] is their consent to send Gemini this call from Drive. [language]: the only one in this call.
      */
     fun add(
         recordingId: String, engine: Engine?, priority: Priority, status: TranscriptStatus, edits: String? = null, fromDrive: Boolean = false,
+        language: String? = null,
     ) {
         if (priority != Priority.NEW_CALL) clearAttempts(recordingId)
         val old = all().firstOrNull { it.recordingId == recordingId }
         // Pressing twice is one request, also when the first is already being served.
-        if (old != null && old.engine == engine && old.priority <= priority) {
+        if (old != null && old.engine == engine && old.language == language && old.priority <= priority) {
             // Asked by hand again, now knowing of later corrections.
             if (priority == Priority.BY_HAND) {
                 set(recordingId, ContentValues().apply { put("edits", edits); put("from_drive", if (old.fromDrive || fromDrive) 1 else 0) })
@@ -54,16 +57,17 @@ internal class RequestQueue(private val db: SpeechDb) {
             put("before", before.name)
             put("edits", edits)
             put("from_drive", if (fromDrive) 1 else 0)
+            put("language", language)
         }
         db.writableDatabase.insertWithOnConflict("requests", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     fun all(): List<Request> = db.readableDatabase
-        .rawQuery("SELECT seq, recording, engine, priority, before, from_drive FROM requests ORDER BY priority, seq", null)
+        .rawQuery("SELECT seq, recording, engine, priority, before, from_drive, language FROM requests ORDER BY priority, seq", null)
         .list {
             Request(
                 it.getLong(0), it.getString(1), it.getString(2)?.let(Engine::valueOf), Priority.entries[it.getInt(3)],
-                TranscriptStatus.valueOf(it.getString(4)), it.getInt(5) == 1,
+                TranscriptStatus.valueOf(it.getString(4)), it.getInt(5) == 1, it.getString(6),
             )
         }
 

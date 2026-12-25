@@ -30,6 +30,7 @@ private val VOICE_RECOGNITION = booleanPreferencesKey("voice_recognition")
 private val GEMINI_ENABLED = booleanPreferencesKey("gemini_enabled")
 private val GEMINI_FROM_DRIVE = booleanPreferencesKey("gemini_from_drive")
 private val GEMINI_MODEL = stringPreferencesKey("gemini_model")
+private val CALL_LANGUAGES = stringSetPreferencesKey("call_languages")
 private val CHECK_FOR_UPDATES = booleanPreferencesKey("check_for_updates")
 private val EXPORT_FOLDER = stringPreferencesKey("export_folder")
 private val RECORDINGS_FOLDER = stringPreferencesKey("recordings_folder")
@@ -48,6 +49,9 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
     }
 }
 
+/** Whoever set Parley up before it asked has the one language there was, and its model. */
+private val BEFORE_THE_CHOICE = setOf("he")
+
 /** Anything not stored, or stored by a version that knew other values, has its default. */
 private fun read(p: Preferences): Settings {
     val default = Settings()
@@ -59,6 +63,7 @@ private fun read(p: Preferences): Settings {
         backupOnMeteredNetwork = p[BACKUP_ON_METERED] ?: default.backupOnMeteredNetwork,
         transcribeWhen = TranscribeWhen.entries.find { it.name == p[TRANSCRIBE_WHEN] } ?: default.transcribeWhen,
         voiceRecognition = p[VOICE_RECOGNITION] ?: default.voiceRecognition,
+        callLanguages = p[CALL_LANGUAGES] ?: if (p[ONBOARDING_DONE] == true) BEFORE_THE_CHOICE else default.callLanguages,
         geminiEnabled = p[GEMINI_ENABLED] ?: default.geminiEnabled,
         geminiFromDrive = p[GEMINI_FROM_DRIVE] ?: default.geminiFromDrive,
         geminiModel = p[GEMINI_MODEL],
@@ -77,6 +82,7 @@ private fun MutablePreferences.write(s: Settings) {
     this[BACKUP_ON_METERED] = s.backupOnMeteredNetwork
     this[TRANSCRIBE_WHEN] = s.transcribeWhen.name
     this[VOICE_RECOGNITION] = s.voiceRecognition
+    if (s.callLanguages.isEmpty()) remove(CALL_LANGUAGES) else this[CALL_LANGUAGES] = s.callLanguages
     this[GEMINI_ENABLED] = s.geminiEnabled
     this[GEMINI_FROM_DRIVE] = s.geminiFromDrive
     s.geminiModel.let { if (it == null) remove(GEMINI_MODEL) else this[GEMINI_MODEL] = it }

@@ -1,42 +1,57 @@
 package app.parley.speech.work
 
+import app.parley.core.CallLanguages
 import app.parley.core.ModelState
+import app.parley.core.SpeechModelInfo
 import app.parley.speech.models.ModelStore
-import app.parley.speech.models.Models
-import app.parley.speech.recognition.SherpaRecognizer
+import app.parley.speech.recognition.NemoTransducer
 import app.parley.speech.recognition.SpeechRecognizer
+import app.parley.speech.recognition.StreamingZipformer
+import app.parley.speech.recognition.StretchRecognizer
 import app.parley.speech.voice.SherpaEmbedder
 import app.parley.speech.voice.VoiceEmbedder
 
 /** The loaded models. Used by one transcription at a time. */
 internal interface SpeechEngines {
-    /** Are the model files there and undamaged? */
-    suspend fun ready(): Boolean
+    /** Are the models of the user's languages there and undamaged, those for [languages] among them? */
+    suspend fun ready(languages: Set<String> = emptySet()): Boolean
     /** Quicker, and without a look inside the files. */
     val present: Boolean
-    fun recognizer(): SpeechRecognizer
+    /** For a model that hears a whole call. */
+    fun streaming(model: SpeechModelInfo): SpeechRecognizer
+    /** For a model that hears a stretch of speech at a time. */
+    fun stretches(model: SpeechModelInfo): StretchRecognizer
     fun embedder(): VoiceEmbedder
     fun release()
 }
 
 /** Loads each model when it is first needed. */
 internal class SherpaEngines(private val store: ModelStore) : SpeechEngines {
-    private var recognizer: SherpaRecognizer? = null
+    private val streaming = mutableMapOf<String, StreamingZipformer>()
+    private val stretches = mutableMapOf<String, NemoTransducer>()
     private var embedder: SherpaEmbedder? = null
 
-    override suspend fun ready() = store.verify()
+    override suspend fun ready(languages: Set<String>) = store.verify() &&
+        store.files.map { it.path }.containsAll(CallLanguages.models(languages).flatMap { it.files.all }.map { it.path })
+
     override val present get() = store.state.value == ModelState.Ready
 
-    override fun recognizer(): SpeechRecognizer = recognizer
-        ?: SherpaRecognizer(store.file(Models.ENCODER), store.file(Models.DECODER), store.file(Models.JOINER), store.file(Models.TOKENS))
-            .also { recognizer = it }
+    override fun streaming(model: SpeechModelInfo): SpeechRecognizer = streaming.getOrPut(model.id) {
+        model.files.run { StreamingZipformer(store.file(encoder), store.file(decoder), store.file(joiner), store.file(tokens)) }
+    }
 
-    override fun embedder(): VoiceEmbedder = embedder ?: SherpaEmbedder(store.file(Models.VOICES)).also { embedder = it }
+    override fun stretches(model: SpeechModelInfo): StretchRecognizer = stretches.getOrPut(model.id) {
+        model.files.run { NemoTransducer(store.file(encoder), store.file(decoder), store.file(joiner), store.file(tokens)) }
+    }
+
+    override fun embedder(): VoiceEmbedder = embedder ?: SherpaEmbedder(store.file(CallLanguages.VOICES)).also { embedder = it }
 
     override fun release() {
-        recognizer?.close()
+        streaming.values.forEach { it.close() }
+        stretches.values.forEach { it.close() }
         embedder?.close()
-        recognizer = null
+        streaming.clear()
+        stretches.clear()
         embedder = null
     }
 }

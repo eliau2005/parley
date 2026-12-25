@@ -2,12 +2,12 @@ package app.parley.speech.recognition
 
 import kotlinx.serialization.Serializable
 
-/** A piece of a word as the model wrote it, with the second at which it was heard. */
-internal data class Token(val text: String, val at: Float)
+/** A piece of a word as the model wrote it, with the second at which it was heard and how sure the model was, if it says. */
+internal data class Token(val text: String, val at: Float, val logProbability: Float? = null)
 
-/** [start] and [end] are the times of the word's first and last tokens, in seconds. */
+/** [start] and [end] are the times of the word's first and last tokens, in seconds; [odds] their log-probabilities. */
 @Serializable
-internal data class Word(val text: String, val start: Float, val end: Float)
+internal data class Word(val text: String, val start: Float, val end: Float, val odds: List<Float> = emptyList())
 
 /** Tokens that begin with the word-boundary mark (or a space) start a word; the others continue it. */
 internal fun joinTokens(tokens: List<Token>): List<Word> {
@@ -15,9 +15,9 @@ internal fun joinTokens(tokens: List<Token>): List<Word> {
     for (token in tokens) {
         val last = words.lastOrNull()
         if (last == null || token.text.startsWith(WORD_START) || token.text.startsWith(' ')) {
-            words += Word(token.text.trimStart(WORD_START, ' '), token.at, token.at)
+            words += Word(token.text.trimStart(WORD_START, ' '), token.at, token.at, listOfNotNull(token.logProbability))
         } else {
-            words[words.size - 1] = last.copy(text = last.text + token.text, end = token.at)
+            words[words.size - 1] = last.copy(text = last.text + token.text, end = token.at, odds = last.odds + listOfNotNull(token.logProbability))
         }
     }
     return words.filter { it.text.isNotEmpty() }

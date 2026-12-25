@@ -8,6 +8,8 @@ import android.net.Uri
 import androidx.work.WorkManager
 import androidx.work.WorkerFactory
 import app.parley.core.AudioAccess
+import app.parley.core.CallLanguages
+import app.parley.core.ModelFile
 import app.parley.core.RecordingRepository
 import app.parley.core.SettingsRepository
 import app.parley.core.TranscriptRepository
@@ -52,7 +54,7 @@ class SpeechModule(
 
     private val http = OkHttpClient()
     private val db = SpeechDb(app, File(home, "speech.db"))
-    private val models = ModelStore(File(home, "models"), http, onDamaged = { controller.downloadModels(allowMetered = false) })
+    private val models = ModelStore(File(home, "models"), http, filesHere(), onDamaged = { controller.downloadModels(allowMetered = false) })
     private val engines = SherpaEngines(models)
     private val voices = VoiceBook(db, recordings)
     private val queue = RequestQueue(db)
@@ -89,6 +91,13 @@ class SpeechModule(
         // Left behind if the process died while decoding.
         pcm.listFiles()?.forEach { it.delete() }
         speech.start()
+    }
+
+    /** What is needed is in the settings, which take a moment to read. Until then, what the phone has tells it well enough. */
+    private fun filesHere(): List<ModelFile> {
+        fun here(file: ModelFile) = File(home, "models/${file.path}").length() == file.bytes
+        val languages = CallLanguages.ALL.filter { language -> language.model.files.all.all(::here) }.ifEmpty { CallLanguages.ALL }
+        return CallLanguages.files(languages.map { it.code }.toSet())
     }
 
     private fun lastEndedFromOutside() = app.getSystemService(ActivityManager::class.java)
