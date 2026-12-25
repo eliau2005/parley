@@ -150,6 +150,21 @@ class ScanTest {
         assertEquals("also as an earlier folder", before, recordings.get(PHONE_IN))
     }
 
+    @Test fun `in a chosen folder a call is an empty file until it ends`() = library {
+        settings = settings.readingFrom(music)
+        phone.folders[music] = listOf(file(current, size = 0), file(PHONE_IN, size = 0))
+        phone.sizeOf = { 0 }
+        val before = scope.currentTime
+        assertEquals(ScanResult(emptyList(), 2, unfinished = true), recordings.scan())
+        assertEquals("nothing to compare, so no wait", before, scope.currentTime)
+        now += 24 * 3600_000L
+        assertEquals("never filled", ScanResult(emptyList(), 2), recordings.scan())
+
+        phone.sizeOf = { 900 }
+        assertEquals("a size that Android's index has not caught up with", 2, recordings.scan().added.size)
+        assertEquals(900, recordings.get(current)!!.sizeBytes)
+    }
+
     @Test fun `without permission a change of folder changes no call`() = library {
         phone.folders[RecordingsFolder.DEFAULT] = listOf(file(PHONE_IN))
         recordings.scan()
@@ -397,9 +412,9 @@ class ScanTest {
     @Test fun `a call still being recorded is known by its name, whatever its date`() = library {
         phone.files = listOf(currentFile(100))
         grow(from = 100)
-        assertEquals(emptyList<String>(), recordings.scan().added)
+        assertEquals("and has to be looked at again", ScanResult(emptyList(), 1, unfinished = true), recordings.scan())
         phone.sizeOf = { 700 }
-        assertEquals(listOf(current), recordings.scan().added)
+        assertEquals(ScanResult(listOf(current), 1), recordings.scan())
         assertEquals(700, recordings.get(current)!!.sizeBytes)
     }
 

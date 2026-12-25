@@ -69,6 +69,7 @@ class RunnerTest {
     private val network = FakeNetwork()
     private var keySet = false
     private var blocked: Instant? = null
+    private var endedFromOutside = false
     private var consent = GeminiConsent { false }
     private val library = FakeLibrary(
         recording("new", NOW), recording("mid", NOW - Duration.ofDays(1)), recording("old", NOW - Duration.ofDays(2)),
@@ -92,6 +93,7 @@ class RunnerTest {
         }
         TranscriptionRunner(
             library, library.asTranscripts, settings, queue, transcriber, engines, { keySet }, { blocked }, voices, ScratchStore(parts), network,
+            { endedFromOutside },
         )
     }
 
@@ -151,6 +153,18 @@ class RunnerTest {
         runner.run(backlog = false)
         assertTrue(served.isEmpty())
         assertEquals(FAILED, library.status("mid"))
+    }
+
+    @Test fun beingStoppedByThePhoneDoesNotCountAgainstTheRecording() = runBlocking {
+        add("mid", null, Priority.NEW_CALL)
+        queue.setAttempts("mid", 3)
+        queue.setAttempts("old", 2)
+        library.setTranscriptStatus("mid", RUNNING)
+        endedFromOutside = true
+        runner.run(backlog = false)
+        assertEquals(listOf("mid"), served)
+        assertEquals(DONE, library.status("mid"))
+        assertEquals("only the call that was being worked on", 2, queue.attempts("old"))
     }
 
     @Test fun failedGeminiKeepsTheOldTranscript() = runBlocking {

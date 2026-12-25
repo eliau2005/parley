@@ -153,17 +153,15 @@ internal class ModelDownloadWorker(
             Result.failure()
         }
     } catch (_: IOException) {
-        if (runAttemptCount < MAX_RETRIES) {
-            Result.retry()
-        } else {
-            models.markFailed(ModelStore.NO_NETWORK)
-            Result.failure()
-        }
+        // It counts every interruption too, such as leaving the Wi-Fi. So the user is told, but the download is not dropped:
+        // without the model no call is ever transcribed.
+        if (runAttemptCount >= TELL_AFTER) models.markFailed(ModelStore.NO_NETWORK)
+        Result.retry()
     }
 
     override suspend fun getForegroundInfo() = ongoing(R.string.speech_downloading)
 
-    private companion object { const val MAX_RETRIES = 5 }
+    private companion object { const val TELL_AFTER = 5 }
 }
 
 /**

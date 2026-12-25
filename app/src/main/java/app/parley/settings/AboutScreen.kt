@@ -37,7 +37,7 @@ private val Credits = listOf(
 )
 
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onCopyDetails: () -> Unit = {}, onBack: () -> Unit) {
     val links = LocalUriHandler.current
     val privacy = stringResource(R.string.privacy_url)
     PageScaffold(stringResource(R.string.about_title), onBack) { insets ->
@@ -51,6 +51,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 SettingsGroup(null) {
                     row { SettingRow(stringResource(R.string.privacy_policy), onClick = { links.openUri(privacy) }) }
                     row { SettingRow(stringResource(R.string.open_source), ltr("github.com/eliau2005/parley"), { links.openUri(SOURCE) }) }
+                    row { SettingRow(stringResource(R.string.copy_details), stringResource(R.string.copy_details_detail), onCopyDetails) }
                 }
                 SettingsGroup(R.string.credits) {
                     Credits.forEach { row { SettingRow(ltr(it.name), stringResource(it.what), { links.openUri(it.source) }) } }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -42,6 +43,7 @@ import app.parley.backup.ConsentLauncher
 import app.parley.backup.attemptSentence
 import app.parley.call.CallRoute
 import app.parley.call.CallViewModel
+import app.parley.call.copyText
 import app.parley.core.AppUpdate
 import app.parley.folder.rememberFolderActions
 import app.parley.freeup.FreeUpRoute
@@ -52,6 +54,8 @@ import app.parley.library.LibraryViewModel
 import app.parley.library.PersonScreen
 import app.parley.library.PersonViewModel
 import app.parley.onboarding.isGranted
+import app.parley.onboarding.openAppSettings
+import app.parley.onboarding.rememberBackgroundRestricted
 import app.parley.onboarding.rememberGranted
 import app.parley.onboarding.rememberPermissionRequest
 import app.parley.player.NowPlayingBar
@@ -60,12 +64,14 @@ import app.parley.settings.SettingsRoute
 import app.parley.settings.SettingsViewModel
 import app.parley.settings.WordsRoute
 import app.parley.settings.WordsViewModel
+import app.parley.settings.bugDetails
 import app.parley.ui.common.LocalScreenScope
 import app.parley.ui.common.LocalSharedScope
 import app.parley.updates.UpdateActions
 import app.parley.updates.UpdateCard
 import app.parley.updates.UpdateSteps
 import app.parley.updates.UpdateViewModel
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable data object LibraryDestination
@@ -124,7 +130,12 @@ private fun NavGraphBuilder.destinations(nav: NavHostController) {
     }
     screen<FreeUpDestination> { FreeUpRoute(graphViewModel { graph, saved -> FreeUpViewModel(graph, saved) }, nav::back) }
     screen<WordsDestination> { WordsRoute(graphViewModel { graph, _ -> WordsViewModel(graph) }, nav::back) }
-    screen<AboutDestination> { AboutScreen(nav::back) }
+    screen<AboutDestination> {
+        val graph = LocalAppGraph.current
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        AboutScreen({ scope.launch { context.copyText(bugDetails(context, graph)) } }, nav::back)
+    }
 }
 
 /** A destination whose avatars can move to the next screen and back. */
@@ -162,10 +173,10 @@ private fun Library(nav: NavHostController) {
             openActivity = { showActivity = true }, signIn = viewModel.connector::connect,
             openFreeUp = dropUnlessResumed { nav.navigate(FreeUpDestination) },
             openSettings = dropUnlessResumed { nav.navigate(SettingsDestination) },
-            allowAudio = { askFor(listOf(READ_MEDIA_AUDIO)) },
+            allowAudio = { askFor(listOf(READ_MEDIA_AUDIO)) }, openAppSettings = context::openAppSettings,
             folder = rememberFolderActions(state.folder, snackbar, viewModel::readFrom),
         ),
-        snackbar, news,
+        snackbar, news, rememberBackgroundRestricted(),
     ) { NowPlaying(nav) }
     if (showActivity) ActivitySheet(graphViewModel { app, _ -> ActivityViewModel(app) }) { showActivity = false }
 }

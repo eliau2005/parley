@@ -403,6 +403,16 @@
     <string name="remove_word">Remove %1$s</string>
     <string name="word_removed">Word removed</string>
 
+    <!-- Why a call has no transcript yet -->
+    <string name="not_transcribed_manual">Transcribing is set to start only when you ask. You can change that in Settings.</string>
+    <string name="not_transcribed_charging">Transcribing is set to run while the phone is charging.</string>
+    <string name="not_transcribed_older">Only calls from the last day are transcribed right away. Older ones are transcribed while the phone is charging.</string>
+    <string name="waiting_android">It hasn\'t started yet. Android sometimes delays work in the background.</string>
+    <string name="model_waiting_metered">This connection counts as mobile data, like a phone hotspot.</string>
+    <string name="background_restricted">Android\'s battery settings stop Parley in the background, so calls are transcribed only while it is open.</string>
+    <string name="copy_details">Copy details for a bug report</string>
+    <string name="copy_details_detail">Versions, settings and counts. No names, numbers or transcripts.</string>
+
     <!-- Counts -->
     <plurals name="calls">
         <item quantity="one">%d call</item>

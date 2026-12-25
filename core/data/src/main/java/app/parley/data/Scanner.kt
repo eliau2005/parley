@@ -49,7 +49,9 @@ internal class Scanner(
         val candidates = files.values.filter { it.name !in currentUris && it.inChosenFolder && !it.isPending }.map(::newRow)
         val changes = known.mapNotNull { row -> files[row.id]?.let { changeOf(row, it) } }.associateBy { it.row.id }
 
-        val (unsure, settled) = candidates.partition { mayBeWriting(it.modifiedAt, it.startedAt) }
+        // Outside its usual folder the recorder makes the file empty and fills it when the call ends. One it never came to
+        // fill stays there, and is no call.
+        val (unsure, settled) = candidates.partition { it.sizeBytes <= 0 || mayBeWriting(it.modifiedAt, it.startedAt) }
         val suspects = changes.values.filter { it.isNewContent && mayBeWriting(it.file.modifiedAtMs, it.row.startedAt) }
         val firstSizes = unsure.associate { it.localUri!! to measure(it.localUri) } + suspects.associate { it.file.uri to it.measured }
         val growing = stillGrowing(firstSizes)
@@ -71,7 +73,9 @@ internal class Scanner(
             }
             new.map { identified.getValue(it.id) }.filter { dao.insert(it) }.map { it.id }
         }
-        return ScanResult(added, copies.values.count { sameName -> sameName.any { it.inChosenFolder } })
+        val total = copies.values.count { sameName -> sameName.any { it.inChosenFolder } }
+        val unfinished = growing.isNotEmpty() || unsure.any { firstSizes[it.localUri] == null && mayBeWriting(it.modifiedAt, it.startedAt) }
+        return ScanResult(added, total, unfinished)
     }
 
     /** A name can be in two folders or on two volumes. Staying with the file already in use keeps the choice from flipping. */
@@ -86,7 +90,7 @@ internal class Scanner(
 
     /** Looks at all the files again after one short wait. */
     private suspend fun stillGrowing(firstSizes: Map<String, Long?>): Set<String> {
-        if (firstSizes.isEmpty()) return emptySet()
+        if (firstSizes.values.all { it == null }) return emptySet()
         delay(GROWTH_CHECK_MS)
         return firstSizes.filter { (uri, size) -> measure(uri) != size }.keys
     }

@@ -3,8 +3,11 @@ package app.parley.core
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
-/** [total] is how many calls are in the folder Parley reads now. */
-data class ScanResult(val added: List<String>, val total: Int)
+/**
+ * [total] is how many calls are in the folder Parley reads now. [unfinished]: a call is still being written, so it has to be
+ * looked at again soon.
+ */
+data class ScanResult(val added: List<String>, val total: Int, val unfinished: Boolean = false)
 
 /**
  * The catalogue of calls: the single source of truth for every screen and worker. A row is never dropped because
