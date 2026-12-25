@@ -70,15 +70,15 @@ class LibraryTest {
         val viewModel = main.use(LibraryViewModel(graph, saved))
         assertEquals(SampleData.calls.size, viewModel.state.first { !it.loading }.days.sumOf { it.items.size })
 
-        viewModel.search("Daniel")
+        viewModel.search("דניאל")
         viewModel.filterBy(LibraryFilter.INCOMING)
         viewModel.show(LibraryTab.PEOPLE)
-        val narrowed = viewModel.state.first { it.query == "Daniel" && it.filter == LibraryFilter.INCOMING }
+        val narrowed = viewModel.state.first { it.query == "דניאל" && it.filter == LibraryFilter.INCOMING }
         assertEquals(listOf("call-3.ogg"), narrowed.days.flatMap { it.items }.map { it.recording.id })
-        assertEquals(listOf("Daniel Hart"), viewModel.state.first { it.people.size == 1 }.people.map { it.name })
+        assertEquals(listOf("דניאל הרט"), viewModel.state.first { it.people.size == 1 }.people.map { it.name })
 
         val restored = main.use(LibraryViewModel(graph, saved)).state.first { !it.loading }
-        assertEquals("Daniel" to LibraryTab.PEOPLE, restored.query to restored.tab)
+        assertEquals("דניאל" to LibraryTab.PEOPLE, restored.query to restored.tab)
     }
 
     @Test fun `a scan hands new calls to transcription and backup, but not before onboarding`() = runTest {

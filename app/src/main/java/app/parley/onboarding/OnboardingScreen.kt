@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Checkbox
@@ -70,9 +71,19 @@ import app.parley.activity.sentence
 import app.parley.backup.ConnectState
 import app.parley.backup.ConsentLauncher
 import app.parley.backup.attemptSentence
+import app.parley.core.AppLanguage
+import app.parley.core.CallLanguages
 import app.parley.core.ModelState
 import app.parley.core.Speaker
 import app.parley.core.Turn
+import app.parley.languages.LanguagePicker
+import app.parley.languages.SeveralLanguagesNote
+import app.parley.languages.languageNames
+import app.parley.languages.screenLocale
+import app.parley.settings.AppLanguageDialog
+import app.parley.settings.SettingRow
+import app.parley.settings.appLanguage
+import app.parley.settings.appLanguageName
 import app.parley.ui.common.HeroIcon
 import app.parley.ui.common.HeroShapes
 import app.parley.ui.common.LocalGroupPlace
@@ -96,6 +107,8 @@ data class OnboardingActions(
     val downloadModel: (allowMetered: Boolean) -> Unit = {},
     val cancelModelDownload: () -> Unit = {},
     val connect: () -> Unit = {},
+    val setLanguages: (Set<String>) -> Unit = {},
+    val setAppLanguage: (AppLanguage) -> Unit = {},
 )
 
 @Composable
@@ -113,7 +126,9 @@ fun OnboardingRoute(viewModel: OnboardingViewModel) {
         OnboardingActions(
             viewModel::next, { ask.launch((AllPermissions - granted).toTypedArray()) }, context::openAppSettings,
             viewModel::downloadModel, viewModel::cancelModelDownload, viewModel.connector::connect,
+            viewModel::setLanguages, { context.appLanguage = it },
         ),
+        context.appLanguage,
     )
 }
 
@@ -121,6 +136,7 @@ fun OnboardingRoute(viewModel: OnboardingViewModel) {
 @Composable
 fun OnboardingScreen(
     state: OnboardingUiState, connect: ConnectState, granted: Set<String>, asked: Boolean, actions: OnboardingActions,
+    appLanguage: AppLanguage = AppLanguage.SYSTEM,
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.page, contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
@@ -129,6 +145,7 @@ fun OnboardingScreen(
                 AnimatedContent(state.step, Modifier.weight(1f), label = "step") { step ->
                     when (step) {
                         OnboardingStep.WELCOME -> Welcome(actions)
+                        OnboardingStep.LANGUAGES -> Languages(state.languages, appLanguage, actions)
                         OnboardingStep.PERMISSIONS -> Permissions(granted, asked, actions)
                         OnboardingStep.MODEL -> Model(state, actions)
                         OnboardingStep.BACKUP -> Backup(state, connect, actions)
@@ -203,6 +220,29 @@ private fun SampleLine(text: String, mine: Boolean) =
         )
     }
 
+/** Two questions that have nothing to do with each other: what the app is written in, and what is spoken in the calls. */
+@Composable
+private fun Languages(selected: Set<String>, appLanguage: AppLanguage, actions: OnboardingActions) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    if (choosing) AppLanguageDialog(appLanguage, actions.setAppLanguage) { choosing = false }
+    Page(stringResource(R.string.languages_title), stringResource(R.string.languages_text), null, HeroShapes.cookie, {
+        MainButton(actions.next, BigButton, enabled = selected.isNotEmpty()) { Text(stringResource(R.string.next)) }
+    }) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.app_language), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMediumEmphasized)
+            RowGroup {
+                row { SettingRow(appLanguageName(appLanguage), null, { choosing = true }, Icons.Outlined.Language) { Text(stringResource(R.string.change), color = MaterialTheme.colorScheme.primary) } }
+            }
+            Text(stringResource(R.string.call_languages), Modifier.padding(top = 16.dp).semantics { heading() }, style = MaterialTheme.typography.titleMediumEmphasized)
+            Text(stringResource(R.string.call_languages_text), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LanguagePicker(selected, actions.setLanguages)
+            if (selected.isNotEmpty()) Text(stringResource(R.string.languages_total, rememberFormats().size(CallLanguages.bytes(selected))),
+                style = MaterialTheme.typography.bodyLarge)
+            SeveralLanguagesNote(selected)
+        }
+    }
+}
+
 @Composable
 private fun Permissions(granted: Set<String>, asked: Boolean, actions: OnboardingActions) {
     val missing = AllPermissions - granted
@@ -254,10 +294,10 @@ private fun Model(state: OnboardingUiState, actions: OnboardingActions) {
     var mobileData by rememberSaveable { mutableStateOf(false) }
     val model = state.activity.model
     val toDownload = model is ModelState.Missing || model is ModelState.Failed
-    Page(stringResource(R.string.model_title), stringResource(R.string.model_text), Icons.Outlined.GraphicEq, HeroShapes.clover, {
+    Page(stringResource(R.string.model_title), stringResource(R.string.model_text, languageNames(state.languages, screenLocale())), Icons.Outlined.GraphicEq, HeroShapes.clover, {
         if (toDownload) {
             MainButton({ actions.downloadModel(mobileData) }, BigButton) {
-                Text(stringResource(R.string.download_model, rememberFormats().size(state.activity.modelBytes)))
+                Text(stringResource(R.string.download_model, rememberFormats().size(state.activity.modelBytesMissing)))
             }
             NotNow(actions.next)
         } else NextButton(actions.next)

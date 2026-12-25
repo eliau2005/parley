@@ -1,7 +1,7 @@
 package app.parley.speech
 
+import app.parley.core.ModelFile
 import app.parley.core.ModelState
-import app.parley.speech.models.ModelFile
 import app.parley.speech.models.ModelStore
 import app.parley.speech.work.sha256
 import kotlinx.coroutines.runBlocking
@@ -120,6 +120,25 @@ class ModelStoreTest {
         assertTrue(store.download())
         assertEquals(3, server.requestCount)
         assertTrue(store.verify())
+    }
+
+    @Test fun anotherChoiceKeepsWhatIsNeededAndDeletesOnlyWhatIsNot() = runBlocking {
+        respond(one); respond(two)
+        val store = store()
+        store.download()
+        val more = file("three/model", two)
+        store.choose(listOf(file("one", one), more), unwanted = listOf(file("two", two)))
+        assertEquals(ModelState.Missing, store.state.value)
+        assertEquals(one.size.toLong(), store.bytesOnPhone.value)
+        assertFalse(File(dir, "two").exists())
+        assertFalse(store.verify())
+        respond(two)
+        assertTrue(store.download())
+        assertEquals("nothing twice", 3, server.requestCount)
+        assertTrue(store.verify())
+        store.choose(listOf(file("one", one)), unwanted = listOf(more))
+        assertEquals(ModelState.Ready, store.state.value)
+        assertEquals(listOf("one"), dir.list()!!.toList())
     }
 
     @Test fun deleteRemovesEverything() = runBlocking {

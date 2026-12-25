@@ -258,7 +258,6 @@
     <string name="theme_dark">כהה</string>
     <string name="dynamic_color">צבעים לפי הטפט</string>
     <string name="dynamic_color_detail">כשהאפשרות כבויה, Parley משתמשת בצבעים שלה</string>
-    <string name="language">שפה</string>
     <string name="language_system">כמו בטלפון</string>
     <string name="section_about">אודות</string>
     <string name="about_title">אודות Parley</string>
@@ -268,9 +267,8 @@
     <string name="privacy_policy">מדיניות פרטיות</string>
     <string name="privacy_url">https://eliau2005.github.io/parley/he/privacy/</string>
     <string name="credits">קרדיטים</string>
-    <string name="credit_zipformer">זיהוי דיבור בעברית מאת יעקב קולני, אומן על נתוני ivrit.ai. ברישיון CC BY 4.0.</string>
     <string name="credit_campplus">זיהוי קולות. ברישיון Apache 2.0.</string>
-    <string name="credit_sherpa">מריצה את שני המודלים בטלפון. ברישיון Apache 2.0.</string>
+    <string name="credit_sherpa">מריצה את מודלי הדיבור בטלפון. ברישיון Apache 2.0.</string>
     <string name="credit_libraries">האפליקציה בנויה בעזרתן. ברישיון Apache 2.0.</string>
     <string name="licences">רישיונות</string>
 
@@ -319,7 +317,7 @@
     <string name="not_allowed">עוד לא אושר</string>
     <string name="open_app_settings">פתיחת הגדרות Android</string>
     <string name="model_title">תמלול בטלפון עצמו</string>
-    <string name="model_text">Parley צריכה מודל תמלול לעברית. אחרי הורדה חד־פעמית השיחות מתומללות בטלפון, ולא נשלחות לשום מקום.</string>
+    <string name="model_text">השפות בשיחות שלך: %1$s. אחרי הורדה חד־פעמית השיחות מתומללות בטלפון, ולא נשלחות לשום מקום.</string>
     <string name="also_mobile_data">הורדה גם בנתונים סלולריים</string>
     <string name="also_mobile_data_detail">אחרת ההורדה תמתין ל־Wi-Fi</string>
     <string name="model_continues">אפשר להמשיך. ההורדה תימשך ברקע.</string>
@@ -572,4 +570,24 @@
     <string name="update_problem_space">אין מספיק מקום פנוי בטלפון</string>
     <string name="update_problem_install">העדכון לא הותקן. שום דבר לא השתנה.</string>
     <string name="update_problem_other">העדכון לא הצליח. אפשר לנסות שוב מאוחר יותר.</string>
+    <string name="languages_title">השפות שלך</string>
+    <string name="languages_text">שתי בחירות נפרדות: השפה של האפליקציה, והשפות שמדברים בהן בשיחות הטלפון.</string>
+    <string name="app_language">שפת האפליקציה</string>
+    <string name="change">שינוי</string>
+    <string name="close">סגירה</string>
+    <string name="call_languages">השפות בשיחות שלך</string>
+    <string name="call_languages_text">סמנו כל שפה שאתם מדברים בה בטלפון. שיחות בשפות האלה יתומללו.</string>
+    <string name="languages_total">להורדה: %1$s</string>
+    <string name="several_languages">כשיש יותר משפה אחת, Parley מזהה באיזו שפה מדברים, ולפעמים טועה. עדיף לסמן רק שפות שבאמת משתמשים בהן.</string>
+    <string name="search_languages">חיפוש שפה</string>
+    <string name="no_such_language">Parley עדיין לא יודעת לתמלל את השפה הזאת.</string>
+    <string name="languages_download">Parley תוריד %1$s ב־Wi-Fi. שיחות חדשות יחכו עד שההורדה תסתיים.</string>
+    <string name="languages_delete">%1$s: מודל התמלול יימחק מהטלפון. התמלולים הקיימים יישארו.</string>
+    <string name="languages_card_title">באילו שפות אתם מדברים בשיחות?</string>
+    <string name="languages_card_text">Parley מתמללת שיחות ב%1$s. עכשיו אפשר לבחור גם שפות אחרות.</string>
+    <string name="choose_languages">בחירת שפות</string>
+    <string name="one_language">תמלול בשפה אחת</string>
+    <string name="one_language_detail">אם Parley התבלבלה בין השפות</string>
+    <string name="one_language_title">באיזו שפה השיחה הזאת?</string>
+    <string name="credit_model">זיהוי דיבור: %1$s. מאת %2$s. ברישיון %3$s.</string>
 </resources>

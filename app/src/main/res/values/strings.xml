@@ -260,10 +260,7 @@
     <string name="theme_dark">Dark</string>
     <string name="dynamic_color">Colours from your wallpaper</string>
     <string name="dynamic_color_detail">When off, Parley uses its own</string>
-    <string name="language">Language</string>
     <string name="language_system">Same as the phone</string>
-    <string name="language_english" translatable="false">English</string>
-    <string name="language_hebrew" translatable="false">עברית</string>
     <string name="section_about">About</string>
     <string name="about_title">About Parley</string>
     <string name="about_detail">Version, credits and licences</string>
@@ -272,9 +269,8 @@
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_url">https://eliau2005.github.io/parley/privacy/</string>
     <string name="credits">Credits</string>
-    <string name="credit_zipformer">Hebrew speech recognition by Yakov Kolani, trained on ivrit.ai data. CC BY 4.0.</string>
     <string name="credit_campplus">Voice recognition. Apache 2.0.</string>
-    <string name="credit_sherpa">Runs both models on the phone. Apache 2.0.</string>
+    <string name="credit_sherpa">Runs the speech models on the phone. Apache 2.0.</string>
     <string name="credit_libraries">The app is built with these. Apache 2.0.</string>
     <string name="licences">Licences</string>
 
@@ -323,7 +319,7 @@
     <string name="not_allowed">Not allowed yet</string>
     <string name="open_app_settings">Open Android settings</string>
     <string name="model_title">Transcribe on your phone</string>
-    <string name="model_text">Parley needs a Hebrew speech model. Download it once, and your calls are written down here without being sent anywhere.</string>
+    <string name="model_text">Languages in your calls: %1$s. After one download they are written down on this phone, without being sent anywhere.</string>
     <string name="also_mobile_data">Also use mobile data</string>
     <string name="also_mobile_data_detail">Otherwise the download waits for Wi-Fi</string>
     <string name="model_continues">You can go on. The download continues in the background.</string>
@@ -557,4 +553,24 @@
     <string name="update_problem_space">Not enough free space on the phone</string>
     <string name="update_problem_install">Android didn\'t install the update. Nothing was changed.</string>
     <string name="update_problem_other">The update didn\'t work. Try again later.</string>
+    <string name="languages_title">Your languages</string>
+    <string name="languages_text">Two separate choices: the language of the app, and the languages you speak in phone calls.</string>
+    <string name="app_language">App language</string>
+    <string name="change">Change</string>
+    <string name="close">Close</string>
+    <string name="call_languages">Languages in your calls</string>
+    <string name="call_languages_text">Choose every language you speak on the phone. Calls in them are written down.</string>
+    <string name="languages_total">To download: %1$s</string>
+    <string name="several_languages">With more than one language, Parley works out which one is spoken, and sometimes gets it wrong. It works best to choose only languages you really use.</string>
+    <string name="search_languages">Search languages</string>
+    <string name="no_such_language">Parley can\'t transcribe this language yet.</string>
+    <string name="languages_download">Parley will download %1$s over Wi-Fi. New calls wait until it\'s here.</string>
+    <string name="languages_delete">%1$s: the speech model is deleted from this phone. Transcripts you already have stay.</string>
+    <string name="languages_card_title">Which languages do you speak in calls?</string>
+    <string name="languages_card_text">Parley transcribes calls in %1$s. Now you can choose other languages too.</string>
+    <string name="choose_languages">Choose languages</string>
+    <string name="one_language">Transcribe in one language</string>
+    <string name="one_language_detail">If Parley took one language for another</string>
+    <string name="one_language_title">Which language is this call in?</string>
+    <string name="credit_model">Speech recognition: %1$s. By %2$s. %3$s.</string>
 </resources>

@@ -2,23 +2,51 @@
 
 Everything runs in sherpa-onnx 2.0.4 (Apache-2.0), 16 kHz float.
 
-## Models (download on first use, verify size and SHA-256, store in `noBackupFilesDir`)
-Base A: `https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he/resolve/ee769a2a13b887f91572eec349458bfb0fe79e7a/sherpa-onnx/`
-| File | Bytes | SHA-256 |
-|---|---|---|
-| A `encoder.int8.onnx` | 70478964 | 6c6febcb74a09435315a1d872a6539f6e7fc2c333533f14c74edc0e85c49ffcd |
-| A `decoder.int8.onnx` | 1049105 | feb03e7c8aa761593a9284a6fa1e91259be3702de75f630062256c1a59c5a906 |
-| A `joiner.int8.onnx` | 771805 | 1d2c6d8e6dabc5eb52de52e95718e9bdfbffbfe7ead3808fb5ffd74e83bd9cae |
-| A `tokens.txt` | 17086 | e4ebb5e72a6aeef47437a55fa2308ebbedb7c51c557de7a89bf965c23ea9af4a |
-| `https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx` (the tag really is spelled that way) | 28281165 | 53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b |
+## Languages and models
+`CallLanguages` in `:core:domain` is the one list of languages: for each its model, with addresses at a fixed revision, sizes,
+SHA-256, licence and credit. The app downloads only the models of the languages the user chose, plus CAM++ for telling voices
+apart, checks size and SHA-256, and keeps them in `noBackupFilesDir`. Setup, settings, credits, downloads and the instructions
+for Gemini all read the list, and `CallLanguagesTest` checks every entry.
 
-Credits to show in the app: *zipformer2-66m-streaming-he* by Yakov Kolani, trained on ivrit.ai data (CC-BY-4.0);
-3D-Speaker CAM++ (Apache-2.0); sherpa-onnx (Apache-2.0).
+| Language | Model | Kind | Download, with CAM++ |
+|---|---|---|---|
+| English | Parakeet TDT 110M int8, NVIDIA (CC-BY-4.0) | `NEMO_TRANSDUCER` | 165 MB |
+| Hebrew | zipformer2-66m-streaming-he int8, Yakov Kolani, trained on ivrit.ai data (CC-BY-4.0) | `ZIPFORMER2_STREAMING` | 101 MB |
+| Both | | | 237 MB |
+
+`ZIPFORMER2_STREAMING` hears a call as it goes, in parts of up to five minutes, as described next. `NEMO_TRANSDUCER` gets speech
+cut at pauses of 0.3 s into stretches of at most 15 s. **It must never get a long recording at once:** on the phone 226 s took
+1.9 GB, 15 s about 330 MB.
 
 ## Recognition (`research/zt.py`)
 Online transducer, `modelType=zipformer2`, `modified_beam_search` with 4 paths. Append 2 s of silence, `inputFinished`,
 decode until not ready. Tokens starting with `▁` or a space begin a word; token timestamps give word times. Then join runs
 of single spoken digits ("4, 1, 3" -> "413"). Automatic gain did not help regular calls: do not add it there.
+
+## More than one language
+With one language its model is used directly. With more, every model hears the whole call, and each stretch of speech keeps the words
+of one of them: the one with the most points (`Evidence`, `chooseLanguages`). Points are for how sure the model was, where
+sherpa-onnx tells (not for offline models on Android), and for letters per second, letters in a foreign script and
+common words. Stretches under a second go with their neighbour. Languages that share a model are not told apart, as there is
+nothing to choose. The call menu can transcribe a call again in one language.
+
+The weights are a logistic regression, fitted on 261 public Hebrew and 290 English clips in telephone quality, with mistakes about
+Hebrew counting eight times. Word error rate in percent, on calls put together from other clips of the same public sources
+(FLEURS, Knesset committees, AMI):
+
+| Call | Only Hebrew chosen | Only English chosen | Both chosen |
+|---|---|---|---|
+| Hebrew, spontaneous | 25.5 | - | 25.6 |
+| Hebrew, read | 25.3 | - | 25.5 |
+| English, spontaneous | 92.9 | 23.9 | 27.6 |
+| English, read | 63.9 | 37.5 | 38.5 |
+| Both, spontaneous | 59.8 | 59.3 | 26.1 |
+
+So whoever speaks only English on the phone does better with only English chosen. The level that counts as speech was chosen on these
+calls, so expect a little less on others. The two kinds of speech differ too much to say which language is recognised better.
+
+Not measured: real calls, more than two languages, two languages in the same script, and battery. A word of one language inside a
+sentence of the other often comes out wrong. More in [ENGLISH.md](ENGLISH.md).
 
 ## Who is speaking
 **First decide the layout from the audio, never from the file name alone.** Regular calls are one mix copied to both

@@ -37,6 +37,7 @@ suspend fun bugDetails(context: Context, graph: AppGraph, now: Instant = Instant
             MediaStore.VOLUME_EXTERNAL_PRIMARY -> "chosen, on the phone"
             else -> "chosen, on a memory card"
         },
+        "Call languages" to settings.callLanguages.sorted().joinToString().ifEmpty { "none" },
         "Speech model" to graph.transcription.models.value.toString(),
         "Network" to if (!network.online) "offline" else if (network.metered) "metered" else "unmetered",
         "Not allowed" to AllPermissions.filterNot(context::isGranted).joinToString { it.substringAfterLast('.') }.ifEmpty { "nothing" },

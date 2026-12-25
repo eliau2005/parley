@@ -5,6 +5,7 @@ import app.parley.background.NetworkStatus
 import app.parley.core.BackupController
 import app.parley.core.BackupProblem
 import app.parley.core.BackupState
+import app.parley.core.CallLanguages
 import app.parley.core.LibraryStats
 import app.parley.core.ModelState
 import app.parley.core.RecordingRepository
@@ -45,7 +46,10 @@ data class ActivityState(
     val backup: BackupState = BackupState(),
     val backupEnabled: Boolean = false,
     val model: ModelState = ModelState.Ready,
+    val callLanguages: Set<String> = emptySet(),
     val modelBytes: Long = 0,
+    /** Of [modelBytes], what a download would still bring. */
+    val modelBytesMissing: Long = 0,
     /** Downloading, but nothing has arrived for a while. */
     val modelStalled: Boolean = false,
     val network: NetworkStatus = NetworkStatus(online = true, metered = false),
@@ -107,14 +111,14 @@ class ActivityMonitor(
 ) {
     private val batches = transcription.state.runningFold(Batch()) { batch, now -> batch.next(now) }
 
-    private data class Download(val model: ModelState, val stalled: Boolean)
+    private data class Download(val model: ModelState, val stalled: Boolean, val onPhone: Long)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val downloads = transcription.models.transformLatest { model ->
-        emit(Download(model, stalled = false))
+    private val downloads = combine(transcription.models, transcription.modelBytesOnPhone, ::Pair).transformLatest { (model, onPhone) ->
+        emit(Download(model, stalled = false, onPhone))
         if (model is ModelState.Downloading) {
             delay(STALLED_AFTER_MS)
-            emit(Download(model, stalled = true))
+            emit(Download(model, stalled = true, onPhone))
         }
     }
 
@@ -122,9 +126,11 @@ class ActivityMonitor(
 
     val state: StateFlow<ActivityState> =
         combine(batches, downloads, backup.state, surroundings) { batch, download, backupState, around ->
+            val bytes = CallLanguages.bytes(around.settings.callLanguages)
             ActivityState(
                 batch = batch, backup = backupState, backupEnabled = around.settings.backupEnabled,
-                model = download.model, modelBytes = transcription.modelsSizeBytes, modelStalled = download.stalled,
+                model = download.model, modelBytes = bytes, modelBytesMissing = (bytes - download.onPhone).coerceAtLeast(0),
+                modelStalled = download.stalled, callLanguages = around.settings.callLanguages,
                 network = around.network, backedUp = around.stats.backedUp, notBackedUp = around.stats.notBackedUp,
                 backupOnMetered = around.settings.backupOnMeteredNetwork, waitingFor = batch.waitingFor,
                 waitingForTranscript = around.stats.notTranscribed,

@@ -82,6 +82,7 @@ class RunnerTest {
     )
 
     private val served = mutableListOf<String>()
+    private val spoken = mutableListOf<Set<String>>()
     private var work: suspend (Recording, List<Engine>, Scratch) -> Transcribed = { r, _, _ -> said(r) }
     private fun add(id: String, engine: Engine? = null, priority: Priority = Priority.BY_HAND) = queue.add(id, engine, priority, library.status(id))
     private fun gemini(kind: GeminiException.Kind) = GeminiException(kind, "")
@@ -91,8 +92,9 @@ class RunnerTest {
     private fun said(r: Recording, voices: CallVoices? = null) = Transcribed(transcript(r.id, Speaker.ME), voices)
 
     private val runner by lazy {
-        val transcriber = RecordingTranscriber { r, engines, _, scratch, allowed, report ->
+        val transcriber = RecordingTranscriber { r, engines, languages, _, scratch, allowed, report ->
             served += r.id
+            spoken += languages
             consent = allowed
             report(TranscriptionPhase.LISTENING, 50)
             work(r, engines, scratch)
@@ -121,6 +123,33 @@ class RunnerTest {
         runner.run(backlog = false)
         assertEquals(listOf("mid"), served)
         assertEquals(NONE, library.status("new"))
+    }
+
+    @Test fun aCallIsInTheLanguagesOfTheUserUnlessTheySayInWhichOne() = runBlocking {
+        settings.update { it.copy(callLanguages = setOf("he", "en")) }
+        add("mid")
+        queue.add("old", Engine.ON_DEVICE, Priority.BY_HAND, library.status("old"), language = "en")
+        // They have given this one up since.
+        queue.add("new", Engine.ON_DEVICE, Priority.BY_HAND, library.status("new"), language = "xx")
+        runner.run(backlog = false)
+        assertEquals(listOf("mid", "old", "new"), served)
+        assertEquals(listOf(setOf("he", "en"), setOf("en"), setOf("he", "en")), spoken)
+    }
+
+    @Test fun callsWaitForTheModelOfEveryChosenLanguage() = runBlocking {
+        engines.languages = setOf("he")
+        settings.update { it.copy(callLanguages = setOf("he", "en")) }
+        add("mid")
+        runner.run(backlog = false)
+        assertTrue(served.isEmpty())
+        assertEquals(WaitingFor.MODEL, runner.state.value.waitingFor)
+        settings.update { it.copy(callLanguages = emptySet()) }
+        runner.run(backlog = false)
+        assertTrue("nobody was asked yet", served.isEmpty())
+        engines.languages = setOf("en")
+        settings.update { it.copy(callLanguages = setOf("en")) }
+        runner.run(backlog = false)
+        assertEquals(listOf("mid"), served)
     }
 
     @Test fun manualMeansNoBacklog() = runBlocking {

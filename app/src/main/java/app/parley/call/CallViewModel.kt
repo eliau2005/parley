@@ -173,6 +173,7 @@ class CallViewModel(
     fun setSpeed(speed: Float) = graph.player.setSpeed(speed)
 
     fun transcribe(engine: Engine) = graph.transcription.transcribe(callId, engine)
+    fun transcribeIn(language: String) = graph.transcription.transcribe(callId, Engine.ON_DEVICE, language)
 
     /** Starts the call that waits, in whatever way it would have been transcribed. */
     fun transcribeNow() = graph.transcription.transcribe(callId)

@@ -44,7 +44,6 @@ import app.parley.backup.attemptSentence
 import app.parley.call.CallRoute
 import app.parley.call.CallViewModel
 import app.parley.call.copyText
-import app.parley.core.AppUpdate
 import app.parley.folder.rememberFolderActions
 import app.parley.freeup.FreeUpRoute
 import app.parley.freeup.FreeUpViewModel
@@ -53,6 +52,7 @@ import app.parley.library.LibraryScreen
 import app.parley.library.LibraryViewModel
 import app.parley.library.PersonScreen
 import app.parley.library.PersonViewModel
+import app.parley.languages.LanguagesCard
 import app.parley.onboarding.isGranted
 import app.parley.onboarding.openAppSettings
 import app.parley.onboarding.rememberBackgroundRestricted
@@ -159,8 +159,17 @@ private fun Library(nav: NavHostController) {
     val update by updates.state.collectAsStateWithLifecycle()
     var showNotes by rememberSaveable { mutableStateOf(false) }
     UpdateSteps(updates, update, snackbar, showNotes) { showNotes = false }
-    val news = update.forCard?.let<AppUpdate, @Composable () -> Unit> {
+    var askLanguages by rememberSaveable { mutableStateOf(!graph.hints.languagesSeen) }
+    fun languagesSeen() {
+        graph.hints.languagesSeen = true
+        askLanguages = false
+    }
+    val news: (@Composable () -> Unit)? = update.forCard?.let {
         { UpdateCard(update, it, UpdateActions(updates::install, openNotes = { showNotes = true }, dismiss = updates::dismiss)) }
+    } ?: if (!askLanguages || activity.callLanguages.isEmpty()) null else {
+        {
+            LanguagesCard(activity.callLanguages, dropUnlessResumed { languagesSeen(); nav.navigate(SettingsDestination) }, ::languagesSeen)
+        }
     }
     val askFor = rememberPermissionRequest { if (context.isGranted(READ_MEDIA_AUDIO)) viewModel.refresh() }
     LibraryScreen(
