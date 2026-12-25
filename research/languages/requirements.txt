@@ -1,0 +1,4 @@
+sherpa-onnx==2.0.4
+numpy==2.4.0
+soundfile==0.13.1
+pyarrow==23.0.1
