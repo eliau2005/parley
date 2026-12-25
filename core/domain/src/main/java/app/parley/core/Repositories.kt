@@ -109,6 +109,8 @@ data class Settings(
      * on data that comes from Drive are stricter, and a free Gemini key lets Google train on what it is sent.
      */
     val geminiFromDrive: Boolean = false,
+    /** The one Gemini model to use, or null for Parley's own choice among those it was tested with. */
+    val geminiModel: String? = null,
     /** Ask GitHub once a day for a newer Parley. */
     val checkForUpdates: Boolean = true,
     /** The folder, as a content:// tree URI, where every transcript is also kept as a JSON file. Null: off, as it is at first. */

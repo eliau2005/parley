@@ -24,13 +24,13 @@ class SettingsTest {
         val changed = Settings(
             onboardingDone = true, theme = ThemeMode.DARK, dynamicColor = true, backupEnabled = true,
             backupOnMeteredNetwork = true, transcribeWhen = TranscribeWhen.MANUAL, voiceRecognition = false,
-            geminiEnabled = true, geminiFromDrive = true, checkForUpdates = false,
+            geminiEnabled = true, geminiFromDrive = true, geminiModel = "gemini-9-flash", checkForUpdates = false,
             exportFolder = "content://tree/primary%3AParley",
         )
         settings.update { changed }
         assertEquals(changed, settings.current())
-        settings.update { it.copy(exportFolder = null) }
-        assertEquals(changed.copy(exportFolder = null), settings.current())
+        settings.update { it.copy(geminiModel = null, exportFolder = null) }
+        assertEquals(changed.copy(geminiModel = null, exportFolder = null), settings.current())
     }
 
     @Test fun `changes at the same time do not undo each other`() = runTest {
