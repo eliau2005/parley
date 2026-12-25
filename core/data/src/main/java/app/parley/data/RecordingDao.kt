@@ -181,6 +181,23 @@ internal interface RecordingDao {
     )
     suspend fun unpinRow(id: String)
 
+    @Query(
+        """UPDATE recordings SET number = :number, partyKey = COALESCE(:number, contactName), foundNumber = :foundNumber
+        WHERE rowId = :rowId AND contactPinned AND number IS :oldNumber AND foundNumber IS :oldFound""",
+    )
+    suspend fun renewPinnedRow(rowId: Long, oldNumber: String?, number: String?, oldFound: String?, foundNumber: String?): Int
+
+    /** The same numbers in another way of writing. Does nothing when the user has chosen another contact in the meantime. */
+    @Transaction
+    suspend fun renewPinned(rowId: Long, oldNumber: String?, number: String?, oldFound: String?, foundNumber: String?) {
+        if (renewPinnedRow(rowId, oldNumber, number, oldFound, foundNumber) > 0) reindexWho(rowId)
+    }
+
+    @Query("SELECT id FROM recordings WHERE rowId = :rowId")
+    suspend fun idOf(rowId: Long): String?
+
+    suspend fun reindexWho(rowId: Long) { idOf(rowId)?.let { reindexWho(it) } }
+
     @Transaction
     suspend fun pin(id: String, name: String?, number: String?) {
         pinRow(id, name, number)

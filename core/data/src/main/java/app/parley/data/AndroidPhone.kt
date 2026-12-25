@@ -12,6 +12,7 @@ import android.provider.CallLog.Calls
 import android.provider.ContactsContract.CommonDataKinds.Phone as ContactPhone
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.Media
+import android.telephony.TelephonyManager
 import app.parley.core.Direction
 import app.parley.core.RecordingsFolder
 
@@ -80,19 +81,23 @@ internal class AndroidPhone(private val context: Context) : Phone {
         LoggedCall(
             atMs = c.getLong(0),
             direction = direction,
-            number = if (withheld) null else PhoneNumbers.normalize(c.getString(2)),
+            number = if (withheld) null else c.getString(2),
             name = PhoneNumbers.nameOrNull(c.getString(4)),
         )
     }
 
-    override fun contacts(): Contacts? = query(
+    override fun contacts(): List<ContactNumber>? = query(
         READ_CONTACTS, ContactPhone.CONTENT_URI,
         arrayOf(ContactPhone.CONTACT_ID, ContactPhone.DISPLAY_NAME, ContactPhone.NUMBER), null, null,
         // A contact's main number first; the id keeps the order, and so the names shown, the same on every scan.
         "${ContactPhone.IS_SUPER_PRIMARY} DESC, ${ContactPhone.IS_PRIMARY} DESC, ${ContactPhone._ID}",
     ) { c ->
         ContactNumber(c.getLong(0), c.getString(1) ?: return@query null, c.getString(2) ?: return@query null)
-    }?.let(::Contacts)
+    }
+
+    /** Needs no permission. */
+    override fun simCountry(): String? =
+        context.getSystemService(TelephonyManager::class.java)?.simCountryIso?.ifEmpty { null }
 
     private fun <T : Any> query(
         permission: String, uri: Uri, columns: Array<String>, where: String?, args: Array<String>?, order: String,

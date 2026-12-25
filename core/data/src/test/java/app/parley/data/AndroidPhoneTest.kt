@@ -12,9 +12,16 @@ import android.net.Uri
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.MediaStore
+import android.telephony.TelephonyManager
+import app.parley.core.CallApp
 import app.parley.core.Direction
+import app.parley.core.Recording
 import app.parley.core.RecordingsFolder
 import app.parley.core.RecordingsFolder.Companion.DEFAULT
+import app.parley.core.TranscriptStatus
+import java.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -105,7 +112,7 @@ class AndroidPhoneTest {
         )
         assertEquals(
             listOf(
-                LoggedCall(1, Direction.INCOMING, "0521234567", "Dana"),
+                LoggedCall(1, Direction.INCOMING, "+972521234567", "Dana"),
                 LoggedCall(2, Direction.OUTGOING, "0501111111", null),
                 LoggedCall(4, Direction.INCOMING, null, null),
             ),
@@ -116,7 +123,29 @@ class AndroidPhoneTest {
     @Test fun contacts() {
         allow(READ_CONTACTS)
         provide(ContactsContract.AUTHORITY, listOf(1, "Dana", "052-1234567"), listOf(2, null, "0501111111"))
-        assertEquals("Dana", phone.contacts()?.nameOf("0521234567"))
+        assertEquals(listOf(ContactNumber(1, "Dana", "052-1234567")), phone.contacts())
+    }
+
+    @Test fun `the whole library follows the SIM card's country, which is remembered`() = runTest {
+        fun cloud(id: String, number: String) = Recording(
+            id, Instant.EPOCH, Direction.INCOMING, CallApp.WHATSAPP, null, number, 1, 1, localUri = null, remote = remote(id), transcriptStatus = TranscriptStatus.NONE,
+        )
+        val library = DataModule(context()).recordings
+        library.addFromCloud(cloud("a.ogg", "07911123456"))
+        library.addFromCloud(cloud("b.ogg", "+44 7911 123456"))
+        assertEquals(2, library.parties().first().size)
+
+        allow(READ_MEDIA_AUDIO, READ_CONTACTS)
+        provide(MediaStore.AUTHORITY)
+        provide(ContactsContract.AUTHORITY, listOf(1, "Emma", "07911 123456"), listOf(2, "Liam", "07911 123457"), listOf(3, "Dan", "020 7946 0003"))
+        shadowOf(context().getSystemService(TelephonyManager::class.java)).setSimCountryIso("gb")
+        library.scan()
+        assertEquals(listOf("Emma" to 2), library.parties().first().map { it.name to it.calls })
+
+        shadowOf(context().getSystemService(TelephonyManager::class.java)).setSimCountryIso("fr")
+        val later = DataModule(context()).recordings
+        later.addFromCloud(cloud("c.ogg", "07911123456"))
+        assertEquals(listOf("+447911123456" to 3), later.parties().first().map { it.number to it.calls })
     }
 
     @Test fun `a file that cannot be opened`() {
