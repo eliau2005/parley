@@ -92,6 +92,8 @@ class FakeRecordings(initial: List<Recording>, private val transcripts: FakeTran
     /** What the next scan will find. */
     var found = emptyList<Recording>()
     var scans = 0
+    /** Is a call still being written? */
+    var unfinished = false
 
     override fun library(query: String, filter: LibraryFilter, partyKey: String?): Flow<List<LibraryItem>> =
         combine(all, transcripts.all) { calls, texts ->
@@ -136,7 +138,7 @@ class FakeRecordings(initial: List<Recording>, private val transcripts: FakeTran
         scans++
         val added = found.also { found = emptyList() }
         all.update { added + it }
-        return ScanResult(added.map { it.id }, all.value.count { it.localUri != null })
+        return ScanResult(added.map { it.id }, all.value.count { it.localUri != null }, unfinished)
     }
 
     fun change(id: String, change: (Recording) -> Recording) =

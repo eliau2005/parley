@@ -40,6 +40,7 @@ Each module exposes one entry point (`DataModule`, `DriveModule`, `SpeechModule`
 ## Background work
 - A `MediaStore` content trigger and a 15-minute periodic scan (owned by `:app`) call `RecordingRepository.scan()`, then
   `TranscriptionController.onNewRecordings`, and `BackupController.backUpNow` when backup is on.
+- A scan that finds a call still being written looks again a minute later: its end may come while no trigger is armed.
 - Workers handle one recording at a time, check `isStopped`, and save after each, so being stopped loses at most one.
 
 ## Transcript export

@@ -95,7 +95,7 @@ fun CallRoute(viewModel: CallViewModel, onBack: () -> Unit) {
                     // A phone without a contacts app has nobody to choose.
                 }
             },
-            unpinContact = viewModel::unpinContact, transcribe = viewModel::transcribe,
+            unpinContact = viewModel::unpinContact, transcribe = viewModel::transcribe, transcribeNow = viewModel::transcribeNow,
             identifyMe = viewModel::identifyMe, getModel = viewModel::getModelAndTranscribe,
             correct = { viewModel.closeHint(); editing.begin(it) }, restore = editing::restoreOriginal,
             hintShown = viewModel::hintShown, closeHint = viewModel::closeHint,
