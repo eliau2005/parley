@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
+import android.provider.MediaStore
 import app.parley.AppGraph
 import app.parley.BuildConfig
 import app.parley.core.NewCallAge
@@ -30,6 +31,12 @@ suspend fun bugDetails(context: Context, graph: AppGraph, now: Instant = Instant
         "Parley" to BuildConfig.VERSION_NAME,
         "Phone" to "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
         "Transcribe" to "${settings.transcribeWhen}, Gemini ${if (settings.geminiEnabled) "on" else "off"}",
+        // Only whether it was changed: the name of a folder can be private.
+        "Recordings folder" to when (settings.recordingsFolder.volume) {
+            null -> "usual"
+            MediaStore.VOLUME_EXTERNAL_PRIMARY -> "chosen, on the phone"
+            else -> "chosen, on a memory card"
+        },
         "Speech model" to graph.transcription.models.value.toString(),
         "Network" to if (!network.online) "offline" else if (network.metered) "metered" else "unmetered",
         "Not allowed" to AllPermissions.filterNot(context::isGranted).joinToString { it.substringAfterLast('.') }.ifEmpty { "nothing" },

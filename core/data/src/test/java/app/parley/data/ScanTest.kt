@@ -5,6 +5,7 @@ import app.parley.core.CallApp
 import app.parley.core.Direction.INCOMING
 import app.parley.core.Direction.OUTGOING
 import app.parley.core.Recording
+import app.parley.core.RecordingsFolder
 import app.parley.core.RemoteCopy
 import app.parley.core.ScanResult
 import app.parley.core.TranscriptStatus
@@ -80,6 +81,96 @@ class ScanTest {
         val before = recordings.get(PHONE_IN)
         phone.files = null
         phone.contacts = listOf(ContactNumber(1, "Dana", "0521234567"))
+        assertEquals(ScanResult(emptyList(), 0), recordings.scan())
+        assertEquals(before, recordings.get(PHONE_IN))
+    }
+
+    private val music = RecordingsFolder("Music/Calls", "external_primary")
+
+    @Test fun `after a change of folder the earlier calls stay, and new ones come only from the new folder`() = library {
+        phone.folders[RecordingsFolder.DEFAULT] = listOf(file(PHONE_IN))
+        recordings.scan()
+        recordings.setRemote(PHONE_IN, remote())
+        say(PHONE_IN, "hello")
+        val before = recordings.get(PHONE_IN)
+
+        settings = settings.readingFrom(music)
+        phone.folders[music] = listOf(file(WHATSAPP))
+        phone.folders[RecordingsFolder.DEFAULT] = listOf(file(PHONE_IN), file(PHONE_OUT))
+        assertEquals(ScanResult(listOf(WHATSAPP), 1), recordings.scan())
+        assertEquals("audio, backup and transcript as they were", before, recordings.get(PHONE_IN))
+        assertEquals("hello", transcripts.get(PHONE_IN)!!.turns.single().text)
+        assertNull(recordings.get(PHONE_OUT))
+
+        settings = settings.readingFrom(RecordingsFolder.DEFAULT)
+        assertEquals(ScanResult(listOf(PHONE_OUT), 2), recordings.scan())
+        assertEquals(AudioLocation.PHONE_ONLY, recordings.get(WHATSAPP)!!.location)
+    }
+
+    @Test fun `a call really deleted from an earlier folder is known to be gone`() = library {
+        phone.folders[RecordingsFolder.DEFAULT] = listOf(file(PHONE_IN), file(PHONE_OUT))
+        recordings.scan()
+        settings = settings.readingFrom(music)
+        phone.folders[RecordingsFolder.DEFAULT] = listOf(file(PHONE_IN))
+        recordings.scan()
+        assertEquals(AudioLocation.PHONE_ONLY, recordings.get(PHONE_IN)!!.location)
+        assertEquals(AudioLocation.MISSING, recordings.get(PHONE_OUT)!!.location)
+    }
+
+    @Test fun `calls moved to the new folder are the same calls`() = library {
+        phone.folders[RecordingsFolder.DEFAULT] = listOf(file(PHONE_IN))
+        recordings.scan()
+        recordings.setRemote(PHONE_IN, remote())
+        say(PHONE_IN, "hello")
+        settings = settings.readingFrom(music)
+        phone.folders[RecordingsFolder.DEFAULT] = emptyList()
+        phone.folders[music] = listOf(file(PHONE_IN, uri = "content://media/moved"))
+        assertEquals(ScanResult(emptyList(), 1), recordings.scan())
+        val moved = recordings.get(PHONE_IN)!!
+        assertEquals("content://media/moved", moved.localUri)
+        assertEquals(AudioLocation.PHONE_AND_CLOUD to TranscriptStatus.DONE, moved.location to moved.transcriptStatus)
+    }
+
+    @Test fun `a folder that goes away and comes back takes nothing with it`() = library {
+        settings = settings.readingFrom(music)
+        phone.folders[music] = listOf(file(PHONE_IN))
+        recordings.scan()
+        recordings.setRemote(PHONE_IN, remote())
+        say(PHONE_IN, "hello")
+        val before = recordings.get(PHONE_IN)
+
+        phone.folders.remove(music)
+        assertEquals(ScanResult(emptyList(), 0), recordings.scan())
+        assertEquals(AudioLocation.CLOUD_ONLY, recordings.get(PHONE_IN)!!.location)
+        assertEquals("hello", transcripts.get(PHONE_IN)!!.turns.single().text)
+
+        settings = settings.readingFrom(RecordingsFolder.DEFAULT)
+        phone.folders[music] = listOf(file(PHONE_IN))
+        recordings.scan()
+        assertEquals("also as an earlier folder", before, recordings.get(PHONE_IN))
+    }
+
+    @Test fun `in a chosen folder a call is an empty file until it ends`() = library {
+        settings = settings.readingFrom(music)
+        phone.folders[music] = listOf(file(current, size = 0), file(PHONE_IN, size = 0))
+        phone.sizeOf = { 0 }
+        val before = scope.currentTime
+        assertEquals(ScanResult(emptyList(), 2, unfinished = true), recordings.scan())
+        assertEquals("nothing to compare, so no wait", before, scope.currentTime)
+        now += 24 * 3600_000L
+        assertEquals("never filled", ScanResult(emptyList(), 2), recordings.scan())
+
+        phone.sizeOf = { 900 }
+        assertEquals("a size that Android's index has not caught up with", 2, recordings.scan().added.size)
+        assertEquals(900, recordings.get(current)!!.sizeBytes)
+    }
+
+    @Test fun `without permission a change of folder changes no call`() = library {
+        phone.folders[RecordingsFolder.DEFAULT] = listOf(file(PHONE_IN))
+        recordings.scan()
+        val before = recordings.get(PHONE_IN)
+        settings = settings.readingFrom(music)
+        phone.files = null
         assertEquals(ScanResult(emptyList(), 0), recordings.scan())
         assertEquals(before, recordings.get(PHONE_IN))
     }

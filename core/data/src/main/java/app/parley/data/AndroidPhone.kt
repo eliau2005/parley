@@ -13,18 +13,33 @@ import android.provider.ContactsContract.CommonDataKinds.Phone as ContactPhone
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.Media
 import app.parley.core.Direction
-
-private const val RECORDER_FOLDER = "Recordings/JemRec/"
+import app.parley.core.RecordingsFolder
 
 /** Reads MediaStore, the call log and contacts. It never writes. */
 internal class AndroidPhone(private val context: Context) : Phone {
     private val resolver = context.contentResolver
 
-    override fun recordings(): List<PhoneFile>? = query(
+    /**
+     * Wherever the recorder saves, Android's index has the file, as long as its folder is not hidden. A folder that is
+     * not there, or on a card that is out, simply has no files.
+     */
+    override fun recordings(chosen: RecordingsFolder, earlier: Set<RecordingsFolder>): List<PhoneFile>? {
+        val paths = (earlier + chosen).map { it.relativePath }.distinct()
+        return recordings(paths) { path, volume ->
+            when {
+                chosen.holds(path, volume) -> true
+                earlier.any { it.holds(path, volume) } -> false
+                else -> null
+            }
+        }
+    }
+
+    /** [isChosen] is null for a file in none of the folders: the same path on another volume. */
+    private fun recordings(paths: List<String>, isChosen: (path: String, volume: String?) -> Boolean?) = query(
         READ_MEDIA_AUDIO, Media.EXTERNAL_CONTENT_URI,
         arrayOf(Media._ID, Media.DISPLAY_NAME, Media.DURATION, Media.SIZE, Media.DATE_MODIFIED, Media.IS_PENDING,
-            Media.VOLUME_NAME),
-        "${Media.RELATIVE_PATH} = ?", arrayOf(RECORDER_FOLDER), Media._ID,
+            Media.VOLUME_NAME, Media.RELATIVE_PATH),
+        "${Media.RELATIVE_PATH} IN (${paths.joinToString { "?" }})", paths.toTypedArray(), Media._ID,
     ) { c ->
         PhoneFile(
             name = c.getString(1) ?: return@query null,
@@ -34,8 +49,14 @@ internal class AndroidPhone(private val context: Context) : Phone {
             modifiedAtMs = c.getLong(4) * 1000,
             isPending = c.getInt(5) != 0,
             onPrimaryVolume = c.getString(6) == MediaStore.VOLUME_EXTERNAL_PRIMARY,
+            inChosenFolder = isChosen(c.getString(7), c.getString(6)) ?: return@query null,
         )
     }
+
+    /** As MediaStore writes it: with a slash at the end, and only that for the top of the storage. */
+    private val RecordingsFolder.relativePath get() = "$path/"
+    private fun RecordingsFolder.holds(path: String, volume: String?) =
+        path == relativePath && (this.volume == null || this.volume == volume)
 
     override fun size(uri: String): Long? = runCatching {
         resolver.openFileDescriptor(Uri.parse(uri), "r")?.use { it.statSize }

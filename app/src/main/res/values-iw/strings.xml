@@ -51,7 +51,7 @@
     <string name="no_access_text">אחרי אישור גישה לקובצי אודיו, השיחות המוקלטות יופיעו כאן.</string>
     <string name="allow_access">אישור גישה</string>
     <string name="empty_title">עדיין אין שיחות</string>
-    <string name="empty_text">Parley מציגה שיחות שהוקלטו ב־JemRec. שיחה חדשה מופיעה כאן כמה שניות אחרי שהיא מסתיימת.</string>
+    <string name="empty_text">Parley מחפשת שיחות שהוקלטו ב־JemRec בתיקייה %1$s. שיחה חדשה מופיעה כאן כמה שניות אחרי שהיא מסתיימת. אם JemRec שומרת בתיקייה אחרת, צריך לבחור כאן את אותה תיקייה.</string>
     <string name="look_again">חיפוש מחדש</string>
     <string name="search_empty_title">אין תוצאות עבור %1$s</string>
     <string name="search_empty_text">החיפוש עובר על שמות, מספרים וכל מה שנאמר בשיחות שתומללו.</string>
@@ -148,7 +148,7 @@
     <string name="forward_10">10 שניות קדימה</string>
     <string name="speed">מהירות, %1$s</string>
     <string name="position">מיקום בשיחה</string>
-    <string name="audio_missing">ההקלטה נמחקה מחוץ ל־Parley.</string>
+    <string name="audio_missing">ההקלטה של השיחה לא נמצאה. ייתכן שנמחקה, או שהיא בכרטיס זיכרון שלא נמצא בטלפון.</string>
     <string name="audio_offline">ההקלטה נמצאת ב־Drive. כדי להאזין צריך חיבור לאינטרנט.</string>
     <string name="audio_not_in_drive">לא היה אפשר לקבל את ההקלטה מ־Drive. אם היא גובתה לחשבון Google אחר, צריך לחבר אותו שוב בהגדרות כדי להאזין.</string>
     <string name="audio_failed">לא היה אפשר להשמיע את ההקלטה. אפשר ללחוץ על השמעה ולנסות שוב.</string>
@@ -166,6 +166,19 @@
     <string name="disconnect_title">לנתק את Google Drive?</string>
     <string name="disconnect_text">הגיבוי ייפסק. הקבצים שכבר ב־Drive יישארו שם. ההרשאה עצמה נשארת עד שמסירים אותה בחשבון Google.</string>
     <string name="section_storage">אחסון</string>
+    <string name="folder_title">תיקיית ההקלטות</string>
+    <string name="folder_choose">בחירת תיקייה אחרת</string>
+    <string name="folder_default">חזרה לתיקייה הרגילה של JemRec</string>
+    <string name="folder_on_card">%1$s, בכרטיס זיכרון</string>
+    <string name="folder_top">התיקייה הראשית</string>
+    <plurals name="folder_found">
+        <item quantity="one">שיחה אחת בתיקייה הזאת. השיחות שכבר ב־Parley נשארות.</item>
+        <item quantity="two">שתי שיחות בתיקייה הזאת. השיחות שכבר ב־Parley נשארות.</item>
+        <item quantity="other">%1$d שיחות בתיקייה הזאת. השיחות שכבר ב־Parley נשארות.</item>
+    </plurals>
+    <string name="folder_nothing_found">עדיין אין בתיקייה הזאת שיחות של JemRec. השיחות שכבר ב־Parley נשארות.</string>
+    <string name="folder_refused">Android לא מאפשרת ל־Parley לראות הקלטות בתיקייה הזאת. אפשר לבחור תיקייה שאינה מוסתרת, בטלפון או בכרטיס הזיכרון שלו.</string>
+    <string name="folder_no_picker">אין בטלפון הזה אפליקציה לבחירת תיקייה.</string>
     <string name="free_up_setting_detail">הסרה מהטלפון של הקלטות שכבר שמורות ב־Drive</string>
     <string name="transcribe_when">תמלול שיחות חדשות</string>
     <string name="when_after_call">אחרי כל שיחה</string>
@@ -339,7 +352,7 @@
     <string name="i_am">אני %1$s</string>
     <string name="voices_unclear">לא היה אפשר לזהות מי מדבר בשיחה הזאת.</string>
     <string name="sides_not_certain">הזיהוי של מי אמר מה לא תמיד מדויק.</string>
-    <string name="audio_missing_transcript_kept">ההקלטה נמחקה מחוץ ל־Parley. התמלול נשמר.</string>
+    <string name="audio_missing_transcript_kept">ההקלטה של השיחה לא נמצאה. ייתכן שנמחקה, או שהיא בכרטיס זיכרון שלא נמצא בטלפון. התמלול נשמר.</string>
     <string name="failure_quota">המכסה היומית של Gemini נוצלה. אפשר לנסות שוב מחר, או לתמלל בטלפון.</string>
     <string name="failure_key">Google לא קיבלה את המפתח של Gemini. אפשר לבדוק אותו בהגדרות.</string>
     <string name="failure_model">Google לא מאפשרת את המודל של Gemini שבחרת עם המפתח שלך. אפשר לבחור מודל אחר בהגדרות.</string>

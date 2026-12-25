@@ -5,7 +5,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.parley.core.Direction
 import app.parley.core.Engine
+import app.parley.core.RecordingsFolder
 import app.parley.core.RemoteCopy
+import app.parley.core.Settings
 import app.parley.core.Speaker
 import app.parley.core.Transcript
 import app.parley.core.Turn
@@ -35,7 +37,12 @@ internal class FakePhone : Phone {
     var sizeReads = 0
     var callReads = 0
 
-    override fun recordings() = files
+    /** Files by folder, for tests about folders; [files] are in every folder. */
+    val folders = mutableMapOf<RecordingsFolder, List<PhoneFile>>()
+
+    override fun recordings(chosen: RecordingsFolder, earlier: Set<RecordingsFolder>) = files?.let { everywhere ->
+        everywhere + folders[chosen].orEmpty() + earlier.flatMap { folders[it].orEmpty() }.map { it.copy(inChosenFolder = false) }
+    }
     override fun size(uri: String) = sizeOf(uri).also { sizeReads++ }
     override fun head(uri: String): ByteArray? = heads[uri].also { headReads++ }
     override fun calls(fromMs: Long, toMs: Long) = calls?.filter { it.atMs in fromMs..toMs }.also { callReads++ }
@@ -48,7 +55,8 @@ internal class Library(io: CoroutineContext) {
     val db = inMemoryDatabase()
     val phone = FakePhone()
     var now = NOW
-    val recordings = RoomRecordingRepository(db.recordings(), Scanner(db, phone, { now }, io))
+    var settings = Settings()
+    val recordings = RoomRecordingRepository(db.recordings(), Scanner(db, phone, { settings }, { now }, io))
     val transcripts = RoomTranscriptRepository(db)
     val words = RoomWordRepository(db)
 
