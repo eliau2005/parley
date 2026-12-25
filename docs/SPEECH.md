@@ -57,3 +57,6 @@ Hotwords in the beam search, chosen only from the other calls. Disagreement with
 no vocabulary 35.1%; 250 frequent words from Parley's own transcripts 34.6%; 108 words it had missed 34.9% (35.3% at
 twice the weight); contact names 35.1%. Too small to be worth it. Training on its own output would also teach it its own mistakes, and
 sherpa-onnx cannot train on the phone. What can teach it is the user's corrections, which Parley does not collect yet.
+
+## English and mixed calls
+Not supported yet. Models compared, numbers and the recommendation: [ENGLISH.md](ENGLISH.md).
