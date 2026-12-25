@@ -124,31 +124,41 @@ class GeminiTest {
     }
 
     @Test fun everyModelOverItsQuotaIsAQuotaFailure() {
-        repeat(3) { refuse(429) }
+        repeat(2) { refuse(429) }
         assertEquals(GeminiException.Kind.DAY_QUOTA, assertThrows(GeminiException::class.java) { ask() }.kind)
         assertEquals(GeminiException.Kind.DAY_QUOTA, assertThrows(GeminiException::class.java) { ask() }.kind)
-        assertEquals(3, server.requestCount)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test fun whatIsStoredAboutAModelNoLongerAskedCountsForNothing() {
+        quota().usedUpToday("gemini-3.5-flash")
+        assertNull(engine().blockedUntil(null))
+        quota().usedUpToday("gemini-3.8-flash")
+        quota().usedUpThisMinute("gemini-3.6-flash")
+        now = now.plusSeconds(30)
+        assertEquals("not held open by the one that is gone", now.plusSeconds(30), engine().blockedUntil(null))
     }
 
     @Test fun busyModelsAreTriedOnceMore() {
         refuse(503)
         answer(event("", "SAFETY"))
-        answer("")
         good()
         assertEquals("gemini-3.8-flash", ask().model)
-        assertEquals(4, server.requestCount)
+        assertEquals(3, server.requestCount)
     }
 
     @Test fun emptyAndMalformedAnswersPassToTheNextModelOnce() {
         answer(event("[]", "STOP"))
         answer("""data: {"candidates":[7]}""")
+        assertEquals(GeminiException.Kind.NO_ANSWER, failure(null))
         answer("data: nonsense")
-        assertEquals(GeminiException.Kind.NO_ANSWER, assertThrows(GeminiException::class.java) { ask() }.kind)
-        assertEquals(3, server.requestCount)
+        answer("")
+        assertEquals(GeminiException.Kind.NO_ANSWER, failure(null))
+        assertEquals(4, server.requestCount)
     }
 
     @Test fun aMinutesQuotaIsNotADays() {
-        repeat(3) { refuse(429, """{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel"}""") }
+        repeat(2) { refuse(429, """{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel"}""") }
         assertEquals(GeminiException.Kind.MINUTE_QUOTA, assertThrows(GeminiException::class.java) { ask() }.kind)
         assertEquals(now.plusSeconds(60), engine().blockedUntil(null))
         now = now.plusSeconds(61)
@@ -257,10 +267,12 @@ class GeminiTest {
     }
 
     @Test fun automaticGoesOnPastARefusingModel() {
-        refuse(404); refuse(429, "limit: 0"); good()
-        assertEquals("gemini-3.5-flash", ask().model)
+        refuse(404); good()
+        assertEquals("gemini-3.6-flash", ask().model)
+        refuse(429, "limit: 0"); good()
+        assertEquals("gemini-3.6-flash", ask().model)
         assertTrue(catalogue().models.value.refused.isEmpty())
-        assertFalse(quota().available("gemini-3.6-flash"))
+        assertFalse(quota().available("gemini-3.8-flash"))
     }
 
     @Test fun aFailedUploadSaysNothingAboutTheModel() {
@@ -284,9 +296,12 @@ class GeminiTest {
         answer("$turns,\"modelVersion\":\"gemini-9-ultra\"}", """data: {"error":{"code":503}}""")
         assertEquals(GeminiException.Kind.MODEL_REFUSED, failure(CHOSEN))
         assertEquals(3, server.requestCount)
-        // Our own chain knows its models and is not affected.
+        // Automatic goes on using its models, but the transcript says who made it there too.
         answer("$turns,\"modelVersion\":\"gemini-9-ultra\"}")
+        assertEquals("gemini-9-ultra", ask().model)
+        answer("$turns,\"modelVersion\":\"gemini-3.8-flash-001\"}")
         assertEquals("gemini-3.8-flash", ask().model)
+        assertTrue(catalogue().models.value.refused.all { it == CHOSEN })
     }
 
     @Test fun versionsOfAModelAreThatModel() {
