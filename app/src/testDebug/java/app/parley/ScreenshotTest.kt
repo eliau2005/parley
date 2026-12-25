@@ -1,6 +1,7 @@
 package app.parley
 
 import android.Manifest.permission.READ_MEDIA_AUDIO
+import android.app.ActivityManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -209,6 +210,12 @@ class ScreenshotTest(private val variant: Variant) {
         shoot("library-hotspot")
     }
 
+    @Test fun libraryBackgroundRestricted() {
+        shadowOf(RuntimeEnvironment.getApplication().getSystemService(ActivityManager::class.java)).setBackgroundRestricted(true)
+        show { ParleyNav() }
+        shoot("library-background-restricted")
+    }
+
     @Test fun freeUpChecking() {
         show { FreeUpScreen(FreeUpUiState(step = FreeUpStep.Checking(38, 120)), ConnectState(), FreeUpActions()) }
         shoot("free-up-checking")
@@ -259,6 +266,16 @@ class ScreenshotTest(private val variant: Variant) {
         val viewModel = CallViewModel(graph, "call-8.ogg", SavedStateHandle())
         show { CallRoute(viewModel) {} }
         shoot("call-failed")
+    }
+
+    @Test fun callWaiting() {
+        graph.transcription.state.value = TranscriptionState(queued = 1)
+        val viewModel = CallViewModel(graph, "call-3.ogg", SavedStateHandle())
+        show { CallRoute(viewModel) {} }
+        Thread.sleep(400)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(6_000)
+        shoot("call-waiting")
     }
 
     /** What every regular call looks like until the user's voice is known. */

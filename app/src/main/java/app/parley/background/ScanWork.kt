@@ -43,19 +43,21 @@ class NewCalls(
 
     /**
      * A failure is not reported to anyone: the library on screen stays as it was, and the worker looks again within
-     * minutes.
+     * minutes. Returns whether a call was still being written, and so is not in the library yet, or not all of it.
      */
-    suspend fun look() = oneAtATime.withLock {
+    suspend fun look(): Boolean = oneAtATime.withLock {
         val choices = settings.current()
-        if (!choices.onboardingDone) return@withLock
+        if (!choices.onboardingDone) return@withLock false
         _looking.value = true
         try {
-            recordings.scan()
+            val found = recordings.scan()
             transcription.queueWaiting()
             if (choices.backupEnabled && recordings.pendingBackup().isNotEmpty()) backup.backUpNow()
+            found.unfinished
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            false
         } finally {
             _looking.value = false
         }
@@ -75,7 +77,7 @@ class ScanWorker(context: Context, params: WorkerParameters, private val newCall
     CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        newCalls.look()
+        if (newCalls.look()) lookAgainSoon(applicationContext, self = tags.contains(AGAIN))
         if (tags.contains(ON_CHANGE)) armOnChange(applicationContext, ExistingWorkPolicy.APPEND_OR_REPLACE)
         return Result.success()
     }
@@ -83,12 +85,24 @@ class ScanWorker(context: Context, params: WorkerParameters, private val newCall
     companion object {
         private const val ON_CHANGE = "scan-on-change"
         private const val PERIODIC = "scan-periodic"
+        private const val AGAIN = "scan-again"
 
         fun schedule(context: Context) {
             armOnChange(context, ExistingWorkPolicy.KEEP)
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
                 PeriodicWorkRequestBuilder<ScanWorker>(Duration.ofMinutes(15)).build(),
+            )
+        }
+
+        /**
+         * The end of a call may be written while a scan is running, when no trigger is armed to see it, and Android can put
+         * the periodic scan off for hours. [self]: the work that asks is such a second look, and is not over yet.
+         */
+        private fun lookAgainSoon(context: Context, self: Boolean) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                AGAIN, if (self) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<ScanWorker>().addTag(AGAIN).setInitialDelay(Duration.ofMinutes(1)).build(),
             )
         }
 

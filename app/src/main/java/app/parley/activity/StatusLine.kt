@@ -75,7 +75,7 @@ private fun SignIn() = Text(stringResource(R.string.sign_in), style = MaterialTh
 private val ActivityState.icon
     get() = when {
         problem != null -> Icons.Outlined.ErrorOutline
-        batch.current != null -> Icons.Outlined.GraphicEq
+        batch.current != null || needsSpace -> Icons.Outlined.GraphicEq
         backup.running || backupWaits -> Icons.Outlined.CloudUpload
         else -> Icons.Outlined.Download
     }
@@ -114,6 +114,7 @@ fun statusText(state: ActivityState): String {
             else stringResource(R.string.status_model, model.percent),
         )
         if (isEmpty() && state.needsModel) add(stringResource(R.string.status_needs_model))
+        if (isEmpty() && state.needsSpace) add(stringResource(R.string.waiting_storage))
         if (isEmpty() && state.backupWaits) add(stringResource(R.string.status_backup_waits))
     }
     return parts.joinToString(". ")

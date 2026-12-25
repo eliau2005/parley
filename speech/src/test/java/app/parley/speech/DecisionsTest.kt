@@ -1,5 +1,6 @@
 package app.parley.speech
 
+import android.app.ApplicationExitInfo
 import app.parley.core.Engine
 import app.parley.core.Engine.GEMINI
 import app.parley.core.Engine.ON_DEVICE
@@ -7,6 +8,7 @@ import app.parley.core.Settings
 import app.parley.core.TranscribeWhen
 import app.parley.core.TranscriptStatus
 import app.parley.speech.work.enginesFor
+import app.parley.speech.work.isFromOutside
 import app.parley.speech.work.isNewCall
 import app.parley.speech.work.mayAskGemini
 import app.parley.speech.work.mayFetchUnasked
@@ -69,5 +71,12 @@ class DecisionsTest {
         assertTrue(mayFetchUnasked(recording("a"), unmetered = false))
         assertFalse(mayFetchUnasked(recording("a", local = false), unmetered = false))
         assertTrue(mayFetchUnasked(recording("a", local = false), unmetered = true))
+    }
+
+    @Test fun onlyWhatTheAppDidItselfCountsAgainstARecording() {
+        listOf(ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_OTHER, ApplicationExitInfo.REASON_PACKAGE_UPDATED)
+            .forEach { assertTrue("$it", isFromOutside(it)) }
+        listOf(ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_LOW_MEMORY, ApplicationExitInfo.REASON_ANR)
+            .forEach { assertFalse("$it", isFromOutside(it)) }
     }
 }
