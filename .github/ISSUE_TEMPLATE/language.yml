@@ -1,0 +1,36 @@
+name: Language
+description: Ask for a language of calls or of the app, or offer to add one. אפשר לכתוב גם בעברית
+title: "Language: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "Look first whether [somebody asked already](https://github.com/eliau2005/parley/issues?q=is%3Aissue+Language). Then add a 👍 there instead. **Issues are public:** do not include recordings or transcripts of calls."
+  - type: input
+    id: language
+    attributes:
+      label: Which language?
+      description: With the country or dialect, if that matters.
+    validations: { required: true }
+  - type: checkboxes
+    id: kind
+    attributes:
+      label: What for?
+      options:
+        - label: Transcribing calls in it
+        - label: The app's own screens
+  - type: dropdown
+    id: help
+    attributes:
+      label: Can you help?
+      description: "How to add one: https://github.com/eliau2005/parley/blob/main/docs/LANGUAGES.md"
+      options:
+        - I am only asking
+        - I speak it and can check results
+        - I want to add it
+    validations: { required: true }
+  - type: textarea
+    id: model
+    attributes:
+      label: Do you know a speech model or public recordings for it?
+      description: For transcribing calls. Links are enough.

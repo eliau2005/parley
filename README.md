@@ -55,6 +55,11 @@ The rules for recording calls differ by country, and in some places by state. So
 Knowing and following the rules that apply to you, also for keeping and sharing recordings and transcripts, is your
 responsibility. This is not legal advice.
 
+## Help add a language
+Parley should work in as many languages as possible. [The guide](docs/LANGUAGES.md) says how to add one: a language that calls are
+transcribed in, or a translation of the app, which needs no programming. Or
+[ask for a language](https://github.com/eliau2005/parley/issues/new?template=language.yml).
+
 ## Build
 JDK 21 and an Android SDK with platform 37.0.
 ```bash
