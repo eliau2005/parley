@@ -28,7 +28,7 @@ class ScanWorkTest {
     /** Its last change may come while nobody is listening for one, and the regular look can be hours away. */
     @Test fun `a call that is still being written is looked at again soon`() = runTest {
         val graph = FakeAppGraph(app, backgroundScope)
-        suspend fun scan() = TestListenableWorkerBuilder<ScanWorker>(app).setWorkerFactory(AppWorkerFactory(graph.newCalls)).build().doWork()
+        suspend fun scan() = TestListenableWorkerBuilder<ScanWorker>(app).setWorkerFactory(AppWorkerFactory(graph.newCalls, graph.export)).build().doWork()
 
         assertEquals(ListenableWorker.Result.success(), scan())
         assertTrue(waiting().isEmpty())
