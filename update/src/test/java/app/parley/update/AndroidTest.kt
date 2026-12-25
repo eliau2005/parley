@@ -7,13 +7,16 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.Signature
 import android.content.pm.SigningInfo
+import android.os.Handler
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import app.parley.core.UpdateProblem
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -93,12 +96,26 @@ class AndroidTest {
 
     /** Runs [begin], and answers for Android once the file was handed over. */
     private fun begin(status: Int, question: Intent?, onFailure: () -> Unit): Pair<Int, Intent?> = runBlocking {
-        fun newest() = app.packageManager.packageInstaller.mySessions.maxOfOrNull { it.sessionId } ?: 0
-        val before = newest()
+        val installer = app.packageManager.packageInstaller
+        val handedOver = CompletableDeferred<Int>()
+        val callback = object : PackageInstaller.SessionCallback() {
+            override fun onCreated(id: Int) = Unit
+            override fun onBadgingChanged(id: Int) = Unit
+            override fun onActiveChanged(id: Int, active: Boolean) = Unit
+            override fun onProgressChanged(id: Int, progress: Float) = Unit
+            // The test's Android calls a session finished as soon as it is committed. One that was given up is no success.
+            override fun onFinished(id: Int, success: Boolean) { if (success) handedOver.complete(id) }
+        }
+        installer.registerSessionCallback(callback, Handler(app.mainLooper))
         val result = async(Dispatchers.IO) { SessionInstaller(app).begin(apk, onFailure) }
-        while (newest() == before) delay(10)
-        val session = newest()
-        delay(300)
+        val session = withTimeout(30_000) {
+            while (!handedOver.isCompleted) {
+                shadowOf(app.mainLooper).idle()
+                delay(10)
+            }
+            handedOver.await()
+        }
+        installer.unregisterSessionCallback(callback)
         report(session, status, question)
         session to result.await()
     }

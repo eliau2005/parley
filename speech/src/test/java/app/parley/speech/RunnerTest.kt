@@ -33,8 +33,10 @@ import app.parley.speech.work.UnreachableAudio
 import app.parley.speech.work.UnreadableAudio
 import app.parley.speech.work.edits
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -57,6 +59,7 @@ import java.io.File
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
+import kotlin.coroutines.CoroutineContext
 
 @RunWith(RobolectricTestRunner::class)
 class RunnerTest {
@@ -513,6 +516,19 @@ class RunnerTest {
         assertEquals(2, served.size)
     }
 
+    @Test fun workCanBeStoppedFromItsVeryStart() = runBlocking {
+        // Runs what is started at once, before whoever started it goes on.
+        val atOnce = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
+        }
+        var known = false
+        work = { r, _, _ -> known = runner.busy; said(r) }
+        add("mid", null)
+        withContext(atOnce) { runner.run(backlog = false) }
+        assertEquals(listOf("mid"), served)
+        assertTrue("a correction by the user would not find the work to stop", known)
+    }
+
     @Test fun namingOneCallNamesTheOthers() = runBlocking {
         val r = Noise(1)
         val me = r.vector()
@@ -699,6 +715,25 @@ class RunnerTest {
         runner.run(backlog = false)
         assertEquals(DONE, library.status("mid"))
         assertFalse(parts.walk().any { it.isFile })
+    }
+
+    @Test fun workStoppedWhileItsStartIsBeingShownIsNotLeftAsRunning() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        work = { _, _, _ -> started.complete(Unit); awaitCancellation() }
+        // On this one thread, the first to read them once a call is picked is the runner, about to show what is going on.
+        var first = true
+        settings.beforeRead = { if (runner.busy && first) { first = false; awaitCancellation() } }
+        add("mid", null, Priority.NEW_CALL)
+        val job = launch { runner.run(backlog = false) }
+        started.await()
+        assertFalse(first)
+        assertEquals("mid", runner.state.value.current?.recordingId)
+        job.cancelAndJoin()
+        assertNull(runner.state.value.current)
+        assertFalse(runner.busy)
+        assertEquals(1, runner.state.value.queued)
+        assertEquals(QUEUED, library.status("mid"))
+        assertEquals(0, queue.attempts("mid"))
     }
 
     @Test fun networkErrorOfACancelledCallIsNotAFailure() = runBlocking {

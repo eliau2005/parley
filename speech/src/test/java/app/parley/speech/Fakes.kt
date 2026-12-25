@@ -106,7 +106,11 @@ class FakeLibrary(vararg initial: Recording) : RecordingRepository {
 
 class FakeSettings(initial: Settings = Settings(callLanguages = setOf("he"))) : SettingsRepository {
     override val settings = MutableStateFlow(initial)
-    override suspend fun current() = settings.first()
+    var beforeRead: suspend () -> Unit = {}
+    override suspend fun current(): Settings {
+        beforeRead()
+        return settings.first()
+    }
     override suspend fun update(change: (Settings) -> Settings) = settings.update(change)
 }
 
