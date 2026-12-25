@@ -10,6 +10,7 @@ import app.parley.core.ConnectStep
 import app.parley.core.Engine
 import app.parley.core.FreeUpPlan
 import app.parley.core.GeminiKeyCheck
+import app.parley.core.GeminiModels
 import app.parley.core.InstallStep
 import app.parley.core.KeepReason
 import app.parley.core.ModelState
@@ -126,6 +127,11 @@ class FakeTranscription(private val transcripts: FakeTranscripts) : Transcriptio
         return keyCheck.also { if (it == GeminiKeyCheck.VALID) geminiKeySet.value = true }
     }
     override suspend fun clearGeminiKey() { geminiKeySet.value = false }
+
+    override val geminiModels = MutableStateFlow(GeminiModels())
+    var modelsReachable = true
+    override suspend fun refreshGeminiModels() = modelsReachable
+    override suspend fun forgetGeminiRefusals() = geminiModels.update { it.copy(refused = emptySet()) }
 }
 
 /** Nothing is ready until a test says so. */

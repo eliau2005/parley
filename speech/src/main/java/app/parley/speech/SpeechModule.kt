@@ -13,6 +13,7 @@ import app.parley.core.TranscriptRepository
 import app.parley.core.TranscriptionController
 import app.parley.speech.audio.MediaCodecDecoder
 import app.parley.speech.gemini.AudioFile
+import app.parley.speech.gemini.GeminiCatalogue
 import app.parley.speech.gemini.GeminiEngine
 import app.parley.speech.gemini.GeminiKeyStore
 import app.parley.speech.gemini.GeminiQuota
@@ -20,6 +21,7 @@ import app.parley.speech.gemini.KeystoreBox
 import app.parley.speech.models.ModelStore
 import app.parley.speech.voice.VoiceBook
 import app.parley.speech.work.CallTranscriber
+import app.parley.speech.work.GeminiAvailability
 import app.parley.speech.work.NetworkStatus
 import app.parley.speech.work.RequestQueue
 import app.parley.speech.work.ScratchStore
@@ -55,18 +57,24 @@ class SpeechModule(
     private val scratch = ScratchStore(File(home, "parts"))
     private val geminiKey = GeminiKeyStore(File(home, "gemini.key"), KeystoreBox())
     private val quota = GeminiQuota(File(home, "gemini-quota.json"))
-    private val gemini = GeminiEngine(http, quota)
+    private val catalogue = GeminiCatalogue(File(home, "gemini-models.json"))
+    private val gemini = GeminiEngine(http, quota, catalogue)
 
     private val work = SpeechWork { WorkManager.getInstance(app) }
+
+    private val availability = object : GeminiAvailability {
+        override fun blockedUntil(model: String?) = gemini.blockedUntil(model)
+        override fun isRefused(model: String?) = gemini.isRefused(model)
+    }
 
     private val runner = TranscriptionRunner(
         recordings, transcripts, settings, queue,
         CallTranscriber(audio, MediaCodecDecoder(app), engines, gemini, geminiKey, voices, pcm, open = ::audioFile),
-        engines, { geminiKey.isSet.value }, gemini::blockedUntil, voices, scratch, Network(app),
+        engines, { geminiKey.isSet.value }, availability, voices, scratch, Network(app),
     )
     private val speech = SpeechController(
         recordings, transcripts, settings, queue, runner, work, models, voices, scratch, gemini, geminiKey,
-        quota, appScope,
+        quota, catalogue, appScope,
     )
 
     val controller: TranscriptionController get() = speech

@@ -103,6 +103,8 @@ data class SettingsActions(
     val acceptGemini: (key: String?) -> Unit = {},
     val closeGemini: () -> Unit = {},
     val removeGeminiKey: () -> Unit = {},
+    val refreshGeminiModels: () -> Unit = {},
+    val setGeminiModel: (id: String?) -> Unit = {},
     val setTheme: (ThemeMode) -> Unit = {},
     val setDynamicColor: (Boolean) -> Unit = {},
     val setLanguage: (AppLanguage) -> Unit = {},
@@ -111,7 +113,7 @@ data class SettingsActions(
     val allowPermissions: () -> Unit = {},
 )
 
-private enum class Dialog { DISCONNECT, WHEN, DELETE_MODEL, FORGET_VOICES, REMOVE_KEY, GEMINI_FROM_DRIVE, THEME, LANGUAGE }
+private enum class Dialog { DISCONNECT, WHEN, DELETE_MODEL, FORGET_VOICES, REMOVE_KEY, GEMINI_MODEL, GEMINI_FROM_DRIVE, THEME, LANGUAGE }
 
 @Composable
 fun SettingsScreen(
@@ -297,6 +299,12 @@ private fun Transcription(state: SettingsUiState, actions: SettingsActions, ask:
             { on -> if (on) ask(Dialog.GEMINI_FROM_DRIVE) else actions.setGeminiFromDrive(false) }, Icons.Outlined.CloudDownload)
     }
     if (state.geminiKeySet) row {
+        GeminiModelRow(state) {
+            actions.refreshGeminiModels()
+            ask(Dialog.GEMINI_MODEL)
+        }
+    }
+    if (state.geminiKeySet) row {
         SettingRow(stringResource(R.string.gemini_remove_key), stringResource(R.string.gemini_key_stored), { ask(Dialog.REMOVE_KEY) },
             Icons.Outlined.Key)
     }
@@ -340,6 +348,7 @@ private fun Dialogs(dialog: Dialog?, state: SettingsUiState, language: AppLangua
             stringResource(R.string.forget), actions.forgetVoices, close)
         Dialog.REMOVE_KEY -> ConfirmDialog(stringResource(R.string.gemini_remove_key), stringResource(R.string.gemini_remove_text),
             stringResource(R.string.remove), actions.removeGeminiKey, close)
+        Dialog.GEMINI_MODEL -> GeminiModelDialog(state, actions.setGeminiModel, close)
         Dialog.GEMINI_FROM_DRIVE -> ConfirmDialog(
             stringResource(R.string.gemini_drive_title), stringResource(R.string.gemini_drive_text),
             stringResource(R.string.gemini_accept), { actions.setGeminiFromDrive(true) }, close,

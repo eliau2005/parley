@@ -262,6 +262,7 @@ private val TranscriptionFailure.sentence: Int
     get() = when (this) {
         TranscriptionFailure.GEMINI_QUOTA -> R.string.failure_quota
         TranscriptionFailure.GEMINI_KEY -> R.string.failure_key
+        TranscriptionFailure.GEMINI_MODEL -> R.string.failure_model
         TranscriptionFailure.GEMINI_OTHER -> R.string.failure_gemini
         TranscriptionFailure.AUDIO -> R.string.failure_audio
         TranscriptionFailure.OTHER -> R.string.failed_text
@@ -272,6 +273,7 @@ private val TranscriptionFailure.keptSentence: Int
     get() = when (this) {
         TranscriptionFailure.GEMINI_QUOTA -> R.string.failure_quota_kept
         TranscriptionFailure.GEMINI_KEY -> R.string.failure_key_kept
+        TranscriptionFailure.GEMINI_MODEL -> R.string.failure_model_kept
         TranscriptionFailure.GEMINI_OTHER -> R.string.failure_gemini_kept
         TranscriptionFailure.AUDIO, TranscriptionFailure.OTHER -> R.string.failure_kept
     }

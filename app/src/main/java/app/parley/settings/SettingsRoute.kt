@@ -57,6 +57,7 @@ fun SettingsRoute(
             setGemini = viewModel::setGemini, setGeminiFromDrive = viewModel::setGeminiFromDrive,
             acceptGemini = viewModel::acceptGemini, closeGemini = viewModel::closeGeminiDialog,
             removeGeminiKey = viewModel::removeGeminiKey,
+            refreshGeminiModels = viewModel::refreshGeminiModels, setGeminiModel = viewModel::setGeminiModel,
             setTheme = viewModel::setTheme, setDynamicColor = viewModel::setDynamicColor,
             setLanguage = { context.appLanguage = it }, about = onAbout, words = onWords, allowPermissions = { askFor(missing) },
         ),

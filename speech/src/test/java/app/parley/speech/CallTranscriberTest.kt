@@ -5,6 +5,7 @@ import app.parley.core.Speaker
 import app.parley.speech.audio.AudioDecoder
 import app.parley.speech.audio.CallPcm
 import app.parley.speech.gemini.AudioFile
+import app.parley.speech.gemini.GeminiCatalogue
 import app.parley.speech.gemini.GeminiEngine
 import app.parley.speech.gemini.GeminiException
 import app.parley.speech.gemini.GeminiKeyStore
@@ -101,7 +102,7 @@ class CallTranscriberTest {
             override fun seal(plain: ByteArray) = plain
             override fun open(sealed: ByteArray) = sealed
         }).apply { save("k") }
-        val gemini = GeminiEngine(OkHttpClient(), GeminiQuota(File(folder.root, "quota")), server.url("/").toString().trimEnd('/'), 1)
+        val gemini = GeminiEngine(OkHttpClient(), GeminiQuota(File(folder.root, "quota")), GeminiCatalogue(File(folder.root, "models")), server.url("/").toString().trimEnd('/'), 1)
         CallTranscriber(
             audio, decoder, FakeEngines(ready, recognizer, embedder), gemini, key, voices, File(folder.root, "pcm"), { space },
         ) { AudioFile(3, "audio/ogg") { ByteArray(3).inputStream() } }

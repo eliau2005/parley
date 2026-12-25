@@ -5,6 +5,7 @@ import androidx.work.ExistingWorkPolicy
 import app.parley.core.AudioLocation
 import app.parley.core.Engine
 import app.parley.core.GeminiKeyCheck
+import app.parley.core.GeminiModels
 import app.parley.core.ModelState
 import app.parley.core.RecordingRepository
 import app.parley.core.SettingsRepository
@@ -15,7 +16,9 @@ import app.parley.core.TranscriptStatus
 import app.parley.core.TranscriptionController
 import app.parley.core.TranscriptionState
 import app.parley.core.VoiceprintInfo
+import app.parley.speech.gemini.GeminiCatalogue
 import app.parley.speech.gemini.GeminiEngine
+import app.parley.speech.gemini.GeminiException
 import app.parley.speech.gemini.GeminiKeyStore
 import app.parley.speech.gemini.GeminiQuota
 import app.parley.speech.models.ModelStore
@@ -27,6 +30,7 @@ import app.parley.speech.work.SpeechWork
 import app.parley.speech.work.TranscriptionRunner
 import app.parley.speech.work.edits
 import app.parley.speech.work.isNewCall
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +56,7 @@ internal class SpeechController(
     private val gemini: GeminiEngine,
     private val geminiKey: GeminiKeyStore,
     private val quota: GeminiQuota,
+    private val catalogue: GeminiCatalogue,
     private val scope: CoroutineScope,
     private val now: () -> Instant = Instant::now,
 ) : TranscriptionController {
@@ -186,13 +191,40 @@ internal class SpeechController(
             ensureActive()
             geminiKey.save(trimmed)
             quota.reset()
+            catalogue.reset()
             runner.onNewKey()
             if (queue.size() > 0) startRequests(soon = false)
         }
         result
     }
 
-    override suspend fun clearGeminiKey() = withContext(Dispatchers.IO) { geminiKey.clear() }
+    override suspend fun clearGeminiKey() = withContext(Dispatchers.IO) {
+        geminiKey.clear()
+        catalogue.reset()
+    }
+
+    override val geminiModels: StateFlow<GeminiModels> = catalogue.models
+
+    override suspend fun refreshGeminiModels(): Boolean = withContext(Dispatchers.IO) {
+        if (catalogue.isFresh()) return@withContext true
+        try {
+            val key = geminiKey.read() ?: return@withContext false
+            val listed = gemini.models(key)
+            // The key may have been removed or replaced meanwhile.
+            (geminiKey.read() == key).also { if (it) catalogue.save(listed) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("ParleySpeech", "No list of models: ${(e as? GeminiException)?.kind ?: e.javaClass.simpleName}")
+            false
+        }
+    }
+
+    override suspend fun forgetGeminiRefusals() = withContext(Dispatchers.IO) {
+        catalogue.forgetRefusals()
+        // What Google said about the key may have been about the model.
+        runner.onNewKey()
+    }
 
     private companion object { val AFTER_CANCEL: Duration = Duration.ofHours(6) }
 }
