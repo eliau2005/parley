@@ -10,6 +10,7 @@ import app.parley.core.FreeUpPlan
 import app.parley.core.KeepReason
 import app.parley.core.RemoteCopy
 import app.parley.core.VerifyProgress
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -25,6 +26,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 class DriveSpaceManagerTest {
@@ -163,7 +166,10 @@ class DriveSpaceManagerTest {
     @Test fun `a plan stops at one dialog's worth, oldest first`() = runBlocking {
         repeat(10) { bench.backedUp("$it.ogg", audio, it, startedAt = START.minusSeconds(it.toLong())) }
         bench.drive.files.first { it.id == "drive-9" }.trashed = true // one refused does not use up a place
-        val plan = plan(manager = manager(batch = 3))
+        // The others wait for its verdict: once there are enough of them, the plan would end without it.
+        val refused = CountDownLatch(1)
+        bench.phone.onOpen = { check(refused.await(30, TimeUnit.SECONDS)) { "no verdict on the refused one" } }
+        val plan = manager(batch = 3).verify(30).onEach { if (it.checked == 1) refused.countDown() }.toList().last().plan!!
         assertEquals(3, plan.removable.size)
         assertTrue(plan.ids().all { it[0] in '3'..'8' })
         assertEquals(mapOf(KeepReason.MISSING_IN_DRIVE to 1), plan.kept)
