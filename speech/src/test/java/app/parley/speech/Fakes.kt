@@ -15,12 +15,14 @@ import app.parley.core.ScanResult
 import app.parley.core.Settings
 import app.parley.core.SettingsRepository
 import app.parley.core.Speaker
+import app.parley.core.SpeechModelInfo
 import app.parley.core.Transcript
 import app.parley.core.TranscriptRepository
 import app.parley.core.TranscriptStatus
 import app.parley.core.Turn
 import app.parley.core.WordChange
 import app.parley.speech.recognition.SpeechRecognizer
+import app.parley.speech.recognition.StretchRecognizer
 import app.parley.speech.voice.VoiceEmbedder
 import app.parley.speech.work.NetworkStatus
 import app.parley.speech.work.SpeechEngines
@@ -102,7 +104,7 @@ class FakeLibrary(vararg initial: Recording) : RecordingRepository {
     }
 }
 
-class FakeSettings(initial: Settings = Settings()) : SettingsRepository {
+class FakeSettings(initial: Settings = Settings(callLanguages = setOf("he"))) : SettingsRepository {
     override val settings = MutableStateFlow(initial)
     override suspend fun current() = settings.first()
     override suspend fun update(change: (Settings) -> Settings) = settings.update(change)
@@ -124,11 +126,13 @@ internal class FakeNetwork(override var online: Boolean = true, override var unm
 
 internal class FakeEngines(
     var ready: Boolean = true, private val recognizer: SpeechRecognizer? = null, private val embedder: VoiceEmbedder? = null,
+    private val stretches: StretchRecognizer? = null, var languages: Set<String> = setOf("he", "en"),
 ) : SpeechEngines {
     var releases = 0
-    override suspend fun ready() = ready
+    override suspend fun ready(languages: Set<String>) = ready && this.languages.containsAll(languages)
     override val present get() = ready
-    override fun recognizer() = recognizer ?: error("no recogniser")
+    override fun streaming(model: SpeechModelInfo) = recognizer ?: error("no recogniser")
+    override fun stretches(model: SpeechModelInfo) = stretches ?: error("no recogniser of stretches")
     override fun embedder() = embedder ?: error("no embedder")
     override fun release() { releases++ }
 }

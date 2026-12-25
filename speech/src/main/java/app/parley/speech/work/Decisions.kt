@@ -47,6 +47,9 @@ internal fun enginesFor(
     return listOfNotNull(Engine.GEMINI.takeIf { gemini }, Engine.ON_DEVICE.takeIf { onDevice })
 }
 
+/** The languages a call may be in: the one the user named for it, as long as they still have it, or all of theirs. */
+internal fun languagesFor(named: String?, chosen: Set<String>): Set<String> = if (named != null && named in chosen) setOf(named) else chosen
+
 /**
  * May Gemini get this call? [fromDrive]: its audio is not on the phone, which takes the user's separate consent: the setting
  * or, for a call asked for by hand, [agreed], given for that one call.

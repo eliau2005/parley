@@ -134,6 +134,9 @@ class SettingsTest {
     @Test fun `every onboarding step can be passed, and the end starts the first scan`() {
         val saved = SavedStateHandle()
         val viewModel = OnboardingViewModel(graph, saved)
+        repeat(2) { viewModel.next() }
+        assertEquals("a language has to be chosen", OnboardingStep.LANGUAGES, viewModel.state.value.step)
+        viewModel.setLanguages(setOf("en"))
         repeat(3) { viewModel.next() }
         assertEquals(OnboardingStep.BACKUP, viewModel.state.value.step)
         assertEquals("kept after process death", OnboardingStep.BACKUP, OnboardingViewModel(graph, saved).state.value.step)

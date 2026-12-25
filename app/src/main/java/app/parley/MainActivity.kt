@@ -1,5 +1,6 @@
 package app.parley
 
+import android.app.LocaleManager
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parley.navigation.LocalAppGraph
+import app.parley.languages.suggestedLanguages
 import app.parley.navigation.ParleyNav
 import app.parley.navigation.graphViewModel
 import app.parley.onboarding.OnboardingRoute
@@ -40,7 +42,7 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(LocalAppGraph provides graph) {
                             QuietLinks {
                                 if (it.onboardingDone) ParleyNav()
-                                else OnboardingRoute(graphViewModel { app, saved -> OnboardingViewModel(app, saved) })
+                                else OnboardingRoute(graphViewModel { app, saved -> OnboardingViewModel(app, saved, suggestedLanguages(getSystemService(LocaleManager::class.java).systemLocales)) })
                             }
                         }
                     }

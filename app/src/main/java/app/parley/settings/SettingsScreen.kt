@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SignalCellularAlt
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +72,9 @@ import app.parley.core.TranscribeWhen
 import app.parley.core.VoiceprintInfo
 import app.parley.folder.FolderActions
 import app.parley.folder.folderName
+import app.parley.languages.LanguagesDialog
+import app.parley.languages.languageNames
+import app.parley.languages.screenLocale
 import app.parley.onboarding.permissionName
 import app.parley.ui.common.ConfirmDialog
 import app.parley.ui.common.ContentWidth
@@ -113,13 +117,14 @@ data class SettingsActions(
     val setTheme: (ThemeMode) -> Unit = {},
     val setDynamicColor: (Boolean) -> Unit = {},
     val setLanguage: (AppLanguage) -> Unit = {},
+    val setCallLanguages: (Set<String>) -> Unit = {},
     val about: () -> Unit = {},
     val words: () -> Unit = {},
     val allowPermissions: () -> Unit = {},
     val folder: FolderActions = FolderActions(),
 )
 
-private enum class Dialog { DISCONNECT, WHEN, DELETE_MODEL, FORGET_VOICES, REMOVE_KEY, GEMINI_MODEL, GEMINI_FROM_DRIVE, THEME, LANGUAGE }
+private enum class Dialog { DISCONNECT, WHEN, DELETE_MODEL, FORGET_VOICES, REMOVE_KEY, GEMINI_MODEL, GEMINI_FROM_DRIVE, THEME, LANGUAGE, CALL_LANGUAGES }
 
 @Composable
 fun SettingsScreen(
@@ -175,7 +180,7 @@ fun SettingsScreen(
                             state.settings.dynamicColor, actions.setDynamicColor, Icons.Outlined.Palette)
                     }
                     row {
-                        SettingRow(stringResource(R.string.language), stringResource(language.label), { dialog = Dialog.LANGUAGE },
+                        SettingRow(stringResource(R.string.app_language), appLanguageName(language), { dialog = Dialog.LANGUAGE },
                             Icons.Outlined.Language)
                     }
                 }
@@ -277,6 +282,10 @@ private fun BackupCard(activity: ActivityState, on: Boolean, connect: ConnectSta
 private fun Transcription(state: SettingsUiState, actions: SettingsActions, ask: (Dialog) -> Unit) = SettingsGroup(R.string.section_transcription) {
     val settings = state.settings
     row {
+        SettingRow(stringResource(R.string.call_languages), languageNames(settings.callLanguages, screenLocale()), { ask(Dialog.CALL_LANGUAGES) },
+            Icons.Outlined.Translate)
+    }
+    row {
         SettingRow(stringResource(R.string.transcribe_when), stringResource(settings.transcribeWhen.label), { ask(Dialog.WHEN) },
             Icons.Outlined.Schedule)
     }
@@ -376,8 +385,8 @@ private fun Dialogs(dialog: Dialog?, state: SettingsUiState, language: AppLangua
         )
         Dialog.THEME -> ChoiceDialog(stringResource(R.string.theme), ThemeMode.entries.map { Choice(it, stringResource(it.label)) },
             state.settings.theme, actions.setTheme, close)
-        Dialog.LANGUAGE -> ChoiceDialog(stringResource(R.string.language), AppLanguage.entries.map { Choice(it, stringResource(it.label)) },
-            language, actions.setLanguage, close)
+        Dialog.LANGUAGE -> AppLanguageDialog(language, actions.setLanguage, close)
+        Dialog.CALL_LANGUAGES -> LanguagesDialog(state.settings.callLanguages, state.activity.model == ModelState.Ready, actions.setCallLanguages, close)
     }
 }
 
@@ -386,13 +395,6 @@ private val ThemeMode.label: Int
         ThemeMode.SYSTEM -> R.string.theme_system
         ThemeMode.LIGHT -> R.string.theme_light
         ThemeMode.DARK -> R.string.theme_dark
-    }
-
-private val AppLanguage.label: Int
-    get() = when (this) {
-        AppLanguage.SYSTEM -> R.string.language_system
-        AppLanguage.ENGLISH -> R.string.language_english
-        AppLanguage.HEBREW -> R.string.language_hebrew
     }
 
 private val TranscribeWhen.label: Int

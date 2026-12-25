@@ -37,17 +37,17 @@ class NavigationTest(language: String) {
 
     @Test fun `every screen opens and leads back to the library`() {
         waitFor(text(R.string.today))
-        compose.onNode(hasContentDescription("Daniel Hart", substring = true) and hasContentDescription("9:18", substring = true))
+        compose.onNode(hasContentDescription("דניאל הרט", substring = true) and hasContentDescription("9:18", substring = true))
             .performClick()
         waitFor(text(R.string.waiting_to_transcribe))
         tapIcon(R.string.back)
 
         waitFor(text(R.string.tab_people))
         tap(R.string.tab_people)
-        waitFor(isolate("Daniel Hart"))
-        compose.onNodeWithText(isolate("Daniel Hart")).performClick()
+        waitFor(isolate("דניאל הרט"))
+        compose.onNodeWithText(isolate("דניאל הרט")).performClick()
         val calls = context.resources.getQuantityString(R.plurals.calls, 2, 2)
-        waitFor(context.getString(R.string.number_and_calls, ltr("+442070000003"), calls))
+        waitFor(context.getString(R.string.number_and_calls, ltr("0730000003"), calls))
         tapIcon(R.string.back)
 
         waitFor(text(R.string.menu))

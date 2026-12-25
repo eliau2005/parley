@@ -1,6 +1,7 @@
 package app.parley.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.parley.core.RecordingsFolder
@@ -29,6 +30,7 @@ class SettingsTest {
             exportFolder = "content://tree/primary%3AParley",
             recordingsFolder = RecordingsFolder("Music/Calls: mine", "1a2b-3c4d"),
             earlierFolders = setOf(RecordingsFolder.DEFAULT, RecordingsFolder("", "external_primary")),
+            callLanguages = setOf("en", "he"),
         )
         settings.update { changed }
         assertEquals(changed, settings.current())
@@ -41,7 +43,7 @@ class SettingsTest {
         launch { settings.update { it.copy(theme = ThemeMode.LIGHT) } }.join()
         testScheduler.advanceUntilIdle()
         settings.update { it.copy(onboardingDone = true) }
-        assertEquals(Settings(onboardingDone = true, backupEnabled = true, theme = ThemeMode.LIGHT), settings.current())
+        assertEquals(Settings(onboardingDone = true, backupEnabled = true, theme = ThemeMode.LIGHT, callLanguages = setOf("he")), settings.current())
     }
 
     @Test fun `settings saved before updates existed stay, and checking is on`() = runTest {
@@ -56,6 +58,16 @@ class SettingsTest {
         assertEquals("the same one again", moved, moved.readingFrom(music))
         val back = moved.readingFrom(RecordingsFolder.DEFAULT)
         assertEquals(RecordingsFolder.DEFAULT to setOf(music), back.recordingsFolder to back.earlierFolders)
+    }
+
+    @Test fun `whoever set Parley up before it asked about languages has Hebrew, and nobody else`() = runTest {
+        assertEquals("a new user is asked", emptySet<String>(), settings.current().callLanguages)
+        store.edit { it[booleanPreferencesKey("onboarding_done")] = true }
+        assertEquals(setOf("he"), settings.current().callLanguages)
+        settings.update { it.copy(theme = ThemeMode.DARK) }
+        assertEquals("any other change keeps it", setOf("he"), settings.current().callLanguages)
+        settings.update { it.copy(callLanguages = setOf("en")) }
+        assertEquals(setOf("en"), settings.current().callLanguages)
     }
 
     @Test fun `an unknown value falls back to the default`() = runTest {

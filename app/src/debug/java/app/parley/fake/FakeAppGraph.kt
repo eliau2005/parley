@@ -29,9 +29,11 @@ class FakeAppGraph(
     context: Context,
     override val appScope: CoroutineScope,
     calls: List<Recording> = SampleData.calls,
-    settings: Settings = Settings(onboardingDone = true, backupEnabled = true),
+    settings: Settings = Settings(onboardingDone = true, backupEnabled = true, callLanguages = setOf("he")),
+    /** Whose sample conversation the transcripts have. */
+    language: String = "he",
 ) : AppGraph {
-    override val transcripts = FakeTranscripts(calls)
+    override val transcripts = FakeTranscripts(calls, language)
     override val recordings = FakeRecordings(calls, transcripts)
     override val settings = FakeSettings(settings)
     override val words = FakeWords()
@@ -56,7 +58,7 @@ class FakeAppGraph(
     override val workerFactories = emptyList<WorkerFactory>()
 }
 
-class FakeHints(override var correctingLinesSeen: Boolean = true, override var dismissedUpdate: String? = null) : Hints
+class FakeHints(override var correctingLinesSeen: Boolean = true, override var languagesSeen: Boolean = true, override var dismissedUpdate: String? = null) : Hints
 
 class FakeNetwork : NetworkMonitor { override val status = MutableStateFlow(NetworkStatus(online = true, metered = false)) }
 

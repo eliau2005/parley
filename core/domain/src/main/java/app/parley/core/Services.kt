@@ -142,15 +142,24 @@ enum class GeminiKeyCheck { VALID, INVALID, NO_NETWORK }
 interface TranscriptionController {
     val state: StateFlow<TranscriptionState>
     val models: StateFlow<ModelState>
-    val modelsSizeBytes: Long
+    /** Of the files that [Settings.callLanguages] need, how much is here already. */
+    val modelBytesOnPhone: StateFlow<Long>
 
     /** Resumable and checksum-verified. */
     fun downloadModels(allowMetered: Boolean)
     fun cancelModelDownload()
     suspend fun deleteModels()
+    /**
+     * Call after changing [Settings.callLanguages]. Deletes the models that no chosen language needs, and stops a download that
+     * was for others. What is missing now is for [downloadModels].
+     */
+    suspend fun languagesChanged()
 
-    /** Asked for by hand: runs now, whatever the schedule says. [engine] null means the default for the settings. */
-    fun transcribe(recordingId: String, engine: Engine? = null)
+    /**
+     * Asked for by hand: runs now, whatever the schedule says. [engine] null means the default for the settings. [language]: the
+     * user says that all of this call is in this one of their languages.
+     */
+    fun transcribe(recordingId: String, engine: Engine? = null, language: String? = null)
     /** Every recording without a transcript. */
     fun transcribeAllMissing()
     fun cancelAll()

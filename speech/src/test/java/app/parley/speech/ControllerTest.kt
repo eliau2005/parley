@@ -12,10 +12,12 @@ import androidx.work.WorkerParameters
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.parley.core.CallLanguages
 import app.parley.core.GeminiKeyCheck
 import app.parley.core.GeminiModel
 import app.parley.core.GeminiModels
 import app.parley.core.Engine
+import app.parley.core.ModelFile
 import app.parley.core.ModelState
 import app.parley.core.Speaker
 import app.parley.core.TranscribeWhen
@@ -25,7 +27,6 @@ import app.parley.speech.gemini.GeminiEngine
 import app.parley.speech.gemini.GeminiKeyStore
 import app.parley.speech.gemini.GeminiQuota
 import app.parley.speech.gemini.SecretBox
-import app.parley.speech.models.ModelFile
 import app.parley.speech.models.ModelStore
 import app.parley.speech.voice.VoiceBook
 import app.parley.speech.work.ModelDownloadWorker
@@ -57,6 +58,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
+import java.io.RandomAccessFile
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
@@ -195,11 +197,11 @@ class ControllerTest {
         val queue = RequestQueue(db)
         val scratch = ScratchStore(File(home, "parts"))
         val runner = TranscriptionRunner(
-            library, library.asTranscripts, settings, queue, { _, _, _, _, _, _ -> error("unused") }, FakeEngines(), { false },
+            library, library.asTranscripts, settings, queue, { _, _, _, _, _, _, _ -> error("unused") }, FakeEngines(), { false },
             gemini::blockedUntil, voices, scratch, FakeNetwork(),
         )
         val controller = SpeechController(
-            library, library.asTranscripts, settings, queue, runner, SpeechWork { WorkManager.getInstance(app) }, ModelStore(File(home, "models"), OkHttpClient()),
+            library, library.asTranscripts, settings, queue, runner, SpeechWork { WorkManager.getInstance(app) }, ModelStore(File(home, "models"), OkHttpClient(), CallLanguages.files(setOf("he"))),
             voices, scratch, gemini, key, quota, catalogue, scope,
         )
         server.enqueue(MockResponse.Builder().headersDelay(1, TimeUnit.SECONDS).build())
@@ -273,7 +275,7 @@ class ControllerTest {
     @Test fun downloadRespectsMeteredNetworks() {
         assertEquals(ModelState.Missing, controller.models.value)
         controller.downloadModels(allowMetered = false)
-        assertEquals(ModelState.Downloading(0, controller.modelsSizeBytes), controller.models.value)
+        assertTrue(controller.models.value is ModelState.Downloading)
         assertEquals(NetworkType.UNMETERED, waiting(SpeechWork.DOWNLOAD).single().constraints.requiredNetworkType)
         controller.downloadModels(allowMetered = true)
         assertEquals(NetworkType.CONNECTED, waiting(SpeechWork.DOWNLOAD).single().constraints.requiredNetworkType)
@@ -290,5 +292,45 @@ class ControllerTest {
         eventually { next.controller.models.value is ModelState.Downloading }
     }
 
-    @Test fun modelsSizeIsThatOfTheRealFiles() = assertEquals(100_598_125L, controller.modelsSizeBytes)
+    /** Files of the right size, which is what counts until they are used. */
+    private fun put(vararg languages: String) = CallLanguages.files(languages.toSet()).forEach { file ->
+        File(app.noBackupFilesDir, "speech/models/${file.path}").apply { parentFile!!.mkdirs() }.let { RandomAccessFile(it, "rw").use { f -> f.setLength(file.bytes) } }
+    }
+
+    private fun onPhone() = File(app.noBackupFilesDir, "speech/models").walk().filter { it.isFile }.map { it.name }.toList().size
+
+    @Test fun whoeverHasTheHebrewModelNeedsNothingNew() {
+        put("he")
+        val module = SpeechModule(app, library, library.asTranscripts, settings, FakeAudio(), scope)
+        val controller = module.controller
+        assertEquals("at once, before the settings are read", ModelState.Ready, controller.models.value)
+        module.start()
+        eventually { controller.modelBytesOnPhone.value == 100_598_125L }
+        assertEquals(ModelState.Ready, controller.models.value)
+        assertTrue(works(SpeechWork.DOWNLOAD).isEmpty())
+    }
+
+    @Test fun aLanguageMoreNeedsOnlyItsOwnModelAndOneLessTakesItAway() = runBlocking {
+        put("he")
+        val module = SpeechModule(app, library, library.asTranscripts, settings, FakeAudio(), scope)
+        val controller = module.controller
+        settings.update { it.copy(callLanguages = setOf("he", "en")) }
+        controller.languagesChanged()
+        assertEquals(ModelState.Missing, controller.models.value)
+        assertEquals("nothing is deleted", 100_598_125L, controller.modelBytesOnPhone.value)
+        controller.downloadModels(allowMetered = false)
+        assertEquals(ModelState.Downloading(100_598_125, 237_088_546), controller.models.value)
+
+        // English alone: the Hebrew model goes, the voices stay, and Hebrew is not asked for again.
+        put("en")
+        settings.update { it.copy(callLanguages = setOf("en")) }
+        controller.languagesChanged()
+        assertEquals(ModelState.Ready, controller.models.value)
+        assertEquals(5, onPhone())
+        assertTrue(waiting(SpeechWork.DOWNLOAD).isEmpty())
+
+        settings.update { it.copy(callLanguages = emptySet()) }
+        controller.languagesChanged()
+        assertEquals("settings that cannot be read delete nothing", 5, onPhone())
+    }
 }

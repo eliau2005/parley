@@ -1,9 +1,10 @@
 # Third-party notices
 
-## Models, downloaded by the app on first use
+## Models, downloaded by the app for the languages the user chooses
 | Work | By | Licence |
 |---|---|---|
 | [zipformer2-66m-streaming-he](https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he), used unchanged | Yakov Kolani, trained on ivrit.ai data | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Parakeet TDT 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m), as converted to int8 ONNX by sherpa-onnx, used unchanged | NVIDIA | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [3D-Speaker](https://github.com/modelscope/3D-Speaker) CAM++ (zh-en, common advanced), as converted by sherpa-onnx, used unchanged | Alibaba, 3D-Speaker authors | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 
 ## In the app
