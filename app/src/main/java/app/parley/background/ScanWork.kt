@@ -14,11 +14,15 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import app.parley.core.BackupController
 import app.parley.core.RecordingRepository
+import app.parley.core.RecordingsFolder
+import app.parley.core.ScanResult
 import app.parley.core.SettingsRepository
 import app.parley.core.TranscriptionController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -41,21 +45,29 @@ class NewCalls(
     /** For screens: goes on when the screen closes, so that a call is never found but left unqueued. */
     fun start(): Job = appScope.launch { look() }
 
+    /** Calls already in the library stay. The answer is null when the folder could not be looked at. */
+    fun readFrom(folder: RecordingsFolder): Deferred<ScanResult?> = appScope.async {
+        settings.update { it.readingFrom(folder) }
+        look()
+    }
+
     /**
      * A failure is not reported to anyone: the library on screen stays as it was, and the worker looks again within
      * minutes.
      */
-    suspend fun look() = oneAtATime.withLock {
+    suspend fun look(): ScanResult? = oneAtATime.withLock {
         val choices = settings.current()
-        if (!choices.onboardingDone) return@withLock
+        if (!choices.onboardingDone) return@withLock null
         _looking.value = true
         try {
-            recordings.scan()
+            val found = recordings.scan()
             transcription.queueWaiting()
             if (choices.backupEnabled && recordings.pendingBackup().isNotEmpty()) backup.backUpNow()
+            found
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            null
         } finally {
             _looking.value = false
         }
@@ -94,6 +106,7 @@ class ScanWorker(context: Context, params: WorkerParameters, private val newCall
 
         /** A content trigger fires once, so every run arms the next one behind itself. */
         private fun armOnChange(context: Context, policy: ExistingWorkPolicy) {
+            // All audio, so whichever folder the user reads from is covered, also one chosen after this was armed.
             val whenAudioChanges = Constraints.Builder()
                 .addContentUriTrigger(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true)
                 .setTriggerContentUpdateDelay(Duration.ofSeconds(5))

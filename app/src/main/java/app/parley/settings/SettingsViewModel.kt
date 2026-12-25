@@ -7,6 +7,7 @@ import app.parley.AppGraph
 import app.parley.activity.ActivityState
 import app.parley.backup.BackupConnector
 import app.parley.core.GeminiKeyCheck
+import app.parley.core.RecordingsFolder
 import app.parley.core.Settings
 import app.parley.core.ThemeMode
 import app.parley.core.TranscribeWhen
@@ -76,6 +77,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     fun setTheme(mode: ThemeMode) = change { it.copy(theme = mode) }
     fun setDynamicColor(on: Boolean) = change { it.copy(dynamicColor = on) }
     fun setVoiceRecognition(on: Boolean) = change { it.copy(voiceRecognition = on) }
+
+    fun readFrom(folder: RecordingsFolder) = graph.newCalls.readFrom(folder)
 
     /** Call log and contacts can name calls that are already here. */
     fun permissionsChanged() { graph.newCalls.start() }

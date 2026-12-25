@@ -43,6 +43,7 @@ import app.parley.backup.attemptSentence
 import app.parley.call.CallRoute
 import app.parley.call.CallViewModel
 import app.parley.core.AppUpdate
+import app.parley.folder.rememberFolderActions
 import app.parley.freeup.FreeUpRoute
 import app.parley.freeup.FreeUpViewModel
 import app.parley.library.LibraryActions
@@ -162,6 +163,7 @@ private fun Library(nav: NavHostController) {
             openFreeUp = dropUnlessResumed { nav.navigate(FreeUpDestination) },
             openSettings = dropUnlessResumed { nav.navigate(SettingsDestination) },
             allowAudio = { askFor(listOf(READ_MEDIA_AUDIO)) },
+            folder = rememberFolderActions(state.folder, snackbar, viewModel::readFrom),
         ),
         snackbar, news,
     ) { NowPlaying(nav) }

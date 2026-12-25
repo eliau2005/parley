@@ -3,6 +3,7 @@ package app.parley.core
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
+/** [total] is how many calls are in the folder Parley reads now. */
 data class ScanResult(val added: List<String>, val total: Int)
 
 /**
@@ -85,6 +86,17 @@ enum class AppLanguage(val tag: String?) { SYSTEM(null), ENGLISH("en"), HEBREW("
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class TranscribeWhen { AFTER_CALL, WHILE_CHARGING, MANUAL }
 
+/**
+ * A folder on the phone's storage, such as `Recordings/JemRec`; the top of the storage is an empty [path]. [volume] is
+ * MediaStore's name for the storage it is on, or null for a folder of that path on any of them.
+ */
+data class RecordingsFolder(val path: String, val volume: String? = null) {
+    companion object {
+        /** Where JemRec saves unless its user chose otherwise. */
+        val DEFAULT = RecordingsFolder("Recordings/JemRec")
+    }
+}
+
 data class Settings(
     val onboardingDone: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
@@ -105,7 +117,14 @@ data class Settings(
     val geminiFromDrive: Boolean = false,
     /** Ask GitHub once a day for a newer Parley. */
     val checkForUpdates: Boolean = true,
-)
+    /** Where new calls are looked for. Change it with [readingFrom]. */
+    val recordingsFolder: RecordingsFolder = RecordingsFolder.DEFAULT,
+    /** Read before. Nothing new is taken from them, but calls already in the library still have their audio there. */
+    val earlierFolders: Set<RecordingsFolder> = emptySet(),
+) {
+    fun readingFrom(folder: RecordingsFolder) =
+        copy(recordingsFolder = folder, earlierFolders = earlierFolders + recordingsFolder - folder)
+}
 
 interface SettingsRepository {
     val settings: Flow<Settings>

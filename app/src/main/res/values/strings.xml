@@ -54,7 +54,7 @@
     <string name="no_access_text">Allow access to audio files and your recorded calls will appear here.</string>
     <string name="allow_access">Allow access</string>
     <string name="empty_title">No calls yet</string>
-    <string name="empty_text">Parley looks for calls recorded by JemRec. New ones appear here a few seconds after the call ends.</string>
+    <string name="empty_text">Parley looks for calls recorded by JemRec in the folder %1$s. New ones appear here a few seconds after the call ends. If JemRec saves to another folder, choose the same one here.</string>
     <string name="look_again">Look again</string>
     <string name="search_empty_title">Nothing found for %1$s</string>
     <string name="search_empty_text">Search looks in names, numbers and everything said in transcribed calls.</string>
@@ -151,7 +151,7 @@
     <string name="forward_10">Forward 10 seconds</string>
     <string name="speed">Speed, %1$s</string>
     <string name="position">Position in the call</string>
-    <string name="audio_missing">The audio of this call was deleted outside Parley.</string>
+    <string name="audio_missing">Parley can\'t find the audio of this call. It may have been deleted, or be on a memory card that is not in the phone.</string>
     <string name="audio_offline">The audio is in Drive. Connect to the internet to listen.</string>
     <string name="audio_not_in_drive">Drive didn\'t provide this audio. If it was backed up to a different Google account, connect that account again in Settings to listen.</string>
     <string name="audio_failed">The audio couldn\'t be played. Press play to try again.</string>
@@ -169,6 +169,18 @@
     <string name="disconnect_title">Disconnect Google Drive?</string>
     <string name="disconnect_text">Backup stops. Files already in Drive stay there. Google\'s permission itself stays until you remove it in your Google Account.</string>
     <string name="section_storage">Storage</string>
+    <string name="folder_title">Recordings folder</string>
+    <string name="folder_choose">Choose another folder</string>
+    <string name="folder_default">Use JemRec\'s usual folder</string>
+    <string name="folder_on_card">%1$s, on a memory card</string>
+    <string name="folder_top">Top of the storage</string>
+    <plurals name="folder_found">
+        <item quantity="one">%1$d call in this folder. Calls already in Parley stay.</item>
+        <item quantity="other">%1$d calls in this folder. Calls already in Parley stay.</item>
+    </plurals>
+    <string name="folder_nothing_found">No JemRec calls in this folder yet. Calls already in Parley stay.</string>
+    <string name="folder_refused">Android doesn\'t show Parley the recordings in this folder. Choose one on the phone or its memory card that is not hidden.</string>
+    <string name="folder_no_picker">This phone has no app for choosing a folder.</string>
     <string name="free_up_setting_detail">Remove audio from this phone once it is in Drive</string>
     <string name="transcribe_when">Transcribe new calls</string>
     <string name="when_after_call">After each call</string>
@@ -335,7 +347,7 @@
     <string name="i_am">I\'m %1$s</string>
     <string name="voices_unclear">Parley couldn\'t tell who is speaking in this call.</string>
     <string name="sides_not_certain">Who said what isn\'t always right.</string>
-    <string name="audio_missing_transcript_kept">The audio of this call was deleted outside Parley. The transcript is kept.</string>
+    <string name="audio_missing_transcript_kept">Parley can\'t find the audio of this call. It may have been deleted, or be on a memory card that is not in the phone. The transcript is kept.</string>
     <string name="failure_quota">Today\'s free Gemini quota is used up. Try again tomorrow, or transcribe on this phone.</string>
     <string name="failure_key">Google didn\'t accept your Gemini key. Check it in Settings.</string>
     <string name="failure_gemini">Gemini couldn\'t transcribe this call.</string>

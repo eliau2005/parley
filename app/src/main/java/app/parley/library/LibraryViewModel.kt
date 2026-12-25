@@ -8,6 +8,7 @@ import app.parley.backup.BackupConnector
 import app.parley.core.LibraryFilter
 import app.parley.core.LibraryItem
 import app.parley.core.Party
+import app.parley.core.RecordingsFolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -50,6 +51,7 @@ data class LibraryUiState(
     val days: List<DayGroup> = emptyList(),
     val people: List<Party> = emptyList(),
     val libraryIsEmpty: Boolean = false,
+    val folder: RecordingsFolder = RecordingsFolder.DEFAULT,
     /** Whether a call that is only on this phone is worth marking. */
     val backupOn: Boolean = false,
     /** Any look at the phone's recordings, also one nobody asked for. */
@@ -98,7 +100,8 @@ class LibraryViewModel(private val graph: AppGraph, private val saved: SavedStat
     ) { found, (parties, tab), filters, (stats, settings), (looking, refreshing) ->
         LibraryUiState(
             loading = false, tab = tab, query = found.query, filter = found.filter, filters = filters,
-            days = found.days, people = parties, libraryIsEmpty = stats.recordings == 0, backupOn = settings.backupEnabled,
+            days = found.days, people = parties, libraryIsEmpty = stats.recordings == 0, folder = settings.recordingsFolder,
+            backupOn = settings.backupEnabled,
             looking = looking, refreshing = refreshing,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
@@ -106,6 +109,8 @@ class LibraryViewModel(private val graph: AppGraph, private val saved: SavedStat
     fun search(text: String) { saved[QUERY] = text }
     fun filterBy(filter: LibraryFilter) { saved[FILTER] = filter }
     fun show(tab: LibraryTab) { saved[TAB] = tab }
+
+    fun readFrom(folder: RecordingsFolder) = graph.newCalls.readFrom(folder)
 
     fun refresh() {
         viewModelScope.launch {

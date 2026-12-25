@@ -34,6 +34,7 @@ import app.parley.background.NetworkStatus
 import app.parley.backup.ConnectState
 import app.parley.call.CallRoute
 import app.parley.call.CallViewModel
+import app.parley.core.RecordingsFolder
 import app.parley.core.AppUpdate
 import app.parley.core.BackupProblem
 import app.parley.core.BackupState
@@ -216,6 +217,7 @@ class ScreenshotTest(private val variant: Variant) {
 
     @Test fun libraryEmpty() {
         graph.recordings.all.value = emptyList()
+        graph.settings.settings.update { it.readingFrom(RecordingsFolder("Music/Calls", "1a2b-3c4d")) }
         show { ParleyNav() }
         shoot("library-empty")
     }

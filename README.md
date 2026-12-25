@@ -8,7 +8,8 @@ An Android app for reading, searching and keeping your recorded calls.
   and plays from Drive. Nothing is ever deleted from the phone unless you ask for it in the Free up space screen.
 - English and Hebrew. Android 13 or later, 64-bit ARM.
 
-**Parley does not record calls.** It reads the recordings that JemRec makes in `Recordings/JemRec`.
+**Parley does not record calls.** It reads the recordings that JemRec makes in `Recordings/JemRec`,
+or in another folder that you choose in Settings.
 
 <p>
   <img src="site/screens/call-en-light.webp" width="230" alt="A call shown as a conversation, with the player below">
