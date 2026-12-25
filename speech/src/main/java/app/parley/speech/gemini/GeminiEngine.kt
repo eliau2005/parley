@@ -1,21 +1,25 @@
 package app.parley.speech.gemini
 
 import app.parley.core.GeminiKeyCheck
+import app.parley.core.GeminiModel
 import app.parley.speech.audio.Layout
 import app.parley.speech.fetch
 import app.parley.speech.gemini.GeminiException.Kind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -42,6 +46,7 @@ internal class GeminiResult(val model: String, val turns: List<GeminiTurn>)
 internal class GeminiEngine(
     client: OkHttpClient,
     private val quota: GeminiQuota,
+    private val catalogue: GeminiCatalogue,
     private val baseUrl: String = "https://generativelanguage.googleapis.com",
     /** Overloads usually pass within seconds. */
     private val overloadWaitMs: Long = 15_000,
@@ -67,47 +72,85 @@ internal class GeminiEngine(
         GeminiKeyCheck.INVALID
     }
 
-    /** When there is quota again, or null when there is some now. */
-    fun blockedUntil(): Instant? = quota.blockedUntil(MODELS)
+    /** The models that can transcribe calls, of all those Google lists for [key]. Any trouble is thrown. */
+    suspend fun models(key: String): List<GeminiModel> {
+        val found = mutableListOf<GeminiModel>()
+        var next: String? = null
+        repeat(MAX_PAGES) {
+            val address = "$baseUrl/v1beta/models".toHttpUrl().newBuilder().addQueryParameter("pageSize", "1000")
+            next?.let { address.addQueryParameter("pageToken", it) }
+            val page = client.fetch(Request.Builder().url(address.build()).header(KEY, key).build()) { it.json() }
+            (page["models"] as? JsonArray)?.mapNotNullTo(found) { usableModel(it.jsonObject) }
+            next = page["nextPageToken"]?.jsonPrimitive?.contentOrNull?.ifEmpty { null } ?: return found
+        }
+        return found
+    }
+
+    private fun toTry(chosen: String?) = if (chosen == null) MODELS else listOf(chosen)
+
+    /** When there is quota again for the [chosen] model (null: for any of our own), or null when there is some now. */
+    fun blockedUntil(chosen: String?): Instant? = quota.blockedUntil(toTry(chosen))
+
+    /** Has Google refused the model that the user chose? */
+    fun isRefused(chosen: String?) = chosen != null && chosen in catalogue.models.value.refused
 
     fun quotaFailure(until: Instant) =
-        GeminiException(if (quota.isLong(until)) Kind.DAY_QUOTA else Kind.MINUTE_QUOTA, "Every model is over its quota")
+        GeminiException(if (quota.isLong(until)) Kind.DAY_QUOTA else Kind.MINUTE_QUOTA, "Over its quota")
 
     /**
      * Tries each model that has quota left, and goes round once more if one of them was only busy. [key] is asked for before
      * every request and gives null when the audio may no longer be sent. Fails only with [GeminiException].
+     *
+     * With a model [chosen] by the user no other is ever tried, because another may cost more.
      */
     suspend fun transcribe(
-        key: suspend () -> String?, audio: AudioFile, layout: Layout, durationMs: Long, progress: (Float) -> Unit,
+        key: suspend () -> String?, audio: AudioFile, layout: Layout, durationMs: Long, chosen: String? = null, progress: (Float) -> Unit,
     ): GeminiResult {
         var failure: GeminiException? = null
         var uploaded: String? = null
         for (round in 0..1) {
-            for (model in MODELS) {
+            // Also seen between the rounds: a model put in its place may have answered in the first.
+            if (isRefused(chosen)) throw GeminiException(Kind.MODEL_REFUSED, "Refused before")
+            for (model in toTry(chosen)) {
                 if (!quota.available(model)) continue
+                var answer: GeminiAnswer? = null
                 try {
                     if (audio.size > INLINE_LIMIT && uploaded == null) uploaded = upload(allowed(key), audio)
-                    return GeminiResult(model, ask(allowed(key), model, audio, uploaded, layout, durationMs, progress))
+                    val allowed = allowed(key)
+                    answer = GeminiAnswer()
+                    ask(allowed, model, audio, uploaded, layout, durationMs, answer, progress)
+                    return GeminiResult(answer.replacing(chosen) ?: model, answer.turns())
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     val problem = e as? GeminiException
                         ?: GeminiException(if (e is IOException) Kind.BUSY else Kind.NO_ANSWER, e.javaClass.simpleName)
+                    // Without an answer to look at, the upload failed, which says nothing about the model.
+                    if (chosen != null && answer != null && problem.refusesModel) {
+                        catalogue.refuse(chosen)
+                        throw GeminiException(Kind.MODEL_REFUSED, problem.message.orEmpty())
+                    }
                     when (problem.kind) {
                         Kind.DAY_QUOTA -> quota.usedUpToday(model)
                         Kind.MINUTE_QUOTA -> quota.usedUpThisMinute(model)
                         // That a model was busy says more about trying again than what the others made of the call.
                         Kind.BUSY -> failure = problem
                         Kind.NO_ANSWER -> if (failure == null) failure = problem
-                        Kind.BAD_KEY, Kind.FATAL, Kind.NOT_ALLOWED -> throw problem
+                        Kind.BAD_KEY, Kind.FATAL, Kind.NOT_ALLOWED, Kind.MODEL_REFUSED -> throw problem
                     }
+                } finally {
+                    // The answer in hand is done and paid for, and is the last of its kind.
+                    if (answer?.replacing(chosen) != null) catalogue.refuse(model)
                 }
             }
             if (round == 1 || failure?.kind != Kind.BUSY) break
             delay(overloadWaitMs)
         }
-        throw blockedUntil()?.let(::quotaFailure) ?: failure ?: GeminiException(Kind.BUSY, "No model could be asked")
+        throw blockedUntil(chosen)?.let(::quotaFailure) ?: failure ?: GeminiException(Kind.BUSY, "No model could be asked")
     }
+
+    /** The model that Google itself has put in place of the [chosen] one, as it does with some that it retires. */
+    private fun GeminiAnswer.replacing(chosen: String?) = version?.takeIf { chosen != null && isOtherModel(chosen, it) }
 
     private suspend fun allowed(key: suspend () -> String?): String = try {
         key() ?: throw GeminiException(Kind.NOT_ALLOWED, "Gemini is off")
@@ -118,20 +161,19 @@ internal class GeminiEngine(
     }
 
     private suspend fun ask(
-        key: String, model: String, audio: AudioFile, uploaded: String?, layout: Layout, durationMs: Long, progress: (Float) -> Unit,
-    ): List<GeminiTurn> {
+        key: String, model: String, audio: AudioFile, uploaded: String?, layout: Layout, durationMs: Long,
+        answer: GeminiAnswer, progress: (Float) -> Unit,
+    ) {
         val request = Request.Builder().url("$baseUrl/v1beta/models/$model:streamGenerateContent?alt=sse").header(KEY, key)
             .post(if (uploaded != null) question(layout, audio, uploaded).toString().toRequestBody(JSON) else InlineAudio(audio, layout))
             .build()
-        return client.fetch(request) { response ->
+        client.fetch(request) { response ->
             if (!response.isSuccessful) throw geminiFailure(response.code, response.peekBody(16_384).string())
-            val answer = GeminiAnswer()
             val lines = response.body.source()
             while (true) {
                 answer.line(lines.readUtf8Line() ?: break)
                 answer.reached()?.let { if (durationMs > 0) progress((it * 1000 / durationMs).coerceIn(0f, 1f)) }
             }
-            answer.turns()
         }
     }
 
@@ -152,17 +194,17 @@ internal class GeminiEngine(
                 override fun contentLength() = audio.size
                 override fun writeTo(sink: BufferedSink) { audio.open().source().use { sink.writeAll(it) } }
             }).build()
-        var file = client.fetch(send) { it.file().getValue("file").jsonObject }
+        var file = client.fetch(send) { it.json().getValue("file").jsonObject }
         repeat(60) {
             if (file["state"]?.jsonPrimitive?.content != "PROCESSING") return file.getValue("uri").jsonPrimitive.content
             delay(5_000)
             val name = file.getValue("name").jsonPrimitive.content
-            file = client.fetch(Request.Builder().url("$baseUrl/v1beta/$name").header(KEY, key).build()) { it.file() }
+            file = client.fetch(Request.Builder().url("$baseUrl/v1beta/$name").header(KEY, key).build()) { it.json() }
         }
         throw GeminiException(Kind.BUSY, "The upload was not processed in time")
     }
 
-    private fun Response.file(): JsonObject {
+    private fun Response.json(): JsonObject {
         if (!isSuccessful) throw geminiFailure(code, peekBody(16_384).string())
         return Json.parseToJsonElement(body.string()).jsonObject
     }
@@ -195,6 +237,7 @@ internal class GeminiEngine(
     companion object {
         val MODELS = listOf("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash")
         private const val KEY = "x-goog-api-key"
+        private const val MAX_PAGES = 10
         private const val INLINE_LIMIT = 14L * 1024 * 1024
         private const val AUDIO_GOES_HERE = "@audio@"
         private val JSON = "application/json".toMediaType()
@@ -238,7 +281,7 @@ internal class GeminiEngine(
             putJsonObject("generationConfig") {
                 put("temperature", 0)
                 // A long call is a long answer: room for all of it, and little spent on thinking first.
-                put("maxOutputTokens", 65536)
+                put("maxOutputTokens", MAX_OUTPUT_TOKENS)
                 putJsonObject("thinkingConfig") { put("thinkingLevel", "low") }
                 put("responseMimeType", "application/json")
                 putJsonObject("responseSchema") {

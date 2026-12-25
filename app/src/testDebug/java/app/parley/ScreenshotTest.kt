@@ -39,6 +39,8 @@ import app.parley.core.AppUpdate
 import app.parley.core.BackupProblem
 import app.parley.core.BackupState
 import app.parley.core.GeminiKeyCheck
+import app.parley.core.GeminiModel
+import app.parley.core.GeminiModels
 import app.parley.core.InstallStep
 import app.parley.core.LearnedWord
 import app.parley.core.ModelState
@@ -426,6 +428,21 @@ class ScreenshotTest(private val variant: Variant) {
         shoot("gemini-drive-setting")
         compose.onNodeWithText(text(R.string.gemini_drive)).performClick()
         shoot("gemini-drive-agree")
+    }
+
+    @Test fun geminiModel() {
+        graph.transcription.geminiKeySet.value = true
+        val listed = listOf(GeminiModel("gemini-3.8-flash", "Gemini 3.8 Flash"), GeminiModel("gemini-4-carbon", "Gemini 4 Carbon"))
+        graph.transcription.geminiModels.value = GeminiModels(listed, refused = setOf("gemini-4-carbon"))
+        graph.settings.settings.update { it.copy(geminiEnabled = true, geminiModel = "gemini-4-carbon") }
+        val viewModel = SettingsViewModel(graph)
+        val updates = UpdateViewModel(graph)
+        show { SettingsRoute(viewModel, updates, {}, {}, {}, {}) }
+        Thread.sleep(400)
+        compose.onNodeWithText(text(R.string.gemini_model)).performScrollTo()
+        shoot("gemini-model-setting")
+        compose.onNodeWithText(text(R.string.gemini_model)).performClick()
+        shoot("gemini-model-choice")
     }
 
     @Test fun geminiForOneCallInDrive() {

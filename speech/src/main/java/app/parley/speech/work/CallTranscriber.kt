@@ -65,6 +65,8 @@ internal class UnreadableAudio(cause: Exception) : Exception(cause.javaClass.sim
 internal class GeminiConsent(
     /** Without it the phone's own model does the work as usual, even where Gemini's failure would leave things as they are. */
     val elsePhone: Boolean = false,
+    /** The model the user has chosen, or null for our own choice. */
+    val model: suspend () -> String? = { null },
     /** Asked again right before any audio leaves the phone. fromDrive: the audio was downloaded for this. */
     val mayAsk: suspend (fromDrive: Boolean) -> Boolean,
 )
@@ -180,7 +182,7 @@ internal class CallTranscriber(
         private suspend fun askGemini(): GeminiResult {
             report(TranscriptionPhase.ASKING_GEMINI, 10)
             try {
-                return gemini.transcribe({ if (consent.mayAsk(fromDrive)) geminiKey.read() else null }, open(uri), pcm.layout, pcm.durationMs) {
+                return gemini.transcribe({ if (consent.mayAsk(fromDrive)) geminiKey.read() else null }, open(uri), pcm.layout, pcm.durationMs, consent.model()) {
                     report(TranscriptionPhase.ASKING_GEMINI, 10 + (55 * it).toInt())
                 }
             } catch (e: GeminiException) {

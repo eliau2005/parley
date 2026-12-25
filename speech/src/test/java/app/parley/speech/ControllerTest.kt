@@ -13,11 +13,14 @@ import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.parley.core.GeminiKeyCheck
+import app.parley.core.GeminiModel
+import app.parley.core.GeminiModels
 import app.parley.core.Engine
 import app.parley.core.ModelState
 import app.parley.core.Speaker
 import app.parley.core.TranscribeWhen
 import app.parley.core.TranscriptStatus
+import app.parley.speech.gemini.GeminiCatalogue
 import app.parley.speech.gemini.GeminiEngine
 import app.parley.speech.gemini.GeminiKeyStore
 import app.parley.speech.gemini.GeminiQuota
@@ -186,7 +189,8 @@ class ControllerTest {
         })
         val db = SpeechDb(app, File(home, "db"))
         val quota = GeminiQuota(File(home, "quota"))
-        val gemini = GeminiEngine(OkHttpClient(), quota, server.url("/").toString().trimEnd('/'))
+        val catalogue = GeminiCatalogue(File(home, "gemini-models"))
+        val gemini = GeminiEngine(OkHttpClient(), quota, catalogue, server.url("/").toString().trimEnd('/'))
         val voices = VoiceBook(db, library)
         val queue = RequestQueue(db)
         val scratch = ScratchStore(File(home, "parts"))
@@ -196,7 +200,7 @@ class ControllerTest {
         )
         val controller = SpeechController(
             library, library.asTranscripts, settings, queue, runner, SpeechWork { WorkManager.getInstance(app) }, ModelStore(File(home, "models"), OkHttpClient()),
-            voices, scratch, gemini, key, quota, scope,
+            voices, scratch, gemini, key, quota, catalogue, scope,
         )
         server.enqueue(MockResponse.Builder().headersDelay(1, TimeUnit.SECONDS).build())
         val leaving = launch(Dispatchers.Default) { controller.setGeminiKey("secret") }
@@ -207,6 +211,18 @@ class ControllerTest {
         server.enqueue(MockResponse())
         assertEquals(GeminiKeyCheck.VALID, controller.setGeminiKey(" secret "))
         assertEquals("secret", key.read())
+
+        val list = """{"models":[{"name":"models/gemini-9-pro","displayName":"Nine","supportedGenerationMethods":["generateContent"]}]}"""
+        server.enqueue(MockResponse.Builder().body(list).build())
+        assertTrue(controller.refreshGeminiModels())
+        assertEquals(listOf(GeminiModel("gemini-9-pro", "Nine")), controller.geminiModels.value.listed)
+        // Asked at most once a day.
+        assertTrue(controller.refreshGeminiModels())
+        assertEquals(3, server.requestCount)
+        controller.clearGeminiKey()
+        assertEquals(GeminiModels(), controller.geminiModels.value)
+        assertFalse("nothing is sent without a key", controller.refreshGeminiModels())
+        assertEquals(3, server.requestCount)
         server.close()
         db.close()
     }

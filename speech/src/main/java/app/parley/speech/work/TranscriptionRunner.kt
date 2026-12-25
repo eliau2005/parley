@@ -54,8 +54,13 @@ internal data class PassEnd(
     val quotaAt: Instant? = null,
 )
 
-/** When Gemini has quota again, or null when it has some now. */
-internal fun interface GeminiAvailability { fun blockedUntil(): Instant? }
+/** Whether Gemini can be asked, with the model the user has chosen or, for null, with our own. */
+internal fun interface GeminiAvailability {
+    /** When there is quota again, or null when there is some now. */
+    fun blockedUntil(model: String?): Instant?
+    /** Google does not let the user have the model. Only another choice helps. */
+    fun isRefused(model: String?): Boolean = false
+}
 
 /** Transcribes one recording at a time, whichever worker asks, and saves after each. */
 internal class TranscriptionRunner(
@@ -307,7 +312,8 @@ internal class TranscriptionRunner(
         _state.update { TranscriptionState(it.current?.takeIf { job -> job.recordingId == now }, requests + rest, reason, it.failures) }
     }
 
-    private suspend fun noEngine() = !engines.present && !(geminiKeySet() && settings.current().geminiEnabled)
+    private suspend fun noEngine() = !engines.present &&
+        settings.current().let { !(geminiKeySet() && it.geminiEnabled) || gemini.isRefused(it.geminiModel) }
 
     private suspend fun process(request: Request, pass: Pass): Outcome = coroutineScope {
         val job = async { attempt(request) }
@@ -346,7 +352,12 @@ internal class TranscriptionRunner(
             return giveUp(request, TranscriptionFailure.GEMINI_OTHER)
         }
         if (plan.isEmpty()) return Outcome.Waiting(WaitingFor.MODEL.takeIf { request.engine != Engine.GEMINI || !request.replaces })
-        val blocked = if (Engine.GEMINI in plan) gemini.blockedUntil() else null
+        val refused = Engine.GEMINI in plan && gemini.isRefused(now.geminiModel)
+        if (refused) {
+            plan = plan - Engine.GEMINI
+            if (plan.isEmpty()) return withoutModel(request)
+        }
+        val blocked = if (Engine.GEMINI in plan) gemini.blockedUntil(now.geminiModel) else null
         if (blocked != null) {
             plan = plan - Engine.GEMINI
             if (plan.isEmpty()) {
@@ -369,7 +380,7 @@ internal class TranscriptionRunner(
         try {
             // A saved part is progress: a long call may be interrupted any number of times.
             val parts = scratch.open(id) { queue.setAttempts(id, 1) }
-            val consent = GeminiConsent(elsePhone = ready && request.engine == null) { fromDrive ->
+            val consent = GeminiConsent(elsePhone = ready && request.engine == null, { settings.current().geminiModel }) { fromDrive ->
                 if (fromDrive) foundInDrive += id
                 geminiKeySet() && mayAskGemini(request.engine, request.fromDrive, settings.current(), fromDrive)
             }
@@ -385,7 +396,7 @@ internal class TranscriptionRunner(
                 finished(request)
                 return Outcome.Done
             }
-            return afterSave(request, blocked, result.geminiFailure)
+            return afterSave(request, result.geminiFailure?.kind ?: Kind.MODEL_REFUSED.takeIf { refused } ?: Kind.DAY_QUOTA.takeIf { blocked != null })
         } catch (e: Throwable) {
             currentCoroutineContext().job.let { if (it.isCancelled) withContext(NonCancellable) { putBack(request) } }
             currentCoroutineContext().ensureActive()
@@ -399,9 +410,20 @@ internal class TranscriptionRunner(
     private suspend fun refusedFromDrive(request: Request) = request.engine == Engine.GEMINI && request.recordingId in foundInDrive &&
         !mayAskGemini(request.engine, request.fromDrive, settings.current(), fromDrive = true)
 
+    /**
+     * Google does not let the user have the chosen model, and there is no other engine. An existing transcript stays; a call
+     * without one waits for the phone's own model or another choice.
+     */
+    private suspend fun withoutModel(request: Request): Outcome {
+        if (request.replaces) return giveUp(request, TranscriptionFailure.GEMINI_MODEL)
+        fail(request.recordingId, TranscriptionFailure.GEMINI_MODEL)
+        return Outcome.Waiting(WaitingFor.MODEL)
+    }
+
     /** Trouble that has nothing to do with the recording does not count against it. */
     private suspend fun afterFailure(request: Request, e: Throwable): Outcome {
         val id = request.recordingId
+        if (e is GeminiException && e.kind == Kind.MODEL_REFUSED) return withoutModel(request).also { if (it is Outcome.Waiting) putBack(request) }
         val outcome: Outcome? = when (e) {
             is UnreachableAudio -> {
                 unreachable += id
@@ -431,20 +453,21 @@ internal class TranscriptionRunner(
     }
 
     /** What to do about a failure of Gemini that is not about the call, or null when it is. */
-    private fun afterGemini(kind: Kind): Outcome? = when (kind) {
-        Kind.DAY_QUOTA, Kind.MINUTE_QUOTA -> gemini.blockedUntil()?.let { Outcome.NeedsQuota(it) } ?: Outcome.TryLater()
+    private suspend fun afterGemini(kind: Kind): Outcome? = when (kind) {
+        Kind.DAY_QUOTA, Kind.MINUTE_QUOTA -> gemini.blockedUntil(settings.current().geminiModel)?.let { Outcome.NeedsQuota(it) } ?: Outcome.TryLater()
         Kind.BUSY, Kind.NOT_ALLOWED -> Outcome.TryLater()
         // Only another key helps, and entering one starts the queue again.
         Kind.BAD_KEY -> {
             keyRefused = true
             Outcome.Waiting(null)
         }
-        Kind.NO_ANSWER, Kind.FATAL -> null
+        Kind.NO_ANSWER, Kind.FATAL, Kind.MODEL_REFUSED -> null
     }
 
     private fun Kind.failure() = when (this) {
         Kind.DAY_QUOTA, Kind.MINUTE_QUOTA -> TranscriptionFailure.GEMINI_QUOTA
         Kind.BAD_KEY -> TranscriptionFailure.GEMINI_KEY
+        Kind.MODEL_REFUSED -> TranscriptionFailure.GEMINI_MODEL
         else -> TranscriptionFailure.GEMINI_OTHER
     }
 
@@ -477,10 +500,9 @@ internal class TranscriptionRunner(
 
     /**
      * Asked by hand for Gemini and served by the phone, because Gemini was out of reach: the call has a transcript now, and
-     * the request stays until Gemini has answered it.
+     * the request stays until Gemini has answered it. [kind]: why Gemini did not, or null when it did or was not asked.
      */
-    private fun afterSave(request: Request, blocked: Instant?, failure: GeminiException?): Outcome {
-        val kind = failure?.kind ?: Kind.DAY_QUOTA.takeIf { blocked != null }
+    private suspend fun afterSave(request: Request, kind: Kind?): Outcome {
         if (request.engine == Engine.GEMINI && kind != null) {
             fail(request.recordingId, kind.failure())
             afterGemini(kind)?.let { later ->

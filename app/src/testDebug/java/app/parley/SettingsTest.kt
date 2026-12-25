@@ -7,11 +7,14 @@ import app.parley.core.BackupProblem
 import app.parley.core.BackupState
 import app.parley.core.ConnectStep
 import app.parley.core.GeminiKeyCheck
+import app.parley.core.GeminiModel
+import app.parley.core.GeminiModels
 import app.parley.core.Settings
 import app.parley.fake.FakeAppGraph
 import app.parley.onboarding.OnboardingStep
 import app.parley.onboarding.OnboardingViewModel
 import app.parley.settings.GeminiDialog
+import app.parley.settings.ModelList
 import app.parley.settings.SettingsViewModel
 import app.parley.settings.appLanguage
 import app.parley.ui.common.QuietUriHandler
@@ -94,6 +97,28 @@ class SettingsTest {
         agreeToBoth()
         viewModel.removeGeminiKey()
         assertFalse(settings.geminiEnabled || settings.geminiFromDrive)
+    }
+
+    @Test fun `choosing a model reaches the schedule, and ends with the key`() = runTest {
+        val viewModel = SettingsViewModel(graph)
+        viewModel.acceptGemini("right")
+        graph.transcription.geminiModels.value = GeminiModels(listOf(GeminiModel("gemini-9", "Nine")), refused = setOf("gemini-9"))
+        val before = graph.transcription.rescheduled
+        viewModel.setGeminiModel("gemini-9")
+        assertEquals("gemini-9", settings.geminiModel)
+        assertTrue("choosing it again tries it again", graph.transcription.geminiModels.value.refused.isEmpty())
+        assertEquals(before + 1, graph.transcription.rescheduled)
+
+        graph.transcription.modelsReachable = false
+        viewModel.refreshGeminiModels()
+        val offline = viewModel.state.first { !it.loading }
+        assertEquals(ModelList.UNREACHABLE, offline.modelList)
+        assertEquals("the last list stays", 1, offline.geminiModels.listed.size)
+
+        viewModel.setGemini(false)
+        assertEquals("gemini-9", settings.geminiModel)
+        viewModel.removeGeminiKey()
+        assertEquals(null, settings.geminiModel)
     }
 
     @Test fun `cancelling while the key is checked turns nothing on`() {
