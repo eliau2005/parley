@@ -1,15 +1,19 @@
 package app.parley.speech
 
 import app.parley.core.GeminiKeyCheck
+import app.parley.core.GeminiModel
+import app.parley.core.GeminiModels
 import app.parley.speech.audio.Layout
 import app.parley.speech.gemini.AudioFile
 import app.parley.speech.gemini.GeminiAnswer
+import app.parley.speech.gemini.GeminiCatalogue
 import app.parley.speech.gemini.GeminiEngine
 import app.parley.speech.gemini.GeminiException
 import app.parley.speech.gemini.GeminiKeyStore
 import app.parley.speech.gemini.GeminiQuota
 import app.parley.speech.gemini.GeminiTurn
 import app.parley.speech.gemini.SecretBox
+import app.parley.speech.gemini.isOtherModel
 import app.parley.speech.gemini.nameTurns
 import app.parley.speech.voice.VoiceTrack
 import kotlinx.coroutines.runBlocking
@@ -49,9 +53,12 @@ class GeminiTest {
     @After fun stop() = server.close()
 
     private fun quota() = GeminiQuota(File(folder.root, "quota.json")) { now }
-    private fun engine() = GeminiEngine(OkHttpClient(), quota(), server.url("/").toString().trimEnd('/'), overloadWaitMs = 1)
+    private fun catalogue() = GeminiCatalogue(File(folder.root, "models.json")) { now }
+    private fun engine() = GeminiEngine(OkHttpClient(), quota(), catalogue(), server.url("/").toString().trimEnd('/'), overloadWaitMs = 1)
     private fun file(size: Long = audio.size.toLong()) = AudioFile(size, "audio/ogg") { audio.inputStream() }
-    private fun ask(file: AudioFile = file()) = runBlocking { engine().transcribe({ "secret" }, file, Layout.MIX, 60_000) {} }
+    private fun ask(file: AudioFile = file(), chosen: String? = null) =
+        runBlocking { engine().transcribe({ "secret" }, file, Layout.MIX, 60_000, chosen) {} }
+    private fun failure(chosen: String?) = assertThrows(GeminiException::class.java) { ask(chosen = chosen) }.kind
 
     private fun event(text: String, finish: String? = null) =
         """data: {"candidates":[{"content":{"parts":[{"text":${JsonPrimitive(text)}}]}${finish?.let { ""","finishReason":"$it"""" }.orEmpty()}}]}"""
@@ -143,9 +150,9 @@ class GeminiTest {
     @Test fun aMinutesQuotaIsNotADays() {
         repeat(3) { refuse(429, """{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel"}""") }
         assertEquals(GeminiException.Kind.MINUTE_QUOTA, assertThrows(GeminiException::class.java) { ask() }.kind)
-        assertEquals(now.plusSeconds(60), engine().blockedUntil())
+        assertEquals(now.plusSeconds(60), engine().blockedUntil(null))
         now = now.plusSeconds(61)
-        assertNull(engine().blockedUntil())
+        assertNull(engine().blockedUntil(null))
     }
 
     @Test fun turningItOffBetweenModelsStopsTheAudio() {
@@ -211,6 +218,120 @@ class GeminiTest {
         assertEquals(GeminiKeyCheck.NO_NETWORK, engine().check("k"))
     }
 
+    @Test fun aChosenModelIsTheOnlyOneAsked() {
+        good()
+        assertEquals(CHOSEN, ask(chosen = CHOSEN).model)
+        refuse(429, """{"quotaId":"GenerateRequestsPerDayPerProjectPerModel"}""")
+        assertEquals(GeminiException.Kind.DAY_QUOTA, failure(CHOSEN))
+        assertEquals("nothing is sent before the quota renews", GeminiException.Kind.DAY_QUOTA, failure(CHOSEN))
+        assertEquals(Instant.parse("2026-01-11T08:00:00Z"), engine().blockedUntil(CHOSEN))
+        assertNull("the others are not affected", engine().blockedUntil(null))
+        now = Instant.parse("2026-01-11T08:00:00Z")
+        refuse(503); refuse(503)
+        assertEquals(GeminiException.Kind.BUSY, failure(CHOSEN))
+        answer(event("", "SAFETY"))
+        assertEquals(GeminiException.Kind.NO_ANSWER, failure(CHOSEN))
+        assertFalse(engine().isRefused(CHOSEN))
+        assertEquals(List(5) { CHOSEN }, models())
+    }
+
+    @Test fun aRefusedChoiceIsNotAskedAgainUntilChosenAnew() {
+        val refusals = listOf(
+            404 to "", 402 to "", 429 to "Quota exceeded for metric: x, limit: 0, model: y", 400 to """{"status":"FAILED_PRECONDITION"}""",
+            400 to "Audio input modality is not enabled for models/y",
+        )
+        for ((code, body) in refusals) {
+            val before = server.requestCount
+            refuse(code, body)
+            assertEquals("$code $body", GeminiException.Kind.MODEL_REFUSED, failure(CHOSEN))
+            // Also by the next process.
+            assertEquals(GeminiException.Kind.MODEL_REFUSED, failure(CHOSEN))
+            assertEquals(before + 1, server.requestCount)
+            catalogue().forgetRefusals()
+            assertFalse(engine().isRefused(CHOSEN))
+        }
+        refuse(400, "The audio is broken")
+        assertEquals("this may be about the call", GeminiException.Kind.NO_ANSWER, failure(CHOSEN))
+        refuse(429, "Quota exceeded for metric: x, limit: 20, model: y")
+        assertEquals(GeminiException.Kind.DAY_QUOTA, failure(CHOSEN))
+    }
+
+    @Test fun automaticGoesOnPastARefusingModel() {
+        refuse(404); refuse(429, "limit: 0"); good()
+        assertEquals("gemini-3.5-flash", ask().model)
+        assertTrue(catalogue().models.value.refused.isEmpty())
+        assertFalse(quota().available("gemini-3.6-flash"))
+    }
+
+    @Test fun aFailedUploadSaysNothingAboutTheModel() {
+        refuse(404)
+        val large = ByteArray(15 * 1024 * 1024)
+        assertThrows(GeminiException::class.java) { ask(AudioFile(large.size.toLong(), "audio/ogg") { large.inputStream() }, CHOSEN) }
+        assertFalse(engine().isRefused(CHOSEN))
+    }
+
+    @Test fun anotherModelInPlaceOfTheChosenOneIsNoticed() {
+        val turns = event("""[{"start":1,"speaker":"a","text":"x"}]""", "STOP").dropLast(1)
+        answer("$turns,\"modelVersion\":\"$CHOSEN-001\"}")
+        assertEquals(CHOSEN, ask(chosen = CHOSEN).model)
+        assertFalse(engine().isRefused(CHOSEN))
+        answer("$turns,\"modelVersion\":\"gemini-9-ultra\"}")
+        assertEquals("the transcript says who made it", "gemini-9-ultra", ask(chosen = CHOSEN).model)
+        assertEquals(GeminiException.Kind.MODEL_REFUSED, failure(CHOSEN))
+        assertEquals(2, server.requestCount)
+        // Cut off by an overload, it is not asked a second time.
+        catalogue().forgetRefusals()
+        answer("$turns,\"modelVersion\":\"gemini-9-ultra\"}", """data: {"error":{"code":503}}""")
+        assertEquals(GeminiException.Kind.MODEL_REFUSED, failure(CHOSEN))
+        assertEquals(3, server.requestCount)
+        // Our own chain knows its models and is not affected.
+        answer("$turns,\"modelVersion\":\"gemini-9-ultra\"}")
+        assertEquals("gemini-3.8-flash", ask().model)
+    }
+
+    @Test fun versionsOfAModelAreThatModel() {
+        for (version in listOf("gemini-9-pro", "models/gemini-9-pro", "gemini-9-pro-001", "gemini-9-pro-preview-09-2026", "gemini-9-pro-11-2026")) {
+            assertFalse(version, isOtherModel("gemini-9-pro", version))
+        }
+        assertFalse(isOtherModel("gemini-9-pro-preview", "gemini-9-pro"))
+        assertTrue(isOtherModel("gemini-9-flash", "gemini-9-flash-lite"))
+        assertTrue(isOtherModel("gemini-9-flash", "gemini-10-flash"))
+    }
+
+    private fun entry(id: String, methods: String = "generateContent", room: Int = 65536) =
+        """{"name":"models/$id","displayName":"Name of $id","outputTokenLimit":$room,"supportedGenerationMethods":["$methods"]}"""
+
+    @Test fun onlyModelsThatCanTranscribeAreListed() = runBlocking {
+        val unfit = listOf(
+            "gemini-transcribe-1", "gemini-3.5-transcribe", "gemini-3.8-flash-tts", "gemini-3.1-flash-image", "gemini-4-live", "gemini-embedding-2",
+            "gemini-flash-latest", "gemini-omni-1.2-flash", "gemini-nano-banana-3", "gemini-2.5-flash", "gemini-3-flash-preview", "gemma-4", "lyria-4",
+        )
+        val first = unfit.map { entry(it) } + entry("gemini-3.8-flash") + entry("gemini-4-neon", "embedContent") + entry("gemini-3-tiny", room = 8192)
+        answer("""{"models":[${first.joinToString()}],"nextPageToken":"a b"}""")
+        answer("""{"models":[${entry("gemini-4-carbon", room = 1_048_576)},{"name":"models/gemini-9","supportedGenerationMethods":["generateContent"]}]}""")
+        val listed = engine().models("secret")
+        assertEquals(listOf("gemini-3.8-flash", "gemini-4-carbon", "gemini-9"), listed.map { it.id })
+        assertEquals(listOf("Name of gemini-3.8-flash", "Name of gemini-4-carbon", "gemini-9"), listed.map { it.name })
+        assertEquals("secret", server.takeRequest().headers["x-goog-api-key"])
+        val second = server.takeRequest()
+        assertEquals("a b", second.url.queryParameter("pageToken"))
+        assertFalse("secret" in second.url.toString())
+    }
+
+    @Test fun theListOutlivesTheProcessAndAgesAfterADay() {
+        val listed = listOf(GeminiModel(CHOSEN, "Nine"))
+        assertFalse(catalogue().isFresh())
+        catalogue().save(listed)
+        catalogue().refuse(CHOSEN)
+        assertEquals(GeminiModels(listed, setOf(CHOSEN)), catalogue().models.value)
+        assertTrue(catalogue().isFresh())
+        now = now.plusSeconds(86_400)
+        assertFalse(catalogue().isFresh())
+        assertEquals("still there when offline", listed, catalogue().models.value.listed)
+        File(folder.root, "models.json").writeText("{")
+        assertEquals(GeminiModels(), catalogue().models.value)
+    }
+
     @Test fun keyIsStoredOnlySealed() {
         val file = File(folder.root, "key")
         val box = object : SecretBox {
@@ -250,4 +371,6 @@ class GeminiTest {
         val turns = listOf(GeminiTurn(0f, "a", "x"), GeminiTurn(2f, "b", "y"), GeminiTurn(4f, "a", "z"))
         assertEquals(listOf(true, false, true), nameTurns(turns, VoiceTrack.NONE, 5_000).map { it.first })
     }
+
+    private companion object { const val CHOSEN = "gemini-9-pro" }
 }

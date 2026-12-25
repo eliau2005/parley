@@ -18,6 +18,7 @@ import app.parley.core.WaitingFor
 import app.parley.speech.gemini.GeminiException
 import app.parley.speech.voice.CallVoices
 import app.parley.speech.voice.VoiceBook
+import app.parley.speech.work.GeminiAvailability
 import app.parley.speech.work.GeminiConsent
 import app.parley.speech.work.NoRoom
 import app.parley.speech.work.PassEnd
@@ -69,6 +70,11 @@ class RunnerTest {
     private val network = FakeNetwork()
     private var keySet = false
     private var blocked: Instant? = null
+    private var refusedModel: String? = null
+    private val availability = object : GeminiAvailability {
+        override fun blockedUntil(model: String?) = blocked
+        override fun isRefused(model: String?) = model != null && model == refusedModel
+    }
     private var endedFromOutside = false
     private var consent = GeminiConsent { false }
     private val library = FakeLibrary(
@@ -92,7 +98,7 @@ class RunnerTest {
             work(r, engines, scratch)
         }
         TranscriptionRunner(
-            library, library.asTranscripts, settings, queue, transcriber, engines, { keySet }, { blocked }, voices, ScratchStore(parts), network,
+            library, library.asTranscripts, settings, queue, transcriber, engines, { keySet }, availability, voices, ScratchStore(parts), network,
             { endedFromOutside },
         )
     }
@@ -263,6 +269,56 @@ class RunnerTest {
         work = { r, _, _ -> said(r) }
         runner.run(backlog = false)
         assertEquals(0, queue.size())
+    }
+
+    /** Google turns the chosen model down at the first call that goes to it. */
+    private suspend fun chooseModelThatIsRefused() {
+        keySet = true
+        settings.update { it.copy(geminiEnabled = true, geminiModel = "gone") }
+        work = { r, plan, _ ->
+            plans += plan
+            assertEquals(settings.current().geminiModel, consent.model())
+            if (Engine.GEMINI in plan && settings.current().geminiModel == "gone") {
+                refusedModel = "gone"
+                if (Engine.ON_DEVICE !in plan) throw gemini(GeminiException.Kind.MODEL_REFUSED)
+                Transcribed(transcript(r.id, Speaker.ME), null, gemini(GeminiException.Kind.MODEL_REFUSED))
+            } else said(r)
+        }
+    }
+
+    @Test fun phoneStepsInForARefusedModelOnlyWhereThereIsNoTranscript() = runBlocking {
+        chooseModelThatIsRefused()
+        library.asTranscripts.save(transcript("mid", Speaker.OTHER))
+        add("mid", Engine.GEMINI)
+        add("old", Engine.GEMINI)
+        assertEquals(fine, runner.run(backlog = true))
+        assertEquals("the old transcript stays", Speaker.OTHER, library.asTranscripts.get("mid")!!.turns[0].speaker)
+        assertEquals(TranscriptionFailure.GEMINI_MODEL, runner.state.value.failures["mid"])
+        assertEquals(TranscriptionFailure.GEMINI_MODEL, runner.state.value.failures["old"])
+        assertEquals(DONE, library.status("old"))
+        assertEquals(DONE, library.status("new"))
+        assertEquals("nothing waits for a model that will not come back", 0, queue.size())
+        assertEquals(1, plans.count { Engine.GEMINI in it })
+        // Known beforehand, it ends at once and says why.
+        add("mid", Engine.GEMINI)
+        val before = served.size
+        assertEquals(fine, runner.run(backlog = false))
+        assertEquals(before, served.size)
+        assertEquals(TranscriptionFailure.GEMINI_MODEL, runner.state.value.failures["mid"])
+        assertEquals(DONE, library.status("mid"))
+    }
+
+    @Test fun withoutAnyOtherEngineCallsWaitForAnotherChoice() = runBlocking {
+        chooseModelThatIsRefused()
+        engines.ready = false
+        add("mid", null, Priority.NEW_CALL)
+        repeat(4) { assertEquals(fine, runner.run(backlog = true)) }
+        assertEquals("only the first is sent", 1, served.size)
+        assertEquals(WaitingFor.MODEL, runner.state.value.waitingFor)
+        assertTrue(library.rows.value.values.none { it.transcriptStatus == FAILED })
+        settings.update { it.copy(geminiModel = null) }
+        runner.run(backlog = true)
+        assertTrue(library.rows.value.values.all { it.transcriptStatus == DONE })
     }
 
     @Test fun turningGeminiOffIsSeenDuringTheCall() = runBlocking {

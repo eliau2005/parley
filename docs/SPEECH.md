@@ -52,8 +52,25 @@ read timeout 75 s; finish reasons SAFETY/OTHER/… are retryable, MAX_TOKENS is 
 `GeminiEngine` and `GeminiAnswer`. Speaker labels for a mix come from our own voice
 identification, not from Gemini's guess of who is the user.
 
+### A model chosen by the user
+Automatic is the chain above. A chosen model is the only one asked: no other Gemini model steps in, because it may cost more.
+- **Out of quota**: as with the chain, the phone transcribes calls without a transcript, and the rest wait for the quota.
+- **Refused** (404, 402, a 429 with `limit: 0`, `FAILED_PRECONDITION`, or a 400 saying the model does not do this): not asked again
+  until the user chooses anew. The phone transcribes calls without a transcript; others keep theirs. Settings and the call say why.
+- **Replaced**: Google answers some retired names with another model at that model's price. `modelVersion` in the answer shows
+  it. That one transcript is kept under the name of the model that made it, and then it counts as refused.
+
+The list comes from `GET /v1beta/models` with the user's key, at most once a day, and is kept for when there is no internet
+(`GeminiCatalogue`). It has no field for modalities, and being listed does not mean that the key may use a model. So specialised
+models are left out by name, and so are `gemini-transcribe-1` (drops parts of calls), the `latest` names and those that Google
+already answers with another model. Checked against Google's documentation on 2026-12-25. By then `gemini-3.5-flash` in the
+chain was already answered by `gemini-3.6-flash`.
+
 ## Can the recogniser learn from what it transcribes? (measured 2026-12-24, 25 regular calls, leave-one-out)
 Hotwords in the beam search, chosen only from the other calls. Disagreement with Gemini's transcript:
 no vocabulary 35.1%; 250 frequent words from Parley's own transcripts 34.6%; 108 words it had missed 34.9% (35.3% at
 twice the weight); contact names 35.1%. Too small to be worth it. Training on its own output would also teach it its own mistakes, and
 sherpa-onnx cannot train on the phone. What can teach it is the user's corrections, which Parley does not collect yet.
+
+## English and mixed calls
+The models compared, the numbers and the recommendation: [ENGLISH.md](ENGLISH.md).

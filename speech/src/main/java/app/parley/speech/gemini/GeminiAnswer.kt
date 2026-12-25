@@ -14,7 +14,11 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.abs
 
 /** Why Gemini gave no transcript. The message never holds anything from the call or the key. */
-internal class GeminiException(val kind: Kind, message: String) : Exception(message) {
+internal class GeminiException(
+    val kind: Kind, message: String,
+    /** Would every other call end the same way with this model? */
+    val refusesModel: Boolean = false,
+) : Exception(message) {
     enum class Kind {
         /** Every model is over its quota, for the day or just for a minute. */
         DAY_QUOTA, MINUTE_QUOTA,
@@ -25,6 +29,8 @@ internal class GeminiException(val kind: Kind, message: String) : Exception(mess
         /** Too long an answer. Other models have the same limit. */
         FATAL,
         BAD_KEY,
+        /** Google does not let this key use the model that the user chose. */
+        MODEL_REFUSED,
         /** Turned off, or the key removed, before the audio was sent. */
         NOT_ALLOWED,
     }
@@ -35,6 +41,10 @@ internal data class GeminiTurn(val start: Float, val speaker: String, val text: 
 /** Puts the answer together from the lines of the event stream. */
 internal class GeminiAnswer {
     private val text = StringBuilder()
+
+    /** The model that Google says has answered, which may not be the one that was asked. */
+    var version: String? = null
+        private set
 
     fun line(line: String) {
         if (!line.startsWith("data:")) return
@@ -47,6 +57,7 @@ internal class GeminiAnswer {
             val code = (error as? JsonObject)?.get("code")?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 500
             throw geminiFailure(code, error.toString())
         }
+        event["modelVersion"]?.jsonPrimitive?.contentOrNull?.let { version = it }
         val candidate = (event["candidates"] as? JsonArray)?.firstOrNull()?.jsonObject ?: return
         (candidate["content"] as? JsonObject)?.get("parts")?.jsonArray?.forEach { part ->
             // Thoughts are not part of the answer.
@@ -97,8 +108,19 @@ internal fun geminiFailure(status: Int, body: String): GeminiException {
         status >= 500 || status == 408 -> GeminiException.Kind.BUSY
         else -> GeminiException.Kind.NO_ANSWER
     }
-    return GeminiException(kind, "HTTP $status")
+    return GeminiException(kind, "HTTP $status", refusesModel(status, body))
 }
+
+/** Retired, without any free quota on a free key, only for paying projects, or not made for such a request. */
+private fun refusesModel(status: Int, body: String) = when (status) {
+    404, 402 -> true
+    429 -> NO_QUOTA_AT_ALL.containsMatchIn(body)
+    400 -> "FAILED_PRECONDITION" in body || NOT_FOR_THIS_MODEL.containsMatchIn(body)
+    else -> false
+}
+
+private val NO_QUOTA_AT_ALL = Regex("\\blimit: 0\\b(?!\\.)")
+private val NOT_FOR_THIS_MODEL = Regex("not (enabled|supported) (for|by|in|with) (this model|models?/)", RegexOption.IGNORE_CASE)
 
 /**
  * Decides whose each of Gemini's turns is from [track], our own record of who spoke when. Gemini's times are off by up to

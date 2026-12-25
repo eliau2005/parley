@@ -29,6 +29,7 @@ private val TRANSCRIBE_WHEN = stringPreferencesKey("transcribe_when")
 private val VOICE_RECOGNITION = booleanPreferencesKey("voice_recognition")
 private val GEMINI_ENABLED = booleanPreferencesKey("gemini_enabled")
 private val GEMINI_FROM_DRIVE = booleanPreferencesKey("gemini_from_drive")
+private val GEMINI_MODEL = stringPreferencesKey("gemini_model")
 private val CHECK_FOR_UPDATES = booleanPreferencesKey("check_for_updates")
 private val RECORDINGS_FOLDER = stringPreferencesKey("recordings_folder")
 private val EARLIER_FOLDERS = stringSetPreferencesKey("earlier_folders")
@@ -59,6 +60,7 @@ private fun read(p: Preferences): Settings {
         voiceRecognition = p[VOICE_RECOGNITION] ?: default.voiceRecognition,
         geminiEnabled = p[GEMINI_ENABLED] ?: default.geminiEnabled,
         geminiFromDrive = p[GEMINI_FROM_DRIVE] ?: default.geminiFromDrive,
+        geminiModel = p[GEMINI_MODEL],
         checkForUpdates = p[CHECK_FOR_UPDATES] ?: default.checkForUpdates,
         recordingsFolder = p[RECORDINGS_FOLDER]?.let(::folder) ?: default.recordingsFolder,
         earlierFolders = p[EARLIER_FOLDERS]?.map(::folder)?.toSet() ?: default.earlierFolders,
@@ -75,6 +77,7 @@ private fun MutablePreferences.write(s: Settings) {
     this[VOICE_RECOGNITION] = s.voiceRecognition
     this[GEMINI_ENABLED] = s.geminiEnabled
     this[GEMINI_FROM_DRIVE] = s.geminiFromDrive
+    s.geminiModel.let { if (it == null) remove(GEMINI_MODEL) else this[GEMINI_MODEL] = it }
     this[CHECK_FOR_UPDATES] = s.checkForUpdates
     this[RECORDINGS_FOLDER] = s.recordingsFolder.stored()
     this[EARLIER_FOLDERS] = s.earlierFolders.map { it.stored() }.toSet()

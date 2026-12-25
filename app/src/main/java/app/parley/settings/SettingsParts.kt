@@ -110,23 +110,30 @@ data class Choice<T>(val value: T, val title: String, val detail: String? = null
 
 /** Picking an option applies it and closes: there is nothing further to confirm. */
 @Composable
-fun <T> ChoiceDialog(title: String, choices: List<Choice<T>>, selected: T, onSelect: (T) -> Unit, onDismiss: () -> Unit) = AlertDialog(
+fun <T> ChoiceDialog(
+    title: String, choices: List<Choice<T>>, selected: T, onSelect: (T) -> Unit, onDismiss: () -> Unit,
+    /** Below the options. */
+    more: @Composable () -> Unit = {},
+) = AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(title) },
     text = {
-        Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
-            choices.forEach { choice ->
-                Row(
-                    Modifier.fillMaxWidth().selectable(choice.value == selected, role = Role.RadioButton) {
-                        onDismiss()
-                        onSelect(choice.value)
-                    }.heightIn(min = 56.dp).padding(vertical = 8.dp),
-                    Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
-                ) {
-                    RadioButton(choice.value == selected, onClick = null)
-                    RowText(choice.title, choice.detail, MaterialTheme.colorScheme.onSurface, Modifier)
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.selectableGroup()) {
+                choices.forEach { choice ->
+                    Row(
+                        Modifier.fillMaxWidth().selectable(choice.value == selected, role = Role.RadioButton) {
+                            onDismiss()
+                            onSelect(choice.value)
+                        }.heightIn(min = 56.dp).padding(vertical = 8.dp),
+                        Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+                    ) {
+                        RadioButton(choice.value == selected, onClick = null)
+                        RowText(choice.title, choice.detail, MaterialTheme.colorScheme.onSurface, Modifier)
+                    }
                 }
             }
+            more()
         }
     },
     confirmButton = {},

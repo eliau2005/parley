@@ -7,6 +7,7 @@ import app.parley.AppGraph
 import app.parley.activity.ActivityState
 import app.parley.backup.BackupConnector
 import app.parley.core.GeminiKeyCheck
+import app.parley.core.GeminiModels
 import app.parley.core.RecordingsFolder
 import app.parley.core.Settings
 import app.parley.core.ThemeMode
@@ -26,6 +27,8 @@ sealed interface GeminiDialog {
     data class Open(val checking: Boolean = false, val problem: GeminiKeyCheck? = null) : GeminiDialog
 }
 
+enum class ModelList { LOADED, LOADING, UNREACHABLE }
+
 data class SettingsUiState(
     val loading: Boolean = true,
     val settings: Settings = Settings(),
@@ -35,18 +38,24 @@ data class SettingsUiState(
     val learnedWords: Int = 0,
     val geminiKeySet: Boolean = false,
     val geminiDialog: GeminiDialog = GeminiDialog.Closed,
+    val geminiModels: GeminiModels = GeminiModels(),
+    val modelList: ModelList = ModelList.LOADED,
 )
 
 class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     val connector = BackupConnector(graph)
     private var accepting: Job? = null
     private val geminiDialog = MutableStateFlow<GeminiDialog>(GeminiDialog.Closed)
+    private val modelList = MutableStateFlow(ModelList.LOADED)
 
     val state: StateFlow<SettingsUiState> = combine(
         graph.settings.settings, graph.activity.state, graph.recordings.stats(), graph.transcription.voiceprints(),
-        combine(graph.words.words(), graph.transcription.geminiKeySet, geminiDialog, ::Triple),
-    ) { settings, activity, stats, voices, (words, keySet, dialog) ->
-        SettingsUiState(false, settings, activity, stats.cloudOnly, voices, words.size, keySet, dialog)
+        combine(graph.words.words(), graph.transcription.geminiKeySet, geminiDialog, graph.transcription.geminiModels, modelList) {
+            words, keySet, dialog, models, list ->
+            SettingsUiState(learnedWords = words.size, geminiKeySet = keySet, geminiDialog = dialog, geminiModels = models, modelList = list)
+        },
+    ) { settings, activity, stats, voices, rest ->
+        rest.copy(loading = false, settings = settings, activity = activity, cloudOnly = stats.cloudOnly, voices = voices)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun setBackup(on: Boolean) {
@@ -137,9 +146,27 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         }
     }
 
+    /** The last known list stays on screen meanwhile, and when Google cannot be reached. */
+    fun refreshGeminiModels() {
+        if (modelList.value == ModelList.LOADING) return
+        modelList.value = ModelList.LOADING
+        viewModelScope.launch {
+            modelList.value = if (graph.transcription.refreshGeminiModels()) ModelList.LOADED else ModelList.UNREACHABLE
+        }
+    }
+
+    /** [id] null leaves the choice to Parley. */
+    fun setGeminiModel(id: String?) {
+        viewModelScope.launch {
+            graph.transcription.forgetGeminiRefusals()
+            changeTranscription { it.copy(geminiModel = id) }
+        }
+    }
+
+    /** Another key may not have the chosen model. */
     fun removeGeminiKey() {
         viewModelScope.launch {
-            changeTranscription(::withoutGemini)
+            changeTranscription { withoutGemini(it).copy(geminiModel = null) }
             graph.transcription.clearGeminiKey()
         }
     }

@@ -115,7 +115,7 @@ data class TranscriptionJob(val recordingId: String, val phase: TranscriptionPha
 enum class WaitingFor { MODEL, NETWORK, CHARGING, GEMINI_QUOTA, SIGN_IN, STORAGE }
 
 /** Why the last attempt at a call gave nothing new. Its earlier transcript, if any, is untouched. */
-enum class TranscriptionFailure { GEMINI_QUOTA, GEMINI_KEY, GEMINI_OTHER, AUDIO, OTHER }
+enum class TranscriptionFailure { GEMINI_QUOTA, GEMINI_KEY, GEMINI_MODEL, GEMINI_OTHER, AUDIO, OTHER }
 
 /** [queued] does not count [current]. [failures] is by recording id, for this run of the app. */
 data class TranscriptionState(
@@ -126,6 +126,16 @@ data class TranscriptionState(
 )
 
 data class VoiceprintInfo(val ownerLearned: Boolean, val ownerSamples: Int, val contacts: Int)
+
+/** [id] is what Google's API calls it, [name] what Google calls it for people. */
+data class GeminiModel(val id: String, val name: String)
+
+data class GeminiModels(
+    /** Those that Google lists for the user's key and that can transcribe calls. Being listed is no promise that the key may use one. */
+    val listed: List<GeminiModel> = emptyList(),
+    /** Chosen by the user, but refused by Google or answered by another model. Not asked again until the user chooses again. */
+    val refused: Set<String> = emptySet(),
+)
 
 enum class GeminiKeyCheck { VALID, INVALID, NO_NETWORK }
 
@@ -172,4 +182,11 @@ interface TranscriptionController {
      */
     suspend fun setGeminiKey(key: String): GeminiKeyCheck
     suspend fun clearGeminiKey()
+
+    /** Kept from the last time Google was asked, so also there when offline. */
+    val geminiModels: StateFlow<GeminiModels>
+    /** Asks Google for the list again, at most once a day. Sends the key and nothing else. False when it could not be had. */
+    suspend fun refreshGeminiModels(): Boolean
+    /** The user is choosing a model, perhaps the same one again: what was refused before may be tried once more. */
+    suspend fun forgetGeminiRefusals()
 }
