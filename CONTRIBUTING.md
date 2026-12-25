@@ -2,6 +2,8 @@
 
 Open an issue before a large change, so that no work is wasted.
 
+**Adding a language**, for calls or for the app itself, has [its own guide](docs/LANGUAGES.md).
+
 1. Read the [rules that must always hold](docs/ARCHITECTURE.md#rules-that-must-always-hold). A change that breaks one is not
    merged, however useful it is.
 2. Build and test: `tools/gradle.sh testDebugUnitTest :app:lintDebug`.
@@ -13,4 +15,5 @@ Open an issue before a large change, so that no work is wasted.
 and screenshots. Use invented ones, such as Dana, 052-1234567 and `me@example.com`. `tools/check-public.sh` finds common
 slips.
 
-Text on screen is in English (`values/`) and Hebrew (`values-iw/`), always both.
+Text on screen is in every language the app has (`values/` is English, `values-iw/` Hebrew), never only in one. If you do not know
+one of them, say so in the pull request.

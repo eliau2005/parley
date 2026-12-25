@@ -21,7 +21,7 @@ records. In Drive it touches only its own files, marked with `parley_*` properti
 6. Gemini is off by default. Turning it on says plainly that call audio is sent to Google and may be used for training.
 7. An update is installed only by the user's tap, and Android asks again. Nothing is offered that is not newer, signed
    like the installed app and identical to what GitHub published. The check sends nothing about the user.
-8. English is the source language (`values/`); Hebrew (`values-iw/`) is complete and right-to-left.
+8. English is the source language (`values/`), and every translation is complete. Hebrew (`values-iw/`) is right-to-left.
 
 ## Modules
 | Module | Holds | May depend on |

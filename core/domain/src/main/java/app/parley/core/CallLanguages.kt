@@ -3,7 +3,7 @@ package app.parley.core
 /**
  * The languages Parley can transcribe on the phone. This list is the only place that knows them: setup, settings, downloads,
  * credits, the choice between languages within a call and the instructions for Gemini all read it. A new one of a kind in
- * [ModelType] needs nothing but an entry here.
+ * [ModelType] needs nothing but an entry here: see docs/LANGUAGES.md.
  */
 object CallLanguages {
     val ALL: List<CallLanguage> = listOf(
@@ -112,7 +112,7 @@ enum class Licence(val title: String, val url: String) {
 
 /**
  * How much speaks for a model having heard its own language, when a call may be in several. Each model's points are added up
- * for every stretch of speech, and the most points win. The weights are measured, not chosen: see docs/SPEECH.md.
+ * for every stretch of speech, and the most points win. The weights are measured, not chosen: see docs/LANGUAGES.md.
  */
 class Evidence(
     /** The letters its languages are written with. */
