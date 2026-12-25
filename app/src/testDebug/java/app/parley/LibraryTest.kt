@@ -51,6 +51,9 @@ class LibraryTest {
         val noa = Party("0520000001", "Noa", "0520000001", 1, Instant.EPOCH)
         listOf("", "no", "052-000", "+972 52 000").forEach { assertTrue(it, noa.matches(it)) }
         listOf("Dan", "053", "a1").forEach { assertFalse(it, noa.matches(it)) }
+        val emma = Party("+447911123456", "Emma", "+447911123456", 1, Instant.EPOCH)
+        listOf("07911", "+44 79", "123 456").forEach { assertTrue(it, emma.matches(it)) }
+        listOf("07912", "00").forEach { assertFalse(it, emma.matches(it)) }
     }
 
     @Test fun `a person's shape depends only on who they are`() {

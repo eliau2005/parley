@@ -48,7 +48,7 @@ Every field is always there. Only `name` and `number` can be `null`: the other p
 | `recording.durationMs` | Length of the recording in milliseconds |
 | `recording.direction` | `incoming` or `outgoing` |
 | `recording.app` | `phone` for a regular call, or `whatsapp`, `whatsapp_business`, `telegram`, `viber`, `signal`, `messenger`, `google_meet`, `google_voice`, `zoom`, `microsoft_teams`, `other` |
-| `recording.otherParty` | Contact's `name`, and `number` as people write it locally (`052…`) or with `+` and a country code |
+| `recording.otherParty` | Contact’s `name`, and `number` with `+` and a country code, or as people write it locally (`052…`): always so in Israel, elsewhere only when its country is not clear |
 | `transcript.engine` | `on_device`, or `gemini` when the user had it transcribed by Google Gemini |
 | `transcript.model` | The model's name, for information |
 | `transcript.createdAt` | When the call was transcribed, in UTC. Correcting the text does not change it |

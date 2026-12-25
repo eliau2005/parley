@@ -29,6 +29,7 @@ internal class Scanner(
     private val db: LibraryDatabase,
     private val phone: Phone,
     private val settings: suspend () -> Settings,
+    private val home: HomeCountry,
     private val now: () -> Long = System::currentTimeMillis,
     private val io: CoroutineContext = Dispatchers.IO,
 ) {
@@ -59,18 +60,34 @@ internal class Scanner(
             firstSizes[row.localUri]?.takeIf { row.localUri !in growing }?.let { row.copy(sizeBytes = it) }
         }
 
-        val contacts = phone.contacts() ?: Contacts(emptyList())
-        val rows = known.map { it.copy(localUri = files[it.id]?.uri) } + new
-        val calls = callsFor(rows)
-        val identified = rows.associate { it.id to if (it.contactPinned) it else refresh(identify(it, calls, contacts, it.id in changes), contacts) }
+        val entries = phone.contacts().orEmpty()
+        val seen = callsFor(known.map { it.copy(localUri = files[it.id]?.uri) } + new)
+        val knownHome = home.get()
+        val country = knownHome ?: PhoneNumbers.homeCountry(
+            phone.simCountry(), entries.map { it.number } + known.mapNotNull { it.number } + seen.orEmpty().mapNotNull { it.number },
+        )
+        // Before the library changes: were it the other way round and this lost, the numbers that showed the country would be gone.
+        if (country != null && country != knownHome) home.set(country)
+        val numbers = PhoneNumbers(country)
+        val contacts = Contacts(entries, numbers)
+        fun renewed(number: String?) = number?.let { numbers.renew(it, contacts::contains) }
+        val rows = known.map { it.copy(localUri = files[it.id]?.uri, number = renewed(it.number), foundNumber = renewed(it.foundNumber)) } + new
+        val calls = seen?.map { it.copy(number = numbers.normalize(it.number)) }
+        val identified = rows.associate { it.id to if (it.contactPinned) it else refresh(identify(it, calls, contacts, numbers, it.id in changes), contacts) }
 
         val added = db.withTransaction {
             known.forEach { row ->
                 if (row.id !in files) { if (row.localUri != null) dao.clearLocal(row.rowId) }
                 else changes[row.id]?.let { save(it, isGrowing = it.file.uri in growing) }
                 val found = identified.getValue(row.id)
-                if (!found.sameContact(row)) dao.setFound(row.rowId, found.contactName, found.number, found.identified)
+                when {
+                    !row.contactPinned -> if (!found.sameContact(row)) dao.setFound(row.rowId, found.contactName, found.number, found.identified)
+                    found.number != row.number || found.foundNumber != row.foundNumber ->
+                        dao.renewPinned(row.rowId, row.number, found.number, row.foundNumber, found.foundNumber)
+                }
             }
+            // How numbers can be searched for depends on nothing else, so this is the one time that all are indexed again.
+            if (country != knownHome) known.forEach { dao.reindexWho(it.id) }
             new.map { identified.getValue(it.id) }.filter { dao.insert(it) }.map { it.id }
         }
         val total = copies.values.count { sameName -> sameName.any { it.inChosenFolder } }
@@ -155,7 +172,7 @@ internal class Scanner(
     }
 
     private fun identify(
-        row: RecordingEntity, calls: List<LoggedCall>?, contacts: Contacts, fileChanged: Boolean,
+        row: RecordingEntity, calls: List<LoggedCall>?, contacts: Contacts, numbers: PhoneNumbers, fileChanged: Boolean,
     ): RecordingEntity {
         // The recorder may add the caller to a messenger recording after it was first read.
         val tagMayBeNew = fileChanged && row.app != CallApp.PHONE && row.partyKey == null
@@ -163,11 +180,11 @@ internal class Scanner(
         val inFileName = JemRecName.parse(row.id)?.caller
         if (row.app == CallApp.PHONE) {
             val call = calls?.matching(row.startedAt, row.direction)
-                ?: return row.withCaller(inFileName, contacts).copy(identified = calls != null && now() - row.startedAt > GIVE_UP_MS)
+                ?: return row.withCaller(inFileName, contacts, numbers).copy(identified = calls != null && now() - row.startedAt > GIVE_UP_MS)
             return row.withContact(call.name, call.number).copy(identified = true)
         }
         val head = row.localUri?.let(phone::head)
-        return row.withCaller(head?.let(OpusTags::caller) ?: inFileName, contacts).copy(identified = head != null)
+        return row.withCaller(head?.let(OpusTags::caller) ?: inFileName, contacts, numbers).copy(identified = head != null)
     }
 
     /** Contacts change after the call: one saved or renamed since gives the call its name. */
@@ -177,8 +194,8 @@ internal class Scanner(
     }
 
     /** [caller] is a name or a number, whichever the recorder could see. Keeps what is known when there is none. */
-    private fun RecordingEntity.withCaller(caller: String?, contacts: Contacts): RecordingEntity {
-        val number = PhoneNumbers.normalize(caller)
+    private fun RecordingEntity.withCaller(caller: String?, contacts: Contacts, numbers: PhoneNumbers): RecordingEntity {
+        val number = numbers.normalize(caller)
         val name = PhoneNumbers.nameOrNull(caller)
         return when {
             number != null -> withContact(contacts.nameOf(number) ?: contactName.takeIf { number == this.number }, number)
