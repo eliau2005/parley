@@ -45,8 +45,9 @@ later once it is learned. Similarities are stored per contributing recording so 
 Recognition 22× real time, CAM++ 11×. About 2% battery for 55 minutes of calls. More than two threads is slower.
 
 ## Gemini (optional, user's own key)
-Free quota is counted per model per day. Chain: `gemini-3.8-flash` → `gemini-3.6-flash` → `gemini-3.5-flash`
-(`gemini-3-flash-preview` returned broken timestamps: leave it out). On 429 skip that model until its quota resets (midnight
+Free quota is counted per model per day. Chain: `gemini-3.8-flash` → `gemini-3.6-flash`
+(`gemini-3-flash-preview` returned broken timestamps: leave it out, and `gemini-3.5-flash`, because Google passes it on to
+`gemini-3.6-flash`). The transcript names the model that `modelVersion` says has answered. On 429 skip that model until its quota resets (midnight
 Pacific). `streamGenerateContent?alt=sse`, JSON schema output, `maxOutputTokens` 65536, thinking level low, safety BLOCK_NONE,
 read timeout 75 s; finish reasons SAFETY/OTHER/… are retryable, MAX_TOKENS is an error. Prompt and parsing:
 `GeminiEngine` and `GeminiAnswer`. Speaker labels for a mix come from our own voice
@@ -63,8 +64,7 @@ Automatic is the chain above. A chosen model is the only one asked: no other Gem
 The list comes from `GET /v1beta/models` with the user's key, at most once a day, and is kept for when there is no internet
 (`GeminiCatalogue`). It has no field for modalities, and being listed does not mean that the key may use a model. So specialised
 models are left out by name, and so are `gemini-transcribe-1` (drops parts of calls), the `latest` names and those that Google
-already answers with another model. Checked against Google's documentation on 2026-12-25. By then `gemini-3.5-flash` in the
-chain was already answered by `gemini-3.6-flash`.
+already answers with another model. Checked against Google's documentation on 2026-12-25.
 
 ## Can the recogniser learn from what it transcribes? (measured 2026-12-24, 25 regular calls, leave-one-out)
 Hotwords in the beam search, chosen only from the other calls. Disagreement with Gemini's transcript:

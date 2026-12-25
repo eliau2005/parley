@@ -119,7 +119,7 @@ internal class GeminiEngine(
                     val allowed = allowed(key)
                     answer = GeminiAnswer()
                     ask(allowed, model, audio, uploaded, layout, durationMs, answer, progress)
-                    return GeminiResult(answer.replacing(chosen) ?: model, answer.turns())
+                    return GeminiResult(answer.replacing(model) ?: model, answer.turns())
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -140,7 +140,7 @@ internal class GeminiEngine(
                     }
                 } finally {
                     // The answer in hand is done and paid for, and is the last of its kind.
-                    if (answer?.replacing(chosen) != null) catalogue.refuse(model)
+                    if (chosen != null && answer?.replacing(chosen) != null) catalogue.refuse(model)
                 }
             }
             if (round == 1 || failure?.kind != Kind.BUSY) break
@@ -149,8 +149,8 @@ internal class GeminiEngine(
         throw blockedUntil(chosen)?.let(::quotaFailure) ?: failure ?: GeminiException(Kind.BUSY, "No model could be asked")
     }
 
-    /** The model that Google itself has put in place of the [chosen] one, as it does with some that it retires. */
-    private fun GeminiAnswer.replacing(chosen: String?) = version?.takeIf { chosen != null && isOtherModel(chosen, it) }
+    /** The model that Google itself has put in place of the one [asked], as it does with some that it retires. */
+    private fun GeminiAnswer.replacing(asked: String) = version?.takeIf { isOtherModel(asked, it) }
 
     private suspend fun allowed(key: suspend () -> String?): String = try {
         key() ?: throw GeminiException(Kind.NOT_ALLOWED, "Gemini is off")
@@ -235,7 +235,7 @@ internal class GeminiEngine(
     }
 
     companion object {
-        val MODELS = listOf("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash")
+        val MODELS = listOf("gemini-3.8-flash", "gemini-3.6-flash")
         private const val KEY = "x-goog-api-key"
         private const val MAX_PAGES = 10
         private const val INLINE_LIMIT = 14L * 1024 * 1024
