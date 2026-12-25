@@ -7,6 +7,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
 import androidx.work.DelegatingWorkerFactory
 import app.parley.background.AppWorkerFactory
+import app.parley.background.Attention
 import app.parley.background.ScanWorker
 import app.parley.background.SignInReminder
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +21,7 @@ class ParleyApp : Application(), HasAppGraph, Configuration.Provider {
 
     override val workManagerConfiguration: Configuration by lazy {
         val factories = DelegatingWorkerFactory().apply {
-            addFactory(AppWorkerFactory(graph.newCalls))
+            addFactory(AppWorkerFactory(graph.newCalls, graph.export))
             graph.workerFactories.forEach(::addFactory)
         }
         Configuration.Builder().setWorkerFactory(factories).build()
@@ -31,9 +32,13 @@ class ParleyApp : Application(), HasAppGraph, Configuration.Provider {
         graph.start()
         ScanWorker.schedule(this)
         scope.launch { graph.updates.reschedule() }
-        scope.launch { SignInReminder(this@ParleyApp).watch(graph.backup, graph.settings) }
+        scope.launch { SignInReminder(Attention(this@ParleyApp)).watch(graph.backup, graph.settings) }
+        scope.launch { graph.export.watch() }
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) { graph.newCalls.start() }
+            override fun onStart(owner: LifecycleOwner) {
+                graph.newCalls.start()
+                scope.launch { graph.export.check() }
+            }
         })
     }
 }

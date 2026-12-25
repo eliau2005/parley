@@ -19,6 +19,8 @@ internal class RoomTranscriptRepository(private val db: LibraryDatabase) : Trans
 
     override suspend fun get(recordingId: String): Transcript? = dao.get(recordingId)?.toModel()
 
+    override fun withWords(): Flow<List<String>> = dao.withWords()
+
     override suspend fun save(transcript: Transcript) = withContext(Dispatchers.Default) {
         val id = transcript.recordingId
         db.withTransaction {

@@ -52,6 +52,7 @@ import app.parley.core.UpdateProblem
 import app.parley.core.UpdateStage
 import app.parley.core.WaitingFor
 import app.parley.core.WordChange
+import app.parley.export.ExportProblem
 import app.parley.fake.FakeAppGraph
 import app.parley.freeup.FileAge
 import app.parley.freeup.FreeUpActions
@@ -80,6 +81,7 @@ import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -396,6 +398,25 @@ class ScreenshotTest(private val variant: Variant) {
         compose.onNodeWithText(text(R.string.cancel)).performClick()
         viewModel.setGemini(true)
         shoot("settings-gemini")
+    }
+
+    @Test fun exportToFolder() {
+        val viewModel = SettingsViewModel(graph)
+        val updates = UpdateViewModel(graph)
+        show { SettingsRoute(viewModel, updates, {}, {}, {}, {}) }
+        Thread.sleep(400)
+        compose.onNodeWithText(text(R.string.export_switch)).performScrollTo().performClick()
+        shoot("export-ask")
+        compose.onNodeWithText(text(R.string.cancel)).performClick()
+        graph.exported.failure = { ExportProblem.NO_SPACE }
+        runBlocking {
+            graph.export.turnOn("content://folders/Transcripts", includeExisting = true)
+            graph.export.run()
+        }
+        Thread.sleep(400)
+        compose.onNodeWithText(text(R.string.export_stopped)).performScrollTo()
+        compose.onNodeWithText(text(R.string.export_folder)).performScrollTo()
+        shoot("export-problem")
     }
 
     @Test fun geminiFromDrive() {

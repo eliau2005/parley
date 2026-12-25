@@ -4,10 +4,16 @@ import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import app.parley.activity.ActivityMonitor
+import app.parley.background.Attention
 import app.parley.background.NewCalls
 import app.parley.background.SystemNetworkMonitor
 import app.parley.data.DataModule
 import app.parley.drive.DriveModule
+import app.parley.export.ExportWork
+import app.parley.export.FolderStorage
+import app.parley.export.StoredLedger
+import app.parley.export.TranscriptExport
+import app.parley.export.exportProblem
 import app.parley.player.MediaCallPlayer
 import app.parley.speech.SpeechModule
 import app.parley.update.UpdateModule
@@ -34,6 +40,10 @@ class RealAppGraph(context: Context, override val appScope: CoroutineScope) : Ap
 
     private val update = UpdateModule(context, settings, repository = "eliau2005/parley")
     override val updates = update.controller
+
+    override val export = TranscriptExport(
+        settings, recordings, transcripts, FolderStorage(context), StoredLedger(context), ExportWork(context), Attention(context)::exportProblem,
+    )
 
     override val workerFactories = listOf(drive.workerFactory, speech.workerFactory, update.workerFactory)
 

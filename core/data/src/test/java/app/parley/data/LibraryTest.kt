@@ -232,6 +232,23 @@ class LibraryTest {
         }
     }
 
+    @Test fun `calls with words are told again after every change to a transcript`() = runTest {
+        add("a.ogg")
+        add("b.ogg")
+        transcripts.withWords().test {
+            assertEquals(emptyList<String>(), awaitItem())
+            library.say("a.ogg", "hello")
+            assertEquals(listOf("a.ogg"), awaitItem())
+            transcripts.editTurn("a.ogg", 0, "hello", "goodbye")
+            assertEquals(listOf("a.ogg"), awaitItem())
+            transcripts.relabel("a.ogg", mapOf(Speaker.ME to Speaker.OTHER))
+            assertEquals(listOf("a.ogg"), awaitItem())
+            library.say("b.ogg", " ")
+            assertEquals("nothing was said", listOf("a.ogg"), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test fun `thousands of calls`() = runTest {
         repeat(3_000) { add("r$it", "Person $it", "052${1_000_000 + it}", startedAt = it.toLong()) }
         repeat(500) { library.say("r$it", "talking about the bank ".repeat(40)) }

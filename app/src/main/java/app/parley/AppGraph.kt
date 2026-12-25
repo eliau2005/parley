@@ -15,6 +15,7 @@ import app.parley.core.TranscriptRepository
 import app.parley.core.TranscriptionController
 import app.parley.core.UpdateController
 import app.parley.core.WordRepository
+import app.parley.export.TranscriptExport
 import app.parley.player.CallPlayer
 import kotlinx.coroutines.CoroutineScope
 
@@ -36,6 +37,7 @@ interface AppGraph {
     val newCalls: NewCalls
     val activity: ActivityMonitor
     val updates: UpdateController
+    val export: TranscriptExport
 
     /** Opens every URI that [AudioAccess.playbackUri] returns, on the phone or in Drive. */
     val audioSource: DataSource.Factory

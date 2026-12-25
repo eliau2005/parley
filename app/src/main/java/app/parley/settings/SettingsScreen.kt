@@ -123,6 +123,7 @@ fun SettingsScreen(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     updates: UpdateUiState = UpdateUiState(),
     updateActions: UpdateActions = UpdateActions(),
+    exportActions: ExportActions = ExportActions(),
 ) {
     var dialog by rememberSaveable { mutableStateOf<Dialog?>(null) }
 
@@ -147,6 +148,7 @@ fun SettingsScreen(
                     }
                 }
                 Transcription(state, actions) { dialog = it }
+                ExportGroup(state.export, state.transcribed, exportActions)
                 SettingsGroup(R.string.section_appearance) {
                     row {
                         SettingRow(stringResource(R.string.theme), stringResource(state.settings.theme.label), { dialog = Dialog.THEME },

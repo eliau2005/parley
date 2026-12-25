@@ -25,9 +25,12 @@ class SettingsTest {
             onboardingDone = true, theme = ThemeMode.DARK, dynamicColor = true, backupEnabled = true,
             backupOnMeteredNetwork = true, transcribeWhen = TranscribeWhen.MANUAL, voiceRecognition = false,
             geminiEnabled = true, geminiFromDrive = true, checkForUpdates = false,
+            exportFolder = "content://tree/primary%3AParley",
         )
         settings.update { changed }
         assertEquals(changed, settings.current())
+        settings.update { it.copy(exportFolder = null) }
+        assertEquals(changed.copy(exportFolder = null), settings.current())
     }
 
     @Test fun `changes at the same time do not undo each other`() = runTest {

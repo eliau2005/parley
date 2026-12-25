@@ -49,7 +49,8 @@
       <li>Parley works on your phone. The developer has no server and receives nothing: no calls, no contacts, no usage statistics.</li>
       <li>Your recordings go to Google Drive only if you connect it. They go to your own account.</li>
       <li>Your calls go to Google’s Gemini only if you turn it on with your own key. It is off by default. Calls whose audio is only in your Drive need a second, separate yes.</li>
-      <li>Transcripts and learned voices are not backed up. They leave the phone only if you share or copy a transcript yourself.</li>
+      <li>Transcripts and learned voices are not backed up. They leave the phone only if you share, copy or export a transcript yourself.</li>
+      <li>Parley can save transcripts as files in a folder you choose, for other apps. This is off by default. Other apps with access to that folder can read the files.</li>
     </ul>
   </div>
   <div class="columns">
@@ -93,6 +94,9 @@
         <p>From these, Parley keeps a library in its own private storage: the date, length and direction of each recorded call, the app it was made with, the other person’s name and number, the transcript, your corrections, words you taught it, and your settings.</p>
         <h3>Transcripts</h3>
         <p>Calls are transcribed on the phone, by a speech model that you download once. Calls are not sent anywhere for this, unless you choose <a href="#gemini">Gemini</a>.</p>
+        <h3>Transcripts as files</h3>
+        <p>You can export one transcript as a JSON file, or turn on “Export transcripts automatically” in Settings and choose a folder. It is off by default. Parley then writes a file for every new transcript, and for the ones you already have if you ask for that, and updates the file when the transcript changes. A file holds the text and who said it, the other person’s name and number, the date, length and direction of the call, the app it was made with and the name of the recording.</p>
+        <p>These files are outside Parley’s private storage. Any app with access to the folder can read them, and an app that syncs the folder may send them to its own service. Parley itself sends them nowhere.</p>
         <h3>Voices</h3>
         <p>To mark who said what, Parley learns to recognise your voice and the voices of people you talk to. It keeps a numeric description of the voices in a call, a voiceprint, which it uses only to tell the speakers apart. In some countries the law treats this as biometric data.</p>
         <p>Voiceprints stay on the phone and are never backed up. “Recognise voices” is on at first. Turning it off in Settings stops the learning, and “Forget” deletes everything learned so far.</p>
@@ -175,7 +179,8 @@
         <ul>
           <li>Google Drive, if you connect it;</li>
           <li>Google’s Gemini, if you use it;</li>
-          <li>whoever you choose, when you copy or share a transcript or a recording yourself.</li>
+          <li>whoever you choose, when you copy or share a transcript or a recording yourself;</li>
+          <li>other apps on the phone that have access to a folder you export transcripts to.</li>
         </ul>
         <p>Parley has no ads, no analytics and no crash reporting service. Nothing is sold.</p>
       </section>
@@ -184,7 +189,7 @@
         <h2 id="security">How it is protected</h2>
         <ul>
           <li>Everything Parley sends goes over encrypted connections (HTTPS).</li>
-          <li>The library, transcripts and voiceprints are in the app’s private storage, which Android keeps closed to other apps. Parley adds no encryption of its own there, so protect the phone with a screen lock. The recordings themselves are ordinary files, which other apps with access to audio can read.</li>
+          <li>The library, transcripts and voiceprints are in the app’s private storage, which Android keeps closed to other apps. Parley adds no encryption of its own there, so protect the phone with a screen lock. The recordings themselves are ordinary files, which other apps with access to audio can read. So are transcripts that you export as files.</li>
           <li>The Gemini key is encrypted with a key held by Android’s secure key store.</li>
           <li>Parley keeps its data out of Android’s backups and transfers to a new phone.</li>
         </ul>
@@ -197,6 +202,7 @@
           <li>To delete everything Parley keeps on the phone, clear the app’s storage in Android’s settings, or uninstall Parley. There is currently no way to delete a single call or transcript from the library.</li>
           <li>To delete learned voices, words or the Gemini key alone, use Settings.</li>
           <li>Your recordings are not part of this. They stay in the recording app’s folder until you delete them. Parley removes a recording from the phone only when you ask for it in “Free up space”, after checking the copy in Drive and after Android has asked you to confirm.</li>
+          <li>Exported transcript files stay in their folder until you delete them there, also after you turn exporting off, clear the app’s storage or uninstall Parley.</li>
           <li>Files in Drive stay until you <a href="#stop">delete them there</a>.</li>
         </ul>
         <p>The developer holds no data about you, so there is nothing to request from the developer or for the developer to delete.</p>

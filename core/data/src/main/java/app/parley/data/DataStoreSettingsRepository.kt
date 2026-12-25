@@ -28,6 +28,7 @@ private val VOICE_RECOGNITION = booleanPreferencesKey("voice_recognition")
 private val GEMINI_ENABLED = booleanPreferencesKey("gemini_enabled")
 private val GEMINI_FROM_DRIVE = booleanPreferencesKey("gemini_from_drive")
 private val CHECK_FOR_UPDATES = booleanPreferencesKey("check_for_updates")
+private val EXPORT_FOLDER = stringPreferencesKey("export_folder")
 
 internal class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
     override val settings: Flow<Settings> = store.data
@@ -56,6 +57,7 @@ private fun read(p: Preferences): Settings {
         geminiEnabled = p[GEMINI_ENABLED] ?: default.geminiEnabled,
         geminiFromDrive = p[GEMINI_FROM_DRIVE] ?: default.geminiFromDrive,
         checkForUpdates = p[CHECK_FOR_UPDATES] ?: default.checkForUpdates,
+        exportFolder = p[EXPORT_FOLDER],
     )
 }
 
@@ -70,4 +72,5 @@ private fun MutablePreferences.write(s: Settings) {
     this[GEMINI_ENABLED] = s.geminiEnabled
     this[GEMINI_FROM_DRIVE] = s.geminiFromDrive
     this[CHECK_FOR_UPDATES] = s.checkForUpdates
+    s.exportFolder?.let { this[EXPORT_FOLDER] = it } ?: remove(EXPORT_FOLDER)
 }

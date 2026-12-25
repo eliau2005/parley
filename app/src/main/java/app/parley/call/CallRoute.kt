@@ -3,6 +3,7 @@ package app.parley.call
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -11,17 +12,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parley.R
+import app.parley.export.ExportProblem
+import app.parley.export.TranscriptFile
 import app.parley.ui.common.ConfirmDialog
 import app.parley.ui.common.displayName
 import app.parley.ui.common.partyName
 import app.parley.ui.common.rememberFormats
 import app.parley.ui.common.rememberToday
+import kotlinx.coroutines.launch
 
 /** Connects [CallScreen] to its view model and to the rest of Android: sharing, the clipboard, the contact picker. */
 @Composable
@@ -41,11 +46,18 @@ fun CallRoute(viewModel: CallViewModel, onBack: () -> Unit) {
     val pickContact = rememberLauncherForActivityResult(PickPhoneNumber()) { picked ->
         picked?.let(context::readPhoneNumber)?.let { (name, number) -> viewModel.pinContact(name, number) }
     }
+    val scope = rememberCoroutineScope()
+    val noFileApp = stringResource(R.string.no_app_for_files)
+    val nameFile = rememberLauncherForActivityResult(CreateDocument(TranscriptFile.MIME)) { named ->
+        named?.let { viewModel.saveAsFile(it.toString()) }
+    }
     val editing = viewModel.editing
     val edit by editing.state.collectAsStateWithLifecycle()
     val hint by viewModel.hint.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     ShowNotice(edit, snackbar, editing)
+    val saved by viewModel.savedFile.collectAsStateWithLifecycle()
+    ShowSaved(saved, snackbar, viewModel::savedFileShown)
 
     BackHandler(enabled = state.search != null, onBack = viewModel::closeSearch)
     var askToDiscard by rememberSaveable { mutableStateOf(false) }
@@ -68,6 +80,13 @@ fun CallRoute(viewModel: CallViewModel, onBack: () -> Unit) {
             copyAll = { context.copyText(wholeText()) }, copyLine = context::copyText,
             shareText = { context.shareText(wholeText()) },
             shareAudio = { recording?.localUri?.let(context::shareAudio) },
+            saveAsFile = {
+                try {
+                    recording?.let { nameFile.launch(TranscriptFile.nameOf(it.id)) }
+                } catch (_: ActivityNotFoundException) {
+                    scope.launch { snackbar.showSnackbar(noFileApp) }
+                }
+            },
             swapSides = viewModel::swapSides,
             chooseContact = {
                 try {
@@ -94,6 +113,20 @@ fun CallRoute(viewModel: CallViewModel, onBack: () -> Unit) {
             state.transcript?.asksWhoIsMe == false,
         snackbar,
     )
+}
+
+@Composable
+private fun ShowSaved(saved: SavedFile?, snackbar: SnackbarHostState, shown: () -> Unit) {
+    if (saved == null) return
+    val text = stringResource(when (saved.problem) {
+        null -> R.string.file_saved
+        ExportProblem.NO_SPACE -> R.string.file_not_saved_no_space
+        else -> R.string.file_not_saved
+    })
+    LaunchedEffect(saved) {
+        snackbar.showSnackbar(text, duration = SnackbarDuration.Long)
+        shown()
+    }
 }
 
 /** After the questions, not under them: a sheet covers the snackbar. */

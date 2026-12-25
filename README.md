@@ -6,6 +6,8 @@ An Android app for reading, searching and keeping your recorded calls.
 - **Search** names, numbers and everything that was said. Tap a line to hear it.
 - **Backs up to your own Google Drive**, if you want, and can then free space on the phone: the call stays in the library
   and plays from Drive. Nothing is ever deleted from the phone unless you ask for it in the Free up space screen.
+- **Exports transcripts as JSON files**, if you want, to a folder on the phone where [other apps can use
+  them](docs/TRANSCRIPT-FILES.md).
 - English and Hebrew. Android 13 or later, 64-bit ARM.
 
 **Parley does not record calls.** It reads the recordings that JemRec makes in `Recordings/JemRec`.
@@ -40,6 +42,9 @@ Everything stays on the phone except what you turn on:
 | The audio of calls | Google Gemini, with your own key | Gemini is on (off at first). With a free key, Google may use it for training. Calls that are only in Drive need a second switch. |
 | Nothing about you; like any download, it shows your IP address | GitHub, Hugging Face | The speech model once, and a daily look for updates |
 
+Transcripts can also be written as files to a folder you choose (off at first). They stay on the phone, but every app with
+access to that folder can read them.
+
 There are no analytics, no ads and no server of ours. Voiceprints never leave the phone. The
 [privacy policy](https://eliau2005.github.io/parley/privacy/) has the details.
 
@@ -59,6 +64,7 @@ Drive backup works only in a build that Google knows by its signature. For your 
 
 - [Architecture, and the rules that must always hold](docs/ARCHITECTURE.md)
 - [Speech: how it works and what was measured](docs/SPEECH.md)
+- [Transcript files: the format for other apps](docs/TRANSCRIPT-FILES.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Releasing](docs/RELEASING.md)
 
 ## Credits

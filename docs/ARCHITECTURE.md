@@ -11,11 +11,13 @@ records. In Drive it touches only its own files, marked with `parley_*` properti
 1. **Nothing is deleted from the phone except by the user in the Free up space screen.** `SpaceManager` in `:cloud:drive`
    is the only caller of `MediaStore.createDeleteRequest`, and nothing in Parley calls `ContentResolver.delete` or
    `File.delete` on a recording. No worker, schedule, setting or notification may reach it.
+   Transcript export replaces only its own `….parley.json` files in the folder the user chose, and removes none.
 2. A file may be offered for removal only after a **live** check that Drive holds it, not trashed, with equal size and MD5.
 3. A row in the library is never dropped because its audio left the phone. Its transcript stays.
 4. Drive backup is optional. Everything except cloud features works without a Google account, and offline.
 5. Voiceprints and API keys never leave the phone, are excluded from Android backup, and are never logged.
-   Names, numbers and transcript text are never logged either.
+   Names, numbers and transcript text are never logged either. Transcripts are written outside the app's private storage only
+   where the user says so, and automatic export first says that other apps can read them there.
 6. Gemini is off by default. Turning it on says plainly that call audio is sent to Google and may be used for training.
 7. An update is installed only by the user's tap, and Android asks again. Nothing is offered that is not newer, signed
    like the installed app and identical to what GitHub published. The check sends nothing about the user.
@@ -29,7 +31,7 @@ records. In Drive it touches only its own files, marked with `parley_*` properti
 | `:cloud:drive` | Google authorization, Drive client, backup worker, Free up space, streaming | domain |
 | `:speech` | Models, decoding, recognition, speaker identification, Gemini, transcription worker | domain |
 | `:update` | Checking, downloading and verifying a newer release from GitHub, handing it to Android's installer | domain |
-| `:app` | Compose UI, navigation, player, wiring (`AppGraph`) | all |
+| `:app` | Compose UI, navigation, player, transcript export, wiring (`AppGraph`) | all |
 
 Modules talk only through `:core:domain` interfaces. Wiring is by constructor: `:app` has one `AppGraph`, no DI framework.
 Each module exposes one entry point (`DataModule`, `DriveModule`, `SpeechModule`, `UpdateModule`), including its WorkManager
@@ -39,6 +41,11 @@ Each module exposes one entry point (`DataModule`, `DriveModule`, `SpeechModule`
 - A `MediaStore` content trigger and a 15-minute periodic scan (owned by `:app`) call `RecordingRepository.scan()`, then
   `TranscriptionController.onNewRecordings`, and `BackupController.backUpNow` when backup is on.
 - Workers handle one recording at a time, check `isStopped`, and save after each, so being stopped loses at most one.
+
+## Transcript export
+`TranscriptExport` in `:app` keeps a JSON file of every transcript in a folder the user chose; [the format](TRANSCRIPT-FILES.md)
+is a promise to other apps. Each run compares the whole library with a ledger of what was written, so no change has to be reported
+to it exactly: a change only schedules a run, and a run that failed or was stopped is made up for by the next one.
 
 ## Speech pipeline
 Prototype and measurements: `research/*.py` and `docs/SPEECH.md`.

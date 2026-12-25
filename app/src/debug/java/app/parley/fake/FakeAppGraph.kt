@@ -13,12 +13,15 @@ import app.parley.background.NetworkStatus
 import app.parley.background.NewCalls
 import app.parley.core.Recording
 import app.parley.core.Settings
+import app.parley.export.ExportProblem
+import app.parley.export.TranscriptExport
 import app.parley.player.CallPlayer
 import app.parley.player.PlayRequest
 import app.parley.player.PlayerState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** The whole app in memory, for previews and tests. Every fake shows its state and records what was asked of it. */
 @OptIn(UnstableApi::class)
@@ -42,6 +45,13 @@ class FakeAppGraph(
     override val newCalls = NewCalls(this.settings, recordings, transcription, backup, appScope)
     override val activity = ActivityMonitor(transcription, backup, this.settings, recordings, network, appScope)
     override val updates = FakeUpdates()
+    val exported = FakeExportStorage()
+    val exportLedger = FakeExportLedger()
+    val exportRuns = FakeExportSchedule()
+    val exportProblems = mutableListOf<ExportProblem?>()
+    override val export = TranscriptExport(
+        this.settings, recordings, transcripts, exported, exportLedger, exportRuns, { exportProblems += it }, EmptyCoroutineContext,
+    )
     override val audioSource = DataSource.Factory { error("Fakes play nothing") }
     override val workerFactories = emptyList<WorkerFactory>()
 }

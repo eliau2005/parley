@@ -7,10 +7,12 @@ import app.parley.AppGraph
 import app.parley.activity.ActivityState
 import app.parley.backup.BackupConnector
 import app.parley.core.GeminiKeyCheck
+import app.parley.core.LearnedWord
 import app.parley.core.Settings
 import app.parley.core.ThemeMode
 import app.parley.core.TranscribeWhen
 import app.parley.core.VoiceprintInfo
+import app.parley.export.ExportState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,6 +36,8 @@ data class SettingsUiState(
     val learnedWords: Int = 0,
     val geminiKeySet: Boolean = false,
     val geminiDialog: GeminiDialog = GeminiDialog.Closed,
+    val transcribed: Int = 0,
+    val export: ExportState = ExportState(),
 )
 
 class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
@@ -41,11 +45,13 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     private var accepting: Job? = null
     private val geminiDialog = MutableStateFlow<GeminiDialog>(GeminiDialog.Closed)
 
+    private data class Others(val words: List<LearnedWord>, val keySet: Boolean, val dialog: GeminiDialog, val export: ExportState)
+
     val state: StateFlow<SettingsUiState> = combine(
         graph.settings.settings, graph.activity.state, graph.recordings.stats(), graph.transcription.voiceprints(),
-        combine(graph.words.words(), graph.transcription.geminiKeySet, geminiDialog, ::Triple),
-    ) { settings, activity, stats, voices, (words, keySet, dialog) ->
-        SettingsUiState(false, settings, activity, stats.cloudOnly, voices, words.size, keySet, dialog)
+        combine(graph.words.words(), graph.transcription.geminiKeySet, geminiDialog, graph.export.state, ::Others),
+    ) { settings, activity, stats, voices, (words, keySet, dialog, export) ->
+        SettingsUiState(false, settings, activity, stats.cloudOnly, voices, words.size, keySet, dialog, stats.transcribed, export)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun setBackup(on: Boolean) {
@@ -72,6 +78,14 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             graph.backup.reschedule()
         }
     }
+
+    // All three go on when the screen closes: half a change would leave a folder that Parley can open but does not use.
+    fun turnOnExport(folder: String, includeExisting: Boolean) {
+        graph.appScope.launch { graph.export.turnOn(folder, includeExisting) }
+    }
+    fun moveExport(folder: String) { graph.appScope.launch { graph.export.moveTo(folder) } }
+    fun turnOffExport() { graph.appScope.launch { graph.export.turnOff() } }
+    fun retryExport() = graph.export.tryAgain()
 
     fun setTheme(mode: ThemeMode) = change { it.copy(theme = mode) }
     fun setDynamicColor(on: Boolean) = change { it.copy(dynamicColor = on) }

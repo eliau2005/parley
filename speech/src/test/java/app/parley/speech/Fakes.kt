@@ -79,6 +79,7 @@ class FakeLibrary(vararg initial: Recording) : RecordingRepository {
     val asTranscripts = object : TranscriptRepository {
         override fun transcript(recordingId: String) = transcripts.map { it[recordingId] }
         override suspend fun get(recordingId: String) = transcripts.value[recordingId]
+        override fun withWords() = transcripts.map { all -> all.values.filter { it.turns.isNotEmpty() }.map { it.recordingId } }
         override suspend fun save(transcript: Transcript) {
             if (savesFail) throw IOException("private")
             transcripts.update { it + (transcript.recordingId to transcript) }

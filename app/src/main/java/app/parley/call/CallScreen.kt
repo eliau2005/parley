@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.HeadsetOff
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -106,6 +107,7 @@ data class CallActions(
     val copyLine: (String) -> Unit = {},
     val shareText: () -> Unit = {},
     val shareAudio: () -> Unit = {},
+    val saveAsFile: () -> Unit = {},
     val swapSides: () -> Unit = {},
     val chooseContact: () -> Unit = {},
     val unpinContact: () -> Unit = {},
@@ -381,6 +383,7 @@ private fun CallMenu(state: CallUiState, call: Recording, actions: CallActions) 
             if (state.transcript != null) {
                 Item(R.string.copy_transcript, Icons.Outlined.ContentCopy, action = actions.copyAll)
                 Item(R.string.share_transcript, Icons.Outlined.Share, action = actions.shareText)
+                Item(R.string.save_as_json, Icons.Outlined.DataObject, R.string.save_as_json_detail, actions.saveAsFile)
             }
             if (call.localUri != null) Item(R.string.share_audio, Icons.Outlined.AudioFile, action = actions.shareAudio)
             if (state.transcript?.sidesKnown == true) Item(R.string.swap_sides, Icons.Outlined.SwapHoriz, R.string.swap_sides_detail, actions.swapSides)
