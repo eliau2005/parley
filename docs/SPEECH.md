@@ -59,4 +59,4 @@ twice the weight); contact names 35.1%. Too small to be worth it. Training on it
 sherpa-onnx cannot train on the phone. What can teach it is the user's corrections, which Parley does not collect yet.
 
 ## English and mixed calls
-Not supported yet. Models compared, numbers and the recommendation: [ENGLISH.md](ENGLISH.md).
+The models compared, the numbers and the recommendation: [ENGLISH.md](ENGLISH.md).

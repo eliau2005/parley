@@ -40,6 +40,7 @@ On separate clips, not used to pick the threshold (70 + 70 Hebrew, 50 + 120 Engl
 | English if Parakeet's mean token log-probability > -0.3 | 19.2 | 27.8 | 8.3 | 26.5 | 14.2 |
 | English if Whisper tiny says English | 19.2 | 26.1 | 8.3 | 32.0 | **13.9** |
 
+The probability is not in sherpa-onnx's Kotlin API for offline models, so on Android another rule is needed.
 Whisper tiny sent none of these 140 Hebrew clips to the English model, but needs another 104 MB. The probability rule needs no download, but took
 3% of the spontaneous Hebrew clips for English. Hebrew must not get worse, so with that rule the English model should run only
 on calls the user marks as English or mixed, or after a stricter check over the whole call.
@@ -83,8 +84,9 @@ The user who asked did not name a model; v4, v6 and EmbeddingGemma 2 ASR all fit
 
 ## What it would cost in the app
 
-- **Download:** 136 MB more, only for those who turn English on (about 100 MB today). The only int8 copy found is a `.tar.bz2` on the
-  sherpa-onnx releases page. `ModelStore` fetches single files, so Parley must either unpack it or publish the files itself with credit.
+- **Download:** 136 MB more, only for those who turn English on (about 100 MB today). sherpa-onnx publishes the int8 files packed in a
+  `.tar.bz2`, but [a copy](https://huggingface.co/punitd/sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8) on Hugging Face has the same files one
+  by one, with equal SHA-256, which `ModelStore` can fetch as it is.
 - **Recognition:** Parakeet is an offline model in sherpa-onnx (`OfflineRecognizer`, `nemo_transducer`), which has a Kotlin API. It
   needs a second recogniser beside `SherpaRecognizer`, and speech cut at pauses into stretches of about 15 s, not parts of up to
   five minutes: see the memory above.
