@@ -81,6 +81,9 @@ import app.parley.core.BackupProblem
 import app.parley.core.LibraryFilter
 import app.parley.core.LibraryItem
 import app.parley.core.Party
+import app.parley.core.RecordingsFolder
+import app.parley.folder.FolderActions
+import app.parley.folder.folderName
 import app.parley.ui.common.Avatar
 import app.parley.ui.common.ChoiceButtons
 import app.parley.ui.common.ContentWidth
@@ -89,6 +92,7 @@ import app.parley.ui.common.GroupGap
 import app.parley.ui.common.Loading
 import app.parley.ui.common.MainButton
 import app.parley.ui.common.Message
+import app.parley.ui.common.QuietButton
 import app.parley.ui.common.RefreshIndicator
 import app.parley.ui.common.TonalButton
 import app.parley.ui.common.groupColors
@@ -117,6 +121,7 @@ data class LibraryActions(
     val openSettings: () -> Unit = {},
     val allowAudio: () -> Unit = {},
     val openAppSettings: () -> Unit = {},
+    val folder: FolderActions = FolderActions(),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -171,8 +176,15 @@ fun LibraryScreen(
                     ) { MainButton(actions.allowAudio) { Text(stringResource(R.string.allow_access)) } }
                     state.libraryIsEmpty && state.looking -> Loading()
                     state.libraryIsEmpty -> Message(
-                        Icons.Outlined.PhoneInTalk, stringResource(R.string.empty_title), stringResource(R.string.empty_text),
-                    ) { TonalButton(actions.refresh) { Text(stringResource(R.string.look_again)) } }
+                        Icons.Outlined.PhoneInTalk, stringResource(R.string.empty_title),
+                        stringResource(R.string.empty_text, folderName(state.folder)),
+                    ) {
+                        TonalButton(actions.refresh) { Text(stringResource(R.string.look_again)) }
+                        QuietButton(actions.folder.choose) { Text(stringResource(R.string.folder_choose)) }
+                        if (state.folder != RecordingsFolder.DEFAULT) QuietButton(actions.folder.useDefault) {
+                            Text(stringResource(R.string.folder_default))
+                        }
+                    }
                     state.tab == LibraryTab.PEOPLE -> People(state, actions.openPerson, padding, people)
                     else -> Calls(
                         state, actions, padding, calls,

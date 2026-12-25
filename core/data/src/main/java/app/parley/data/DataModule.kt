@@ -20,8 +20,8 @@ class DataModule(context: Context) {
     private val app = context.applicationContext
     private val db = Room.databaseBuilder(app, LibraryDatabase::class.java, "library.db").build()
 
-    val recordings: RecordingRepository = RoomRecordingRepository(db.recordings(), Scanner(db, AndroidPhone(app)))
+    val settings: SettingsRepository = DataStoreSettingsRepository(app.settingsStore)
+    val recordings: RecordingRepository = RoomRecordingRepository(db.recordings(), Scanner(db, AndroidPhone(app), settings::current))
     val transcripts: TranscriptRepository = RoomTranscriptRepository(db)
     val words: WordRepository = RoomWordRepository(db)
-    val settings: SettingsRepository = DataStoreSettingsRepository(app.settingsStore)
 }

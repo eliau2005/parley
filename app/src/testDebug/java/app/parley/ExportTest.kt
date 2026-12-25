@@ -7,6 +7,7 @@ import app.parley.core.CallApp
 import app.parley.core.Direction
 import app.parley.core.Engine
 import app.parley.core.Recording
+import app.parley.core.RecordingsFolder
 import app.parley.core.Speaker
 import app.parley.core.Transcript
 import app.parley.core.TranscriptStatus
@@ -268,9 +269,12 @@ class ExportTest {
 
     @Test fun `turning it off keeps the files and gives the folder back`() = runTest {
         val graph = graph()
+        graph.settings.update { it.readingFrom(RecordingsFolder("Exports")) }
+        val before = graph.settings.current()
         graph.exportAll()
         SettingsViewModel(graph).turnOffExport()
         runCurrent()
+        assertEquals("where calls are read from is another matter, also when it is the same folder", before, graph.settings.current())
         assertEquals(transcribed.toSet(), graph.files.keys)
         assertEquals(emptySet<String>(), graph.exported.access)
         assertNull(graph.settings.current().exportFolder)

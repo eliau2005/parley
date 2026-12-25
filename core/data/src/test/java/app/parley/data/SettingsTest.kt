@@ -3,6 +3,7 @@ package app.parley.data
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.parley.core.RecordingsFolder
 import app.parley.core.Settings
 import app.parley.core.ThemeMode
 import app.parley.core.TranscribeWhen
@@ -26,6 +27,8 @@ class SettingsTest {
             backupOnMeteredNetwork = true, transcribeWhen = TranscribeWhen.MANUAL, voiceRecognition = false,
             geminiEnabled = true, geminiFromDrive = true, geminiModel = "gemini-9-flash", checkForUpdates = false,
             exportFolder = "content://tree/primary%3AParley",
+            recordingsFolder = RecordingsFolder("Music/Calls: mine", "1a2b-3c4d"),
+            earlierFolders = setOf(RecordingsFolder.DEFAULT, RecordingsFolder("", "external_primary")),
         )
         settings.update { changed }
         assertEquals(changed, settings.current())
@@ -44,6 +47,15 @@ class SettingsTest {
     @Test fun `settings saved before updates existed stay, and checking is on`() = runTest {
         store.edit { it[stringPreferencesKey("theme")] = "DARK" }
         assertEquals(Settings(theme = ThemeMode.DARK, checkForUpdates = true), settings.current())
+    }
+
+    @Test fun `a folder read before is remembered until it is chosen again`() {
+        val music = RecordingsFolder("Music/Calls", "external_primary")
+        val moved = Settings().readingFrom(music)
+        assertEquals(music to setOf(RecordingsFolder.DEFAULT), moved.recordingsFolder to moved.earlierFolders)
+        assertEquals("the same one again", moved, moved.readingFrom(music))
+        val back = moved.readingFrom(RecordingsFolder.DEFAULT)
+        assertEquals(RecordingsFolder.DEFAULT to setOf(music), back.recordingsFolder to back.earlierFolders)
     }
 
     @Test fun `an unknown value falls back to the default`() = runTest {

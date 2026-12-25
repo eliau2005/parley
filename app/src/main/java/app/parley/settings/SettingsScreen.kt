@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Groups
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SignalCellularAlt
 import androidx.compose.material3.Icon
@@ -63,9 +65,12 @@ import app.parley.backup.attemptSentence
 import app.parley.core.AppLanguage
 import app.parley.core.BackupProblem
 import app.parley.core.ModelState
+import app.parley.core.RecordingsFolder
 import app.parley.core.ThemeMode
 import app.parley.core.TranscribeWhen
 import app.parley.core.VoiceprintInfo
+import app.parley.folder.FolderActions
+import app.parley.folder.folderName
 import app.parley.onboarding.permissionName
 import app.parley.ui.common.ConfirmDialog
 import app.parley.ui.common.ContentWidth
@@ -111,6 +116,7 @@ data class SettingsActions(
     val about: () -> Unit = {},
     val words: () -> Unit = {},
     val allowPermissions: () -> Unit = {},
+    val folder: FolderActions = FolderActions(),
 )
 
 private enum class Dialog { DISCONNECT, WHEN, DELETE_MODEL, FORGET_VOICES, REMOVE_KEY, GEMINI_MODEL, GEMINI_FROM_DRIVE, THEME, LANGUAGE }
@@ -144,6 +150,14 @@ fun SettingsScreen(
                     }
                 }
                 SettingsGroup(R.string.section_storage) {
+                    val folder = state.settings.recordingsFolder
+                    row {
+                        SettingRow(stringResource(R.string.folder_title), folderName(folder), actions.folder.choose, Icons.Outlined.Folder)
+                    }
+                    if (folder != RecordingsFolder.DEFAULT) row {
+                        SettingRow(stringResource(R.string.folder_default), folderName(RecordingsFolder.DEFAULT), actions.folder.useDefault,
+                            Icons.Outlined.RestartAlt)
+                    }
                     row {
                         SettingRow(stringResource(R.string.free_up_title), stringResource(R.string.free_up_setting_detail), actions.freeUp,
                             Icons.Outlined.CleaningServices)

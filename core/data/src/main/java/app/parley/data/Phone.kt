@@ -1,6 +1,7 @@
 package app.parley.data
 
 import app.parley.core.Direction
+import app.parley.core.RecordingsFolder
 
 internal data class PhoneFile(
     val name: String,
@@ -12,6 +13,8 @@ internal data class PhoneFile(
     val isPending: Boolean = false,
     /** On the phone's own storage rather than a memory card. */
     val onPrimaryVolume: Boolean = true,
+    /** In the folder the user reads calls from now, rather than one read before. */
+    val inChosenFolder: Boolean = true,
 )
 
 /** An answered or placed call from the phone's log. [number] is null when it was withheld. */
@@ -22,7 +25,8 @@ internal data class LoggedCall(val atMs: Long, val direction: Direction, val num
  * must never be taken for "nothing there".
  */
 internal interface Phone {
-    fun recordings(): List<PhoneFile>?
+    /** What is in [chosen] and in [earlier], both read at the same moment. */
+    fun recordings(chosen: RecordingsFolder, earlier: Set<RecordingsFolder>): List<PhoneFile>?
     fun size(uri: String): Long?
     fun head(uri: String): ByteArray?
     fun calls(fromMs: Long, toMs: Long): List<LoggedCall>?

@@ -3,6 +3,7 @@ package app.parley.data
 import androidx.room.withTransaction
 import app.parley.core.CallApp
 import app.parley.core.ScanResult
+import app.parley.core.Settings
 import app.parley.core.TranscriptStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -27,6 +28,7 @@ private const val GIVE_UP_MS = 24 * 3600_000L
 internal class Scanner(
     private val db: LibraryDatabase,
     private val phone: Phone,
+    private val settings: suspend () -> Settings,
     private val now: () -> Long = System::currentTimeMillis,
     private val io: CoroutineContext = Dispatchers.IO,
 ) {
@@ -36,15 +38,20 @@ internal class Scanner(
     suspend fun scan(): ScanResult = oneAtATime.withLock { withContext(io) { reconcile() } }
 
     private suspend fun reconcile(): ScanResult {
-        val copies = phone.recordings()?.filter { JemRecName.parse(it.name) != null }?.groupBy { it.name }
+        val folders = settings()
+        val copies = phone.recordings(folders.recordingsFolder, folders.earlierFolders)
+            ?.filter { JemRecName.parse(it.name) != null }?.groupBy { it.name }
             ?: return ScanResult(emptyList(), 0)
         val known = dao.all()
         val currentUris = known.associate { it.id to it.localUri }
         val files = copies.mapValues { (name, sameName) -> choose(sameName, currentUris[name]) }
-        val candidates = files.values.filter { it.name !in currentUris && !it.isPending }.map(::newRow)
+        // An earlier folder only keeps the calls it already gave.
+        val candidates = files.values.filter { it.name !in currentUris && it.inChosenFolder && !it.isPending }.map(::newRow)
         val changes = known.mapNotNull { row -> files[row.id]?.let { changeOf(row, it) } }.associateBy { it.row.id }
 
-        val (unsure, settled) = candidates.partition { mayBeWriting(it.modifiedAt, it.startedAt) }
+        // Outside its usual folder the recorder makes the file empty and fills it when the call ends. One it never came to
+        // fill stays there, and is no call.
+        val (unsure, settled) = candidates.partition { it.sizeBytes <= 0 || mayBeWriting(it.modifiedAt, it.startedAt) }
         val suspects = changes.values.filter { it.isNewContent && mayBeWriting(it.file.modifiedAtMs, it.row.startedAt) }
         val firstSizes = unsure.associate { it.localUri!! to measure(it.localUri) } + suspects.associate { it.file.uri to it.measured }
         val growing = stillGrowing(firstSizes)
@@ -66,12 +73,15 @@ internal class Scanner(
             }
             new.map { identified.getValue(it.id) }.filter { dao.insert(it) }.map { it.id }
         }
-        return ScanResult(added, files.size, unfinished = growing.isNotEmpty())
+        val total = copies.values.count { sameName -> sameName.any { it.inChosenFolder } }
+        val unfinished = growing.isNotEmpty() || unsure.any { firstSizes[it.localUri] == null && mayBeWriting(it.modifiedAt, it.startedAt) }
+        return ScanResult(added, total, unfinished)
     }
 
-    /** A name can be on two storage volumes. Staying with the file already in use keeps the choice from flipping. */
+    /** A name can be in two folders or on two volumes. Staying with the file already in use keeps the choice from flipping. */
     private fun choose(sameName: List<PhoneFile>, currentUri: String?): PhoneFile =
-        sameName.find { it.uri == currentUri } ?: sameName.find { it.onPrimaryVolume } ?: sameName.first()
+        sameName.find { it.uri == currentUri }
+            ?: sameName.maxWith(compareBy({ it.inChosenFolder }, { it.onPrimaryVolume }))
 
     private fun mayBeWriting(modifiedAtMs: Long, startedAtMs: Long) =
         now() - modifiedAtMs < RECENT_MS || now() - startedAtMs < LONGEST_CALL_MS
@@ -80,7 +90,7 @@ internal class Scanner(
 
     /** Looks at all the files again after one short wait. */
     private suspend fun stillGrowing(firstSizes: Map<String, Long?>): Set<String> {
-        if (firstSizes.isEmpty()) return emptySet()
+        if (firstSizes.values.all { it == null }) return emptySet()
         delay(GROWTH_CHECK_MS)
         return firstSizes.filter { (uri, size) -> measure(uri) != size }.keys
     }

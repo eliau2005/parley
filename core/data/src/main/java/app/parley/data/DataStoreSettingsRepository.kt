@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.parley.core.RecordingsFolder
 import app.parley.core.Settings
 import app.parley.core.SettingsRepository
 import app.parley.core.ThemeMode
@@ -30,6 +32,8 @@ private val GEMINI_FROM_DRIVE = booleanPreferencesKey("gemini_from_drive")
 private val GEMINI_MODEL = stringPreferencesKey("gemini_model")
 private val CHECK_FOR_UPDATES = booleanPreferencesKey("check_for_updates")
 private val EXPORT_FOLDER = stringPreferencesKey("export_folder")
+private val RECORDINGS_FOLDER = stringPreferencesKey("recordings_folder")
+private val EARLIER_FOLDERS = stringSetPreferencesKey("earlier_folders")
 
 internal class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
     override val settings: Flow<Settings> = store.data
@@ -60,6 +64,8 @@ private fun read(p: Preferences): Settings {
         geminiModel = p[GEMINI_MODEL],
         checkForUpdates = p[CHECK_FOR_UPDATES] ?: default.checkForUpdates,
         exportFolder = p[EXPORT_FOLDER],
+        recordingsFolder = p[RECORDINGS_FOLDER]?.let(::folder) ?: default.recordingsFolder,
+        earlierFolders = p[EARLIER_FOLDERS]?.map(::folder)?.toSet() ?: default.earlierFolders,
     )
 }
 
@@ -76,4 +82,11 @@ private fun MutablePreferences.write(s: Settings) {
     s.geminiModel.let { if (it == null) remove(GEMINI_MODEL) else this[GEMINI_MODEL] = it }
     this[CHECK_FOR_UPDATES] = s.checkForUpdates
     s.exportFolder?.let { this[EXPORT_FOLDER] = it } ?: remove(EXPORT_FOLDER)
+    this[RECORDINGS_FOLDER] = s.recordingsFolder.stored()
+    this[EARLIER_FOLDERS] = s.earlierFolders.map { it.stored() }.toSet()
 }
+
+/** "volume:path", with nothing before the colon for any volume. A volume's name has no colon; a path may. */
+private fun RecordingsFolder.stored() = "${volume.orEmpty()}:$path"
+private fun folder(stored: String) =
+    RecordingsFolder(stored.substringAfter(':'), stored.substringBefore(':').ifEmpty { null })

@@ -3,7 +3,7 @@
 Android app that keeps a searchable, readable library of recorded phone and messenger calls. It transcribes on the
 phone, can back up to the user's own Google Drive, and can free space on the phone while keeping every call one tap away.
 
-Recordings are made by another app (JemRec, `Recordings/JemRec/yyyyMMdd_HHmmss_in|out[_app][_caller].ogg`). Parley never
+Recordings are made by another app (JemRec, by default `Recordings/JemRec/yyyyMMdd_HHmmss_in|out[_app][_caller].ogg`). Parley never
 records. In Drive it touches only its own files, marked with `parley_*` properties, in its own folder: under the
 `drive.file` scope, other apps of the same Google Cloud project could be visible to it, and it must never change theirs.
 
@@ -47,6 +47,19 @@ Each module exposes one entry point (`DataModule`, `DriveModule`, `SpeechModule`
 `TranscriptExport` in `:app` keeps a JSON file of every transcript in a folder the user chose; [the format](TRANSCRIPT-FILES.md)
 is a promise to other apps. Each run compares the whole library with a ledger of what was written, so no change has to be reported
 to it exactly: a change only schedules a run, and a run that failed or was stopped is made up for by the next one.
+
+## The recordings folder
+JemRec can save to any folder picked in Android's folder picker, also on a memory card. It creates the file there through
+Android's own storage provider, so the file is a normal one and reaches `MediaStore` like those in `Recordings/JemRec`.
+Parley therefore keeps the chosen folder as a path and a volume, and reads it through `MediaStore`:
+- The picker only names the folder. Its access is not kept, so there is no second permission that can be lost, and every
+  recording has a `MediaStore` address, which the content trigger, playback, sharing and `createDeleteRequest` rely on.
+- What `MediaStore` does not hold is refused when picked: other apps' storage such as a cloud drive, USB drives and hidden
+  folders. A folder with a `.nomedia` file cannot be told apart from an empty one, so Settings says when nothing was found.
+- Folders read before are remembered. Nothing new is taken from them, but calls in the library keep their audio there,
+  and find it again after a card was out or `MediaStore` was rebuilt.
+- A folder that is not there, or whose card is out, has no files: its calls stay in the library without audio until it is
+  back. A failed query or a missing permission changes nothing.
 
 ## Speech pipeline
 Prototype and measurements: `research/*.py` and `docs/SPEECH.md`.

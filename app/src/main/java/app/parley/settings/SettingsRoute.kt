@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parley.R
 import app.parley.backup.ConsentLauncher
+import app.parley.folder.rememberFolderActions
 import app.parley.onboarding.AllPermissions
 import app.parley.onboarding.rememberGranted
 import app.parley.onboarding.rememberPermissionRequest
@@ -42,7 +43,7 @@ fun SettingsRoute(
     val askFor = rememberPermissionRequest(viewModel::permissionsChanged)
     // Null: another folder for what is already on. Kept, because Android may close Parley behind the folder picker.
     var includeExisting by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val noFolderPicker = stringResource(R.string.no_app_for_files)
+    val noFolderPicker = stringResource(R.string.folder_no_picker)
     val pickFolder = rememberLauncherForActivityResult(PickFolder()) { picked ->
         val folder = picked?.toString() ?: return@rememberLauncherForActivityResult
         includeExisting?.let { viewModel.turnOnExport(folder, it) } ?: viewModel.moveExport(folder)
@@ -77,6 +78,7 @@ fun SettingsRoute(
             refreshGeminiModels = viewModel::refreshGeminiModels, setGeminiModel = viewModel::setGeminiModel,
             setTheme = viewModel::setTheme, setDynamicColor = viewModel::setDynamicColor,
             setLanguage = { context.appLanguage = it }, about = onAbout, words = onWords, allowPermissions = { askFor(missing) },
+            folder = rememberFolderActions(state.settings.recordingsFolder, snackbar, viewModel::readFrom),
         ),
         missing, snackbar, update,
         UpdateActions(openNotes = { showNotes = true }, checkNow = updates::checkNow, setAutomatic = updates::setAutomatic),

@@ -13,6 +13,8 @@ import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.MediaStore
 import app.parley.core.Direction
+import app.parley.core.RecordingsFolder
+import app.parley.core.RecordingsFolder.Companion.DEFAULT
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -21,11 +23,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowContentResolver
 
+private const val JEMREC = "Recordings/JemRec/"
+
 /** Answers every query with [rows], or as a broken provider does when there are none. */
 private class FakeProvider(private val rows: List<List<Any?>>?) : ContentProvider() {
+    var askedFor: List<String>? = null
     override fun onCreate() = true
     override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?): Cursor? =
-        rows?.let { MatrixCursor(columns!!).apply { it.forEach { row -> addRow(row) } } }
+        rows.also { askedFor = args?.toList() }?.let { MatrixCursor(columns!!).apply { it.forEach { row -> addRow(row) } } }
     override fun getType(uri: Uri): String? = null
     override fun insert(uri: Uri, values: ContentValues?): Uri = throw UnsupportedOperationException()
     override fun delete(uri: Uri, where: String?, args: Array<String>?): Int = throw UnsupportedOperationException()
@@ -43,8 +48,8 @@ class AndroidPhoneTest {
     private fun allow(vararg permissions: String) = shadowOf(context() as Application).grantPermissions(*permissions)
 
     @Test fun `without permission nothing is read`() {
-        provide(MediaStore.AUTHORITY, listOf(7, "a.ogg", 1, 2, 3, 0, "external_primary"))
-        assertNull(phone.recordings())
+        provide(MediaStore.AUTHORITY, listOf(7, "a.ogg", 1, 2, 3, 0, "external_primary", JEMREC))
+        assertNull(phone.recordings(DEFAULT, emptySet()))
         assertNull(phone.calls(0, 1))
         assertNull(phone.contacts())
     }
@@ -52,22 +57,40 @@ class AndroidPhoneTest {
     @Test fun `a failed query is not an empty phone`() {
         allow(READ_MEDIA_AUDIO)
         ShadowContentResolver.registerProviderInternal(MediaStore.AUTHORITY, FakeProvider(null))
-        assertNull(phone.recordings())
+        assertNull(phone.recordings(DEFAULT, emptySet()))
         provide(MediaStore.AUTHORITY)
-        assertEquals(emptyList<PhoneFile>(), phone.recordings())
+        assertEquals(emptyList<PhoneFile>(), phone.recordings(DEFAULT, emptySet()))
     }
 
     @Test fun recordings() {
         allow(READ_MEDIA_AUDIO)
-        provide(MediaStore.AUTHORITY, listOf(7, "a.ogg", 5_000, 100, 60, 0, "external_primary"),
-            listOf(8, "b.ogg", null, null, 60, 1, "1a2b-3c4d"))
+        provide(MediaStore.AUTHORITY, listOf(7, "a.ogg", 5_000, 100, 60, 0, "external_primary", JEMREC),
+            listOf(8, "b.ogg", null, null, 60, 1, "1a2b-3c4d", JEMREC))
         assertEquals(
             listOf(
                 PhoneFile("a.ogg", "content://media/external/audio/media/7", 5_000, 100, 60_000, isPending = false, onPrimaryVolume = true),
                 PhoneFile("b.ogg", "content://media/external/audio/media/8", 0, 0, 60_000, isPending = true, onPrimaryVolume = false),
             ),
-            phone.recordings(),
+            phone.recordings(DEFAULT, emptySet()),
         )
+    }
+
+    @Test fun `a chosen folder is one path on one volume, and an earlier one is told apart`() {
+        allow(READ_MEDIA_AUDIO)
+        val provider = FakeProvider(
+            listOf(
+                listOf(1, "card.ogg", 1, 1, 1, 0, "1a2b-3c4d", "Music/Calls/"),
+                listOf(2, "same-path-on-the-phone.ogg", 1, 1, 1, 0, "external_primary", "Music/Calls/"),
+                listOf(3, "before.ogg", 1, 1, 1, 0, "external_primary", JEMREC),
+            ),
+        )
+        ShadowContentResolver.registerProviderInternal(MediaStore.AUTHORITY, provider)
+        val found = phone.recordings(RecordingsFolder("Music/Calls", "1a2b-3c4d"), setOf(DEFAULT))!!
+        assertEquals(listOf("card.ogg" to true, "before.ogg" to false), found.map { it.name to it.inChosenFolder })
+        assertEquals(setOf("Music/Calls/", JEMREC), provider.askedFor!!.toSet())
+
+        phone.recordings(RecordingsFolder("", "1a2b-3c4d"), emptySet())
+        assertEquals("the top of a card", listOf("/"), provider.askedFor)
     }
 
     @Test fun `call log`() {
