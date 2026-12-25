@@ -386,6 +386,16 @@
     <string name="remove_word">הסרת %1$s</string>
     <string name="word_removed">המילה הוסרה</string>
 
+    <!-- Why a call has no transcript yet -->
+    <string name="not_transcribed_manual">התמלול מוגדר לפעול רק לפי בקשה. אפשר לשנות זאת בהגדרות.</string>
+    <string name="not_transcribed_charging">התמלול מוגדר לפעול כשהטלפון בטעינה.</string>
+    <string name="not_transcribed_older">רק שיחות מהיממה האחרונה מתומללות מיד. שיחות ישנות יותר מתומללות כשהטלפון בטעינה.</string>
+    <string name="waiting_android">התמלול עוד לא התחיל. לפעמים Android מעכב עבודה ברקע.</string>
+    <string name="model_waiting_metered">החיבור הנוכחי נחשב לנתונים סלולריים, כמו נקודה חמה של טלפון.</string>
+    <string name="background_restricted">הגדרות הסוללה של Android עוצרות את Parley ברקע, ולכן שיחות מתומללות רק כשהיא פתוחה.</string>
+    <string name="copy_details">העתקת פרטים לדיווח על תקלה</string>
+    <string name="copy_details_detail">גרסאות, הגדרות וכמויות. בלי שמות, מספרי טלפון או תמלולים.</string>
+
     <!-- Counts -->
     <plurals name="calls">
         <item quantity="one">שיחה אחת</item>

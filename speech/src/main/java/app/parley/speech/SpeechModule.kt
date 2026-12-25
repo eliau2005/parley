@@ -1,5 +1,6 @@
 package app.parley.speech
 
+import android.app.ActivityManager
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -27,6 +28,7 @@ import app.parley.speech.work.SherpaEngines
 import app.parley.speech.work.SpeechWork
 import app.parley.speech.work.SpeechWorkerFactory
 import app.parley.speech.work.TranscriptionRunner
+import app.parley.speech.work.isFromOutside
 import kotlinx.coroutines.CoroutineScope
 import okhttp3.OkHttpClient
 import java.io.File
@@ -63,6 +65,7 @@ class SpeechModule(
         recordings, transcripts, settings, queue,
         CallTranscriber(audio, MediaCodecDecoder(app), engines, gemini, geminiKey, voices, pcm, open = ::audioFile),
         engines, { geminiKey.isSet.value }, gemini::blockedUntil, voices, scratch, Network(app),
+        endedFromOutside = ::lastEndedFromOutside,
     )
     private val speech = SpeechController(
         recordings, transcripts, settings, queue, runner, work, models, voices, scratch, gemini, geminiKey,
@@ -79,6 +82,9 @@ class SpeechModule(
         pcm.listFiles()?.forEach { it.delete() }
         speech.start()
     }
+
+    private fun lastEndedFromOutside() = app.getSystemService(ActivityManager::class.java)
+        .getHistoricalProcessExitReasons(app.packageName, 0, 1).firstOrNull()?.let { isFromOutside(it.reason) } == true
 
     private fun audioFile(address: String): AudioFile {
         val uri = Uri.parse(address)

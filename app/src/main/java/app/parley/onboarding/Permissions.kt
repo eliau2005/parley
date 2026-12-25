@@ -4,6 +4,7 @@ import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_CALL_LOG
 import android.Manifest.permission.READ_CONTACTS
 import android.Manifest.permission.READ_MEDIA_AUDIO
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -58,15 +59,24 @@ fun permissionName(permission: String): Int = when (permission) {
     else -> R.string.permission_notifications
 }
 
-/** What is granted, read again on every return to the screen: it can change in the system settings. */
+/** What is granted. */
 @Composable
-fun rememberGranted(): Set<String> {
+fun rememberGranted(): Set<String> = rememberFromSystem { AllPermissions.filterTo(mutableSetOf(), ::isGranted) }
+
+/** With this battery setting Android runs nothing of Parley's while it is closed. */
+fun Context.isBackgroundRestricted() = getSystemService(ActivityManager::class.java).isBackgroundRestricted
+
+@Composable
+fun rememberBackgroundRestricted(): Boolean = rememberFromSystem { isBackgroundRestricted() }
+
+/** Read again on every return to the screen: it can change in the system settings. */
+@Composable
+private fun <T> rememberFromSystem(read: Context.() -> T): T {
     val context = LocalContext.current
-    fun read() = AllPermissions.filterTo(mutableSetOf(), context::isGranted)
-    var granted by remember { mutableStateOf<Set<String>>(read()) }
+    var value by remember { mutableStateOf(context.read()) }
     LifecycleResumeEffect(Unit) {
-        granted = read()
+        value = context.read()
         onPauseOrDispose { }
     }
-    return granted
+    return value
 }

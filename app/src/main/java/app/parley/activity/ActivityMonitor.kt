@@ -82,9 +82,19 @@ data class ActivityState(
     val needsModel: Boolean
         get() = automatic && waitingForTranscript > 0 && (model is ModelState.Missing || model is ModelState.Failed)
 
+    /** Calls wait in the queue, and only the user can make the room they need. */
+    val needsSpace: Boolean get() = batch.current == null && batch.queued > 0 && waitingFor == WaitingFor.STORAGE
+
+    /** Calls wait in the queue, nothing is being done about them, and pressing a button would start them. */
+    val couldStart: Boolean
+        get() = model == ModelState.Ready && batch.current == null && batch.queued > 0 && when (waitingFor) {
+            null, WaitingFor.MODEL, WaitingFor.CHARGING, WaitingFor.STORAGE -> true
+            WaitingFor.NETWORK, WaitingFor.GEMINI_QUOTA, WaitingFor.SIGN_IN -> false
+        }
+
     /** False when idle: then the library shows no status at all. */
     val worthShowing: Boolean
-        get() = problem != null || batch.current != null || backup.running || model is ModelState.Downloading || needsModel || backupWaits
+        get() = problem != null || batch.current != null || backup.running || model is ModelState.Downloading || needsModel || needsSpace || backupWaits
 }
 
 class ActivityMonitor(

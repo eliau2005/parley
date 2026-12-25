@@ -27,6 +27,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
@@ -69,6 +70,8 @@ internal class TranscriptionRunner(
     private val voices: VoiceBook,
     private val scratch: ScratchStore,
     private val network: NetworkStatus,
+    /** Did the last process end for a reason that has nothing to do with what it was working on? */
+    private val endedFromOutside: () -> Boolean = { false },
 ) {
     private val _state = MutableStateFlow(TranscriptionState())
     val state: StateFlow<TranscriptionState> = _state
@@ -124,6 +127,11 @@ internal class TranscriptionRunner(
 
     private suspend fun prepareLocked() {
         if (prepared) return
+        // A call that was cut off because the phone, or the user, closed the app has not failed.
+        if (endedFromOutside()) {
+            recordings.library().first().map { it.recording }.filter { it.transcriptStatus == TranscriptStatus.RUNNING }
+                .forEach { queue.setAttempts(it.id, (queue.attempts(it.id) - 1).coerceAtLeast(0)) }
+        }
         recordings.resetInterrupted()
         prepared = true
         refresh()

@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import app.parley.R
 import app.parley.activity.ItemProgress
 import app.parley.activity.ModelStatus
+import app.parley.activity.lastsAWhile
 import app.parley.activity.phaseText
 import app.parley.activity.sentence
 import app.parley.core.Direction
@@ -78,6 +79,7 @@ import app.parley.core.Speaker
 import app.parley.core.TranscriptStatus
 import app.parley.core.TranscriptionFailure
 import app.parley.core.Turn
+import app.parley.core.WaitingFor
 import app.parley.library.callAvatarKey
 import app.parley.library.label
 import app.parley.player.PlayerState
@@ -94,6 +96,7 @@ import app.parley.ui.common.partyName
 import app.parley.ui.common.rememberFormats
 import app.parley.ui.common.rememberToday
 import app.parley.ui.common.sharedAvatar
+import java.time.Instant
 
 data class CallActions(
     val back: () -> Unit = {},
@@ -110,6 +113,8 @@ data class CallActions(
     val chooseContact: () -> Unit = {},
     val unpinContact: () -> Unit = {},
     val transcribe: (Engine) -> Unit = {},
+    /** For a call that waits in the queue. */
+    val transcribeNow: () -> Unit = {},
     val identifyMe: (Speaker) -> Unit = {},
     val correct: (Turn) -> Unit = {},
     val restore: (Turn) -> Unit = {},
@@ -249,11 +254,7 @@ private fun NoTranscript(state: CallUiState, call: Recording, actions: CallActio
         ) { transcribeButton(R.string.try_again) }
         else -> Message(
             Icons.AutoMirrored.Outlined.Notes, stringResource(R.string.not_transcribed_title),
-            stringResource(when {
-                state.offline -> R.string.not_transcribed_offline
-                state.modelReady -> R.string.not_transcribed_text
-                else -> R.string.not_transcribed_no_model
-            }),
+            stringResource(whyNotTranscribed(state, remember { Instant.now() })),
         ) { transcribeButton(R.string.transcribe_now) }
     }
 }
@@ -282,10 +283,19 @@ private fun Progress(state: CallUiState, actions: CallActions) = Column(vertical
     if (job != null) ItemProgress(stringResource(R.string.transcribing_this), phaseText(job.phase), job.percent)
     else if (state.busy) Column {
         Text(stringResource(R.string.waiting_to_transcribe), style = MaterialTheme.typography.bodyLarge)
-        // The model speaks for itself below.
-        state.waitingFor?.takeIf { state.modelReady }?.let {
-            Text(stringResource(it.sentence), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val idle = lastsAWhile(state.activity.couldStart)
+        val why = when {
+            // The model speaks for itself below.
+            state.waitingFor != null -> state.waitingFor.sentence.takeIf { state.waitingFor != WaitingFor.MODEL }
+            // What went wrong will be tried again. "Something" would say nothing.
+            state.failure != null && state.failure != TranscriptionFailure.OTHER && state.transcript == null -> state.failure.sentence
+            idle -> R.string.waiting_android
+            else -> null
         }
+        if (why != null) Text(stringResource(why), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // A call that already has a transcript may be waiting for the other engine, which this button would not ask for.
+        if (idle && state.transcript == null)
+            MainButton(actions.transcribeNow, Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.transcribe_now)) }
     }
     if (!state.modelReady) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.speech_model), style = MaterialTheme.typography.titleSmall)

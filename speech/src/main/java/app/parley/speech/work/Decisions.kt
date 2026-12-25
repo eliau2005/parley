@@ -1,12 +1,13 @@
 package app.parley.speech.work
 
+import android.app.ApplicationExitInfo
 import app.parley.core.AudioLocation
 import app.parley.core.Engine
+import app.parley.core.NewCallAge
 import app.parley.core.Recording
 import app.parley.core.Settings
 import app.parley.core.TranscribeWhen
 import app.parley.core.TranscriptStatus
-import java.time.Duration
 import java.time.Instant
 
 /**
@@ -16,7 +17,18 @@ import java.time.Instant
  */
 internal fun isNewCall(recording: Recording, settings: Settings, now: Instant, cancelledAt: Instant?) =
     settings.transcribeWhen == TranscribeWhen.AFTER_CALL && recording.transcriptStatus == TranscriptStatus.NONE &&
-        recording.startedAt > now - Duration.ofDays(1) && (cancelledAt == null || recording.startedAt > cancelledAt)
+        recording.startedAt > now - NewCallAge && (cancelledAt == null || recording.startedAt > cancelledAt)
+
+/**
+ * Did a process that ended for this [reason] end because of the phone or the user, and not of what it was doing? Phone makers
+ * close apps to save battery, which must not count against the call being transcribed.
+ */
+internal fun isFromOutside(reason: Int) = when (reason) {
+    ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED, ApplicationExitInfo.REASON_OTHER,
+    ApplicationExitInfo.REASON_PERMISSION_CHANGE, ApplicationExitInfo.REASON_DEPENDENCY_DIED,
+    ApplicationExitInfo.REASON_FREEZER, ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE, ApplicationExitInfo.REASON_PACKAGE_UPDATED -> true
+    else -> false
+}
 
 /** Work that nobody asked for never downloads audio from the cloud over a metered connection. */
 internal fun mayFetchUnasked(recording: Recording, unmetered: Boolean) =
