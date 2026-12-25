@@ -4,8 +4,8 @@ Measured 2026-12-25. Nothing in the app has changed.
 
 **Recommendation: two models.** Keep today's Hebrew model as it is and offer NVIDIA Parakeet TDT 110M as an optional English
 download, choosing the language for each stretch of speech. No single model we found keeps today's Hebrew accuracy, has
-usable English, a suitable licence and a size that fits a phone. Before building it, the speed and memory have to be
-measured on a phone.
+usable English, a suitable licence and a size that fits a phone. On a Pixel 10 Pro XL Parakeet is about twice as fast as today's
+model, as long as it gets short stretches of speech.
 
 ## Results
 
@@ -46,17 +46,27 @@ on calls the user marks as English or mixed, or after a stricter check over the 
 
 ### Speed and memory
 
-Laptop (Core i7-1260P, two threads, 286 s of speech), **not a phone**. Use it only to compare the models with each other.
+**Pixel 10 Pro XL**, Android 17, sherpa-onnx 2.0.4 command-line programs, two threads on mid cores. The phone was in use by other apps,
+charging over USB and warm (37.7 °C). Loading time is not included.
 
-| | Download | Speed | Memory added when loaded | Peak memory of the test process |
-|---|---|---|---|---|
-| Today's model | 72 MB | 14x real time | 137 MB | 215 MB |
-| v4 | 72 MB | 13x | 140 MB | 214 MB |
-| Parakeet 110M int8 | 136 MB (108 MB packed) | 15x | 226 MB | 431 MB |
-| Whisper tiny int8, language only | 104 MB | 25x | 137 MB | 433 MB |
+| | Download | Speed | Peak memory of the test process |
+|---|---|---|---|
+| Today's model, five clips of 12-16 s | 72 MB | 15x real time | 208 MB |
+| Today's model, one 226 s recording | | 13x | 217 MB |
+| Parakeet 110M int8, the same five clips | 136 MB (108 MB packed) | **34x** | 308-330 MB |
+| Parakeet 110M int8, the same 226 s recording | | 12x | **1,857 MB** |
+| Whisper tiny int8, language only | 104 MB | 0.5 s for a 15 s clip | 309 MB |
 
-Today's model runs at 22x on a Pixel 10 Pro XL ([SPEECH.md](SPEECH.md)). Parakeet costs about the same per second on the laptop, so running
-both over a whole call would roughly double recognition time. That is an estimate, not a phone measurement.
+- The five clips were run three times for each model, with nearly equal results. The long recording was run once for Parakeet.
+- **Parakeet must get short stretches.** It reads a whole recording at once, so its memory grows steeply with length.
+- Whisper pads every clip to 30 s, so it should cost about the same half second for a 3 s stretch. Asking it about every stretch would
+  therefore take longer than recognising the speech. A few longer samples per call would be enough to tell whether a call has English.
+- On 80 of the spontaneous English clips Parakeet made 23.4% errors on the phone and 23.0% on the laptop: practically the same.
+- [SPEECH.md](SPEECH.md) gives 22x for today's model, measured differently. Compare speeds only within this table.
+- Battery was not measured, because the phone was charging. Neither was a run inside the app.
+
+On a laptop (Core i7-1260P, two threads, 286 s of speech) today's model and v4 ran at 14x and 13x with the same memory, so v4 would cost
+nothing extra.
 
 ## Candidates
 
@@ -76,15 +86,16 @@ The user who asked did not name a model; v4, v6 and EmbeddingGemma 2 ASR all fit
 - **Download:** 136 MB more, only for those who turn English on (about 100 MB today). The only int8 copy found is a `.tar.bz2` on the
   sherpa-onnx releases page. `ModelStore` fetches single files, so Parley must either unpack it or publish the files itself with credit.
 - **Recognition:** Parakeet is an offline model in sherpa-onnx (`OfflineRecognizer`, `nemo_transducer`), which has a Kotlin API. It
-  needs a second recogniser beside `SherpaRecognizer`, and speech cut at pauses instead of parts of up to five minutes.
+  needs a second recogniser beside `SherpaRecognizer`, and speech cut at pauses into stretches of about 15 s, not parts of up to
+  five minutes: see the memory above.
 - **Choosing and joining:** decide per stretch, then merge both models' words by time before speakers are assigned.
 - **Settings and text:** a second, optional model set, a language choice, left-to-right lines in a transcript, credits, and the
   recogniser's name in each transcript.
-- **First step:** measure Parakeet's speed, memory and battery on a phone. Stop there if they are poor.
+- **Still to measure:** battery, and both models loaded together inside the app.
 
 ## How it was measured
 
-sherpa-onnx 2.0.4 for Python, int8 files. Zipformers as in the app: `modified_beam_search`, 4 paths, 2 s of silence at the end.
+Accuracy: sherpa-onnx 2.0.4 for Python on a laptop, int8 files. Zipformers as in the app: `modified_beam_search`, 4 paths, 2 s of silence at the end.
 Parakeet: greedy search. The Hebrew model is the revision the app pins; v4 is revision `fc1af70a`.
 Punctuation, case, vowel points and hesitations were ignored, and every run of number words or digits counted as one equal token.
 
