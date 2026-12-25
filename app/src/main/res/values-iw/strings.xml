@@ -116,6 +116,12 @@
     <string name="copy_transcript">העתקת התמלול</string>
     <string name="share_transcript">שיתוף התמלול</string>
     <string name="share_audio">שיתוף ההקלטה</string>
+    <string name="save_as_json">ייצוא לקובץ JSON</string>
+    <string name="save_as_json_detail">לשימוש באפליקציות אחרות</string>
+    <string name="file_saved">הקובץ נשמר</string>
+    <string name="file_not_saved">אי אפשר היה לשמור את הקובץ. התמלול עדיין נמצא ב־Parley.</string>
+    <string name="file_not_saved_no_space">אין מספיק מקום לקובץ. התמלול עדיין נמצא ב־Parley.</string>
+    <string name="no_app_for_files">אין בטלפון הזה אפליקציה לבחירת קבצים</string>
     <string name="swap_sides">החלפת הצדדים</string>
     <string name="swap_sides_detail">אם הדברים שלך מיוחסים לצד השני</string>
     <string name="choose_contact">בחירת איש קשר</string>
@@ -228,6 +234,23 @@
     <string name="gemini_remove_key">הסרת המפתח של Gemini</string>
     <string name="gemini_key_stored">מפתח שמור בטלפון הזה</string>
     <string name="gemini_remove_text">השיחות יתומללו רק בטלפון.</string>
+    <!-- Transcripts as files -->
+    <string name="section_export">קבצים לאפליקציות אחרות</string>
+    <string name="export_switch">ייצוא אוטומטי של תמלולים</string>
+    <string name="export_off_detail">שמירה של כל תמלול כקובץ JSON בתיקייה שבוחרים, לשימוש באפליקציות אחרות</string>
+    <string name="export_on_detail">אפליקציות אחרות שיש להן גישה לתיקייה יכולות לקרוא את התמלולים. Parley לא מוחקת קבצים שיוצאו, גם לא כשמכבים את האפשרות.</string>
+    <string name="export_folder">תיקיית הייצוא</string>
+    <string name="export_progress">כתיבת קובץ %1$d מתוך %2$d</string>
+    <string name="export_title">לייצא תמלולים לתיקייה?</string>
+    <string name="export_text">אחרי כל תמלול, Parley תכתוב קובץ JSON עם כל מה שנאמר, השם והמספר של הצד השני ומועד השיחה. כשמתקנים את התמלול, גם הקובץ מתעדכן.\n\nהקבצים לא מוגנים: כל אפליקציה שיש לה גישה לתיקייה יכולה לקרוא אותם, ואפליקציה שמסנכרנת את התיקייה עלולה לשלוח אותם אל מחוץ לטלפון. Parley עצמה לא שולחת אותם לשום מקום.\n\nכיבוי האפשרות בהמשך משאיר את הקבצים בתיקייה. רק אתם יכולים למחוק אותם.</string>
+    <string name="export_new_only">רק תמלולים שייווצרו מעכשיו</string>
+    <string name="export_choose_folder">בחירת תיקייה</string>
+    <string name="export_stopped">הייצוא נעצר</string>
+    <string name="export_no_access">אין יותר ל־Parley גישה לתיקייה. צריך לבחור אותה שוב בהגדרות. התמלולים עדיין נמצאים ב־Parley.</string>
+    <string name="export_folder_gone">התיקייה לא נמצאה. צריך לבחור תיקייה אחרת בהגדרות. התמלולים עדיין נמצאים ב־Parley.</string>
+    <string name="export_no_space">אין מספיק מקום לקבצים. Parley תנסה שוב מאוחר יותר. התמלולים עדיין נמצאים ב־Parley.</string>
+    <string name="export_other">חלק מהקבצים לא נכתבו. Parley תנסה שוב מאוחר יותר. התמלולים עדיין נמצאים ב־Parley.</string>
+
     <string name="section_appearance">מראה ושפה</string>
     <string name="theme">ערכת נושא</string>
     <string name="theme_system">כמו בטלפון</string>
@@ -440,6 +463,11 @@
         <item quantity="one">איש קשר אחד</item>
         <item quantity="two">שני אנשי קשר</item>
         <item quantity="other">%d אנשי קשר</item>
+    </plurals>
+    <plurals name="export_existing_too">
+        <item quantity="one">גם התמלול שכבר קיים</item>
+        <item quantity="two">גם שני התמלולים שכבר קיימים</item>
+        <item quantity="other">גם %1$d התמלולים שכבר קיימים</item>
     </plurals>
     <plurals name="disconnect_warning">
         <item quantity="one">ההקלטה של שיחה אחת נמצאת רק ב־Drive. לא יהיה אפשר להאזין לה כאן עד שאותו חשבון יחובר שוב. הקובץ יישאר ב־Drive.</item>

@@ -1,5 +1,7 @@
 package app.parley.settings
 
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,6 +41,21 @@ fun SettingsRoute(
     UpdateSteps(updates, update, snackbar, showNotes) { showNotes = false }
     val missing = AllPermissions - rememberGranted()
     val askFor = rememberPermissionRequest(viewModel::permissionsChanged)
+    // Null: another folder for what is already on. Kept, because Android may close Parley behind the folder picker.
+    var includeExisting by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val noFolderPicker = stringResource(R.string.folder_no_picker)
+    val pickFolder = rememberLauncherForActivityResult(PickFolder()) { picked ->
+        val folder = picked?.toString() ?: return@rememberLauncherForActivityResult
+        includeExisting?.let { viewModel.turnOnExport(folder, it) } ?: viewModel.moveExport(folder)
+    }
+    fun chooseFolder(existing: Boolean?) {
+        includeExisting = existing
+        try {
+            pickFolder.launch(state.settings.exportFolder)
+        } catch (_: ActivityNotFoundException) {
+            scope.launch { snackbar.showSnackbar(noFolderPicker) }
+        }
+    }
     SettingsScreen(
         state, connect, context.appLanguage,
         SettingsActions(
@@ -65,5 +82,6 @@ fun SettingsRoute(
         ),
         missing, snackbar, update,
         UpdateActions(openNotes = { showNotes = true }, checkNow = updates::checkNow, setAutomatic = updates::setAutomatic),
+        ExportActions(::chooseFolder, viewModel::turnOffExport, { chooseFolder(null) }, viewModel::retryExport),
     )
 }

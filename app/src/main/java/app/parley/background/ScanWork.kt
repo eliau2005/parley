@@ -18,6 +18,8 @@ import app.parley.core.RecordingsFolder
 import app.parley.core.ScanResult
 import app.parley.core.SettingsRepository
 import app.parley.core.TranscriptionController
+import app.parley.export.ExportWorker
+import app.parley.export.TranscriptExport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -133,7 +135,11 @@ class ScanWorker(context: Context, params: WorkerParameters, private val newCall
     }
 }
 
-class AppWorkerFactory(private val newCalls: NewCalls) : WorkerFactory() {
+class AppWorkerFactory(private val newCalls: NewCalls, private val export: TranscriptExport) : WorkerFactory() {
     override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker? =
-        if (workerClassName == ScanWorker::class.java.name) ScanWorker(appContext, workerParameters, newCalls) else null
+        when (workerClassName) {
+            ScanWorker::class.java.name -> ScanWorker(appContext, workerParameters, newCalls)
+            ExportWorker::class.java.name -> ExportWorker(appContext, workerParameters, export)
+            else -> null
+        }
 }

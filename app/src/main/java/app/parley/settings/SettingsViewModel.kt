@@ -13,6 +13,7 @@ import app.parley.core.Settings
 import app.parley.core.ThemeMode
 import app.parley.core.TranscribeWhen
 import app.parley.core.VoiceprintInfo
+import app.parley.export.ExportState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +39,8 @@ data class SettingsUiState(
     val learnedWords: Int = 0,
     val geminiKeySet: Boolean = false,
     val geminiDialog: GeminiDialog = GeminiDialog.Closed,
+    val transcribed: Int = 0,
+    val export: ExportState = ExportState(),
     val geminiModels: GeminiModels = GeminiModels(),
     val modelList: ModelList = ModelList.LOADED,
 )
@@ -53,9 +56,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         combine(graph.words.words(), graph.transcription.geminiKeySet, geminiDialog, graph.transcription.geminiModels, modelList) {
             words, keySet, dialog, models, list ->
             SettingsUiState(learnedWords = words.size, geminiKeySet = keySet, geminiDialog = dialog, geminiModels = models, modelList = list)
-        },
+        }.combine(graph.export.state) { rest, export -> rest.copy(export = export) },
     ) { settings, activity, stats, voices, rest ->
-        rest.copy(loading = false, settings = settings, activity = activity, cloudOnly = stats.cloudOnly, voices = voices)
+        rest.copy(loading = false, settings = settings, activity = activity, cloudOnly = stats.cloudOnly, voices = voices,
+            transcribed = stats.transcribed)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun setBackup(on: Boolean) {
@@ -82,6 +86,14 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             graph.backup.reschedule()
         }
     }
+
+    // All three go on when the screen closes: half a change would leave a folder that Parley can open but does not use.
+    fun turnOnExport(folder: String, includeExisting: Boolean) {
+        graph.appScope.launch { graph.export.turnOn(folder, includeExisting) }
+    }
+    fun moveExport(folder: String) { graph.appScope.launch { graph.export.moveTo(folder) } }
+    fun turnOffExport() { graph.appScope.launch { graph.export.turnOff() } }
+    fun retryExport() = graph.export.tryAgain()
 
     fun setTheme(mode: ThemeMode) = change { it.copy(theme = mode) }
     fun setDynamicColor(on: Boolean) = change { it.copy(dynamicColor = on) }

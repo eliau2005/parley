@@ -20,6 +20,10 @@ internal interface TranscriptDao {
     @Query("SELECT * FROM transcripts WHERE recordingId = :recordingId")
     suspend fun get(recordingId: String): TranscriptWithTurns?
 
+    /** Room asks again after every change to the table, and passes on an answer that is the same. */
+    @Query("SELECT DISTINCT recordingId FROM turns WHERE TRIM(text) != ''")
+    fun withWords(): Flow<List<String>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(transcript: TranscriptEntity)
 

@@ -119,6 +119,12 @@
     <string name="copy_transcript">Copy transcript</string>
     <string name="share_transcript">Share transcript</string>
     <string name="share_audio">Share audio</string>
+    <string name="save_as_json">Export as JSON file</string>
+    <string name="save_as_json_detail">For use in other apps</string>
+    <string name="file_saved">The file is saved</string>
+    <string name="file_not_saved">The file couldn\'t be saved. The transcript is still in Parley.</string>
+    <string name="file_not_saved_no_space">There isn\'t enough space for the file. The transcript is still in Parley.</string>
+    <string name="no_app_for_files">This phone has no app for choosing files</string>
     <string name="swap_sides">Swap sides</string>
     <string name="swap_sides_detail">When your words appear as theirs</string>
     <string name="choose_contact">Choose contact</string>
@@ -230,6 +236,23 @@
     <string name="gemini_remove_key">Remove the Gemini key</string>
     <string name="gemini_key_stored">A key is stored on this phone</string>
     <string name="gemini_remove_text">Calls will be transcribed only on this phone.</string>
+    <!-- Transcripts as files -->
+    <string name="section_export">Files for other apps</string>
+    <string name="export_switch">Export transcripts automatically</string>
+    <string name="export_off_detail">Saves every transcript as a JSON file in a folder you choose, for use in other apps</string>
+    <string name="export_on_detail">Other apps with access to the folder can read the transcripts. Parley doesn\'t delete exported files, also not when this is turned off.</string>
+    <string name="export_folder">Export folder</string>
+    <string name="export_progress">Writing file %1$d of %2$d</string>
+    <string name="export_title">Export transcripts to a folder?</string>
+    <string name="export_text">After every transcription, Parley will write a JSON file with everything that was said, the other party\'s name and number, and the time of the call. When you correct the transcript, the file changes too.\n\nThe files aren\'t protected: any app with access to the folder can read them, and an app that syncs the folder may send them off this phone. Parley itself sends them nowhere.\n\nTurning this off later leaves the files in the folder. Only you can delete them.</string>
+    <string name="export_new_only">Only transcripts made from now on</string>
+    <string name="export_choose_folder">Choose folder</string>
+    <string name="export_stopped">Exporting has stopped</string>
+    <string name="export_no_access">Parley no longer has access to the folder. Choose it again in Settings. The transcripts are still in Parley.</string>
+    <string name="export_folder_gone">The folder can\'t be found. Choose another one in Settings. The transcripts are still in Parley.</string>
+    <string name="export_no_space">There isn\'t enough space for the files. Parley will try again later. The transcripts are still in Parley.</string>
+    <string name="export_other">Some files couldn\'t be written. Parley will try again later. The transcripts are still in Parley.</string>
+
     <string name="section_appearance">Appearance and language</string>
     <string name="theme">Theme</string>
     <string name="theme_system">Same as the phone</string>
@@ -440,6 +463,10 @@
     <plurals name="voices_contacts">
         <item quantity="one">%d contact</item>
         <item quantity="other">%d contacts</item>
+    </plurals>
+    <plurals name="export_existing_too">
+        <item quantity="one">Also the transcript there already is</item>
+        <item quantity="other">Also the %1$d transcripts there already are</item>
     </plurals>
     <plurals name="disconnect_warning">
         <item quantity="one">%d call has its audio only in Drive. You won\'t be able to play it here until you connect this same account again. The file stays in Drive.</item>

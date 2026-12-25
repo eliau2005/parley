@@ -20,6 +20,7 @@ import app.parley.core.TranscriptionJob
 import app.parley.core.TranscriptionState
 import app.parley.core.Turn
 import app.parley.core.WaitingFor
+import app.parley.export.ExportProblem
 import app.parley.player.PlayRequest
 import app.parley.player.PlayerProblem
 import app.parley.player.PlayerState
@@ -185,6 +186,14 @@ class CallViewModel(
     fun downloadModel(allowMetered: Boolean) = graph.transcription.downloadModels(allowMetered)
     fun cancelModelDownload() = graph.transcription.cancelModelDownload()
 
+    private val _saved = MutableStateFlow<SavedFile?>(null)
+    /** How writing the file ended, until it has been said. */
+    val savedFile = _saved.asStateFlow()
+    fun savedFileShown() { _saved.value = null }
+
+    /** [document] is the file the user has just named. Finishes even when the call is closed meanwhile. */
+    fun saveAsFile(document: String) { graph.appScope.launch { _saved.value = SavedFile(graph.export.saveOne(callId, document)) } }
+
     fun swapSides() = graph.transcription.swapSpeakers(callId)
     fun identifyMe(voice: Speaker) = graph.transcription.identifyMe(callId, voice)
 
@@ -202,6 +211,8 @@ class CallViewModel(
         const val SELECTED = "selected"
     }
 }
+
+data class SavedFile(val problem: ExportProblem?)
 
 /** Why this call has no transcript although nothing went wrong, and nothing is waiting or running. */
 fun whyNotTranscribed(state: CallUiState, now: Instant): Int = when {

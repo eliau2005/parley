@@ -48,6 +48,11 @@ interface TranscriptRepository {
     fun transcript(recordingId: String): Flow<Transcript?>
     suspend fun get(recordingId: String): Transcript?
     /**
+     * The calls whose transcript has words in it. Emits at first and again after every change to any transcript, also when
+     * the list itself is the same.
+     */
+    fun withWords(): Flow<List<String>>
+    /**
      * Replaces any earlier transcript, updates the search index and marks the recording DONE (or NO_SPEECH when empty).
      * An empty transcript never replaces one that has text: the old one stays and the recording is DONE.
      */
@@ -122,6 +127,8 @@ data class Settings(
     val geminiModel: String? = null,
     /** Ask GitHub once a day for a newer Parley. */
     val checkForUpdates: Boolean = true,
+    /** The folder, as a content:// tree URI, where every transcript is also kept as a JSON file. Null: off, as it is at first. */
+    val exportFolder: String? = null,
     /** Where new calls are looked for. Change it with [readingFrom]. */
     val recordingsFolder: RecordingsFolder = RecordingsFolder.DEFAULT,
     /** Read before. Nothing new is taken from them, but calls already in the library still have their audio there. */

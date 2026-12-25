@@ -41,6 +41,7 @@ class FakeTranscripts(calls: List<Recording>) : TranscriptRepository {
 
     override fun transcript(recordingId: String) = all.map { it[recordingId] }
     override suspend fun get(recordingId: String) = all.value[recordingId]
+    override fun withWords() = all.map { saved -> saved.values.filter { t -> t.turns.any { it.text.isNotBlank() } }.map { it.recordingId } }
     override suspend fun save(transcript: Transcript) = all.update { it + (transcript.recordingId to transcript) }
 
     override suspend fun editTurn(recordingId: String, startMs: Long, expected: String, text: String): List<WordChange>? {
