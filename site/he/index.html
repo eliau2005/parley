@@ -1,24 +1,22 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-language="עברית">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Parley: לקרוא את שיחות הטלפון המוקלטות</title>
-  <meta name="description" content="אפליקציית Android שהופכת שיחות מוקלטות בעברית לשיחות שאפשר לקרוא ולחפש בהן, בטלפון עצמו. חינם ובקוד פתוח.">
+  <meta name="description" content="אפליקציית Android שהופכת שיחות מוקלטות לשיחות שאפשר לקרוא ולחפש בהן, בטלפון עצמו. כרגע היא מבינה עברית ואנגלית. חינם ובקוד פתוח.">
   <meta name="theme-color" content="#FCF9FB" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#151315" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://eliau2005.github.io/parley/he/">
-  <link rel="alternate" hreflang="en" href="https://eliau2005.github.io/parley/">
-  <link rel="alternate" hreflang="he" href="https://eliau2005.github.io/parley/he/">
+  <!-- alternates -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Parley">
   <meta property="og:title" content="Parley: לקרוא את שיחות הטלפון המוקלטות">
-  <meta property="og:description" content="אפליקציית Android שהופכת שיחות מוקלטות בעברית לשיחות שאפשר לקרוא ולחפש בהן, בטלפון עצמו. חינם ובקוד פתוח.">
+  <meta property="og:description" content="אפליקציית Android שהופכת שיחות מוקלטות לשיחות שאפשר לקרוא ולחפש בהן, בטלפון עצמו. כרגע היא מבינה עברית ואנגלית. חינם ובקוד פתוח.">
   <meta property="og:url" content="https://eliau2005.github.io/parley/he/">
   <meta property="og:locale" content="he_IL">
-  <meta property="og:locale:alternate" content="en_US">
   <meta property="og:image" content="https://eliau2005.github.io/parley/share-he.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
@@ -29,6 +27,7 @@
   <link rel="preload" href="../fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../style.css">
+  <script src="../demo.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#content">דילוג לתוכן</a>
@@ -53,7 +52,7 @@
   <a class="brand" href="./"><svg viewBox="26 34 56 40" aria-hidden="true" focusable="false"><g class="me"><rect x="27" y="36" width="30" height="15" rx="5"/><rect x="70" y="36" width="11" height="15" rx="5"/></g><g class="other"><rect x="27" y="57" width="11" height="15" rx="5"/><rect x="43" y="57" width="38" height="15" rx="5"/></g></svg>Parley</a>
   <nav aria-label="ראשי">
     <a href="privacy/">מדיניות פרטיות</a>
-    <a href="../" lang="en" hreflang="en">English</a>
+    <!-- languages -->
     <a class="github" href="https://github.com/eliau2005/parley"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub<!-- stars --><!-- when known: <svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span aria-label="{stars} כוכבים">{stars}</span> --><!-- /stars --></a>
   </nav>
 </header>
@@ -66,7 +65,7 @@
     <div class="wrap">
       <div class="pitch">
         <h1>לקרוא שיחות טלפון כמו צ׳אט</h1>
-        <p class="lead">Parley היא אפליקציית Android חינמית שמתמללת בטלפון שיחות מוקלטות בעברית, מראה מי אמר מה ומוצאת כל מילה.</p>
+        <p class="lead">Parley היא אפליקציית Android חינמית שמתמללת בטלפון שיחות מוקלטות, מראה מי אמר מה ומוצאת כל מילה.</p>
         <div class="get">
         <!-- download -->
         <a class="button" href="https://github.com/eliau2005/parley/releases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a1 1 0 0 1 2 0v8.6l2.8-2.8a1 1 0 1 1 1.4 1.4l-4.5 4.5a1 1 0 0 1-1.4 0l-4.5-4.5a1 1 0 1 1 1.4-1.4l2.8 2.8zM5 18a1 1 0 0 0 0 2h14a1 1 0 0 0 0-2z"/></svg>הורדה מ־GitHub</a>
@@ -91,6 +90,22 @@
   </section>
 
   <div class="wrap bubbles">
+    <section class="bubble mine" id="languages">
+      <div class="words">
+        <h2>בוחרים את השפות שלכם</h2>
+        <p>מסמנים את השפות שמדברים בהן בשיחות. כשיש יותר מאחת, Parley מזהה באיזו מדברים. השפות שזמינות עכשיו:</p>
+        <ul class="available">
+          <li>עברית</li>
+          <li>אנגלית</li>
+        </ul>
+        <p>יש טעויות בתמלול, ולכן ההקלטה תמיד במרחק נגיעה. בשיחה בשתי שפות, משפטים שלמים מתומללים הכי טוב, ומילה בשפה אחת בתוך משפט בשפה השנייה יוצאת לעיתים קרובות שגויה. מי שמדבר בטלפון בשפה אחת, עדיף שיבחר רק אותה.</p>
+        <p>השפה שלכם חסרה? Parley היא קוד פתוח, ומה ששפה חדשה צריכה בעיקר הוא מודל דיבור טוב שרץ בטלפון. <a href="https://github.com/eliau2005/parley/issues">לעזור להוסיף שפה</a></p>
+      </div>
+      <picture class="phone peek">
+        <source srcset="../screens/languages-he-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="../screens/languages-he-light.webp" width="600" height="1301" alt="ההפעלה הראשונה של Parley: שפת האפליקציה, ומתחתיה אנגלית ועברית, שתיהן מסומנות כשפות בשיחות." loading="lazy" decoding="async">
+      </picture>
+    </section>
     <section class="bubble theirs">
       <div class="words">
         <h2><span>זוכרים מילה אחת?</span> <span>זה מספיק.</span></h2>
@@ -147,7 +162,7 @@
       <ol class="three">
         <li><span class="shape" aria-hidden="true"><svg viewBox="0 0 100 100" class=""><use href="#cookie"/></svg><b>1</b></span><h3>מורידים את הקובץ</h3><p>פותחים את העמוד הזה בטלפון ולוחצים על הכפתור. ייתכן שהדפדפן ישאל אם לשמור את הקובץ.</p></li>
         <li><span class="shape" aria-hidden="true"><svg viewBox="0 0 100 100" class=""><use href="#cookie"/></svg><b>2</b></span><h3>מאשרים את ההתקנה</h3><p>פותחים את הקובץ. אנדרואיד שואלת אם לאפשר אפליקציות מהמקור הזה: מאשרים, חוזרים אחורה ולוחצים על התקנה. אחר כך אפשר לבטל את האישור.</p></li>
-        <li><span class="shape" aria-hidden="true"><svg viewBox="0 0 100 100" class=""><use href="#cookie"/></svg><b>3</b></span><h3>פותחים את Parley</h3><p>היא מבקשת גישה להקלטות ומורידה פעם אחת מודל דיבור, <bdi>101&nbsp;MB</bdi>. גרסאות חדשות יוצעו באפליקציה.</p></li>
+        <li><span class="shape" aria-hidden="true"><svg viewBox="0 0 100 100" class=""><use href="#cookie"/></svg><b>3</b></span><h3>פותחים את Parley</h3><p>היא שואלת אילו שפות אתם מדברים, מבקשת גישה להקלטות ומורידה פעם אחת את מודלי הדיבור: <bdi>101&nbsp;MB</bdi> לעברית, <bdi>165&nbsp;MB</bdi> לאנגלית או <bdi>237&nbsp;MB</bdi> לשתיהן. גרסאות חדשות יוצעו באפליקציה.</p></li>
       </ol>
       <!-- when soon: -->
       <!-- /steps -->
@@ -183,5 +198,39 @@
     <a href="https://github.com/eliau2005/parley/issues">דיווח על בעיה</a>
   </div>
 </footer>
+<!-- The words of the moving picture at the top, see demo.js. "them" is the other person. Invented people only. -->
+<script type="application/json" id="demo-words">
+{
+  "about": "תמונה נעה של Parley. שיחה מתנגנת, השורה שנשמעת מודגשת והדו־שיח מתקדם איתה. אחר כך חיפוש של ״חמישי״ מוצא חמש שיחות.",
+  "play": "הפעלת ההדגמה",
+  "pause": "השהיית ההדגמה",
+  "person": "נועה ברק",
+  "when": "היום, 14:32. נכנסת, טלפון",
+  "me": "אני",
+  "where": "ההקלטה בטלפון וגם ב־Drive",
+  "lines": [
+    ["them", "היי, מה שלומך? רציתי לסגור איתך לגבי יום חמישי."],
+    ["me", "הכול טוב, כן, בדיוק חשבתי על זה."],
+    ["me", "ארבע אחר הצהריים מתאים לך?"],
+    ["them", "מצוין. ניפגש בבית הקפה ליד התחנה?"],
+    ["me", "כן. אני אזמין שולחן לשלושה, גם מאיה אמרה שהיא מגיעה."],
+    ["them", "אז אני מביאה את התוכניות של המטבח, ונעבור עליהן ביחד לפני שמתחילים לדבר עם הקבלן."],
+    ["them", "ואל תשכח את המידות של החלון."],
+    ["me", "רשמתי. נתראה ביום חמישי."],
+    ["them", "נתראה, ביי."]
+  ],
+  "hint": "שמות, מספרים, מילים",
+  "search": "חמישי",
+  "tabs": ["שיחות", "אנשים"],
+  "filters": ["הכול", "נכנסות", "יוצאות", "באפליקציות", "מתומללות"],
+  "calls": [
+    {"day": "היום", "name": "נועה ברק", "shape": "clover", "time": "14:32", "way": "incoming", "app": "טלפון, 1:34", "said": "היי, מה שלומך? רציתי לסגור איתך לגבי יום חמישי.", "audio": "cloudDone"},
+    {"day": "אתמול", "name": "איתי שגב", "shape": "pentagon", "time": "19:47", "way": "outgoing", "app": "Telegram,‏ 3:07", "said": "החבילה אמורה להגיע ביום חמישי.", "audio": "cloudDone"},
+    {"day": "יום ראשון, 20 בדצמבר", "name": "מרפאת השיניים אלמוג", "shape": "hexagon", "time": "17:26", "way": "outgoing", "app": "טלפון, 2:36", "said": "יש לנו תור פנוי ביום חמישי בעשר.", "audio": "cloud"},
+    {"day": "", "name": "נועה ברק", "shape": "clover", "time": "8:40", "way": "outgoing", "app": "WhatsApp,‏ 1:04:00", "said": "יום חמישי עדיין מתאים לקבלן?", "audio": "cloud"},
+    {"day": "יום ראשון, 8 בנובמבר", "name": "איתי שגב", "shape": "pentagon", "time": "9:00", "way": "incoming", "app": "Signal,‏ 5:05", "said": "אני בחופש מיום חמישי עד יום שני.", "audio": "missing"}
+  ]
+}
+</script>
 </body>
 </html>
