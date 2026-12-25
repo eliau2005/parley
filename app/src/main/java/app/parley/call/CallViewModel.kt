@@ -4,12 +4,15 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.parley.AppGraph
+import app.parley.R
 import app.parley.activity.ActivityState
 import app.parley.core.AudioLocation
 import app.parley.core.Engine
 import app.parley.core.ModelState
+import app.parley.core.NewCallAge
 import app.parley.core.Recording
 import app.parley.core.Speaker
+import app.parley.core.TranscribeWhen
 import app.parley.core.Transcript
 import app.parley.core.TranscriptStatus
 import app.parley.core.TranscriptionFailure
@@ -34,6 +37,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 data class CallUiState(
     val loading: Boolean = true,
@@ -49,6 +53,7 @@ data class CallUiState(
     /** Voice recognition is on but has not learned the user's voice. */
     val myVoiceUnknown: Boolean = false,
     val search: CallSearch? = null,
+    val transcribeWhen: TranscribeWhen = TranscribeWhen.AFTER_CALL,
 ) {
     val modelReady: Boolean get() = activity.model == ModelState.Ready
     val busy: Boolean
@@ -100,7 +105,7 @@ class CallViewModel(
     private val selected = saved.getStateFlow(SELECTED, 0)
 
     private data class Content(val transcript: Transcript?, val search: CallSearch?)
-    private data class Work(val state: TranscriptionState, val gemini: Boolean, val myVoiceUnknown: Boolean)
+    private data class Work(val state: TranscriptionState, val gemini: Boolean, val myVoiceUnknown: Boolean, val transcribeWhen: TranscribeWhen)
 
     // Apart from the rest, so that progress ticks do not search the call again.
     private val content = combine(graph.transcripts.transcript(callId), query) { transcript, query ->
@@ -110,7 +115,7 @@ class CallViewModel(
 
     private val work = combine(
         graph.transcription.state, graph.transcription.geminiKeySet, graph.transcription.voiceprints(), graph.settings.settings,
-    ) { state, gemini, voices, settings -> Work(state, gemini, settings.voiceRecognition && !voices.ownerLearned) }
+    ) { state, gemini, voices, settings -> Work(state, gemini, settings.voiceRecognition && !voices.ownerLearned, settings.transcribeWhen) }
 
     val state: StateFlow<CallUiState> = combine(
         graph.recordings.recording(callId), content, selected, work, graph.activity.state,
@@ -119,7 +124,7 @@ class CallViewModel(
             loading = false, recording = recording, transcript = content.transcript,
             job = work.state.current?.takeIf { it.recordingId == callId }, waitingFor = work.state.waitingFor,
             failure = work.state.failures[callId], activity = activity, geminiAvailable = work.gemini,
-            myVoiceUnknown = work.myVoiceUnknown,
+            myVoiceUnknown = work.myVoiceUnknown, transcribeWhen = work.transcribeWhen,
             search = content.search?.run { copy(selected = if (matches.isEmpty()) 0 else selected.mod(matches.size)) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CallUiState())
@@ -168,6 +173,9 @@ class CallViewModel(
 
     fun transcribe(engine: Engine) = graph.transcription.transcribe(callId, engine)
 
+    /** Starts the call that waits, in whatever way it would have been transcribed. */
+    fun transcribeNow() = graph.transcription.transcribe(callId)
+
     /** One press for both: the call waits in the queue, which goes on by itself when the model has arrived. */
     fun getModelAndTranscribe() {
         transcribe(Engine.ON_DEVICE)
@@ -193,6 +201,16 @@ class CallViewModel(
         const val QUERY = "query"
         const val SELECTED = "selected"
     }
+}
+
+/** Why this call has no transcript although nothing went wrong, and nothing is waiting or running. */
+fun whyNotTranscribed(state: CallUiState, now: Instant): Int = when {
+    state.offline -> R.string.not_transcribed_offline
+    !state.modelReady -> R.string.not_transcribed_no_model
+    state.transcribeWhen == TranscribeWhen.MANUAL -> R.string.not_transcribed_manual
+    state.transcribeWhen == TranscribeWhen.WHILE_CHARGING -> R.string.not_transcribed_charging
+    state.recording != null && state.recording.startedAt < now - NewCallAge -> R.string.not_transcribed_older
+    else -> R.string.not_transcribed_text
 }
 
 /** What to say in the player when the audio cannot be played, if anything. */

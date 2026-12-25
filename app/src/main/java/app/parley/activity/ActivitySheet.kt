@@ -17,7 +17,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,6 +46,7 @@ import app.parley.ui.common.partyName
 import app.parley.ui.common.rememberFormats
 import app.parley.ui.common.rememberToday
 import app.parley.ui.theme.group
+import kotlinx.coroutines.delay
 
 data class ActivityActions(
     val stopTranscribing: () -> Unit = {},
@@ -102,6 +107,10 @@ private fun TranscriptionSection(state: ActivityUiState, actions: ActivityAction
             activity.batch.queued > 0 -> {
                 Secondary(pluralStringResource(R.plurals.calls_queued, activity.batch.queued, activity.batch.queued))
                 activity.waitingFor?.let { Secondary(stringResource(it.sentence)) }
+                if (lastsAWhile(activity.couldStart)) {
+                    if (activity.waitingFor == null) Secondary(stringResource(R.string.waiting_android))
+                    InlineAction(stringResource(R.string.transcribe_them_now), actions.transcribeMissing)
+                }
             }
             activity.waitingForTranscript > 0 -> {
                 Secondary(pluralStringResource(
@@ -132,6 +141,7 @@ fun ModelStatus(activity: ActivityState, onDownload: (allowMetered: Boolean) -> 
                 stringResource(if (waiting) R.string.model_waiting_wifi else R.string.model_downloading),
                 stringResource(R.string.part_of_whole, formats.size(model.bytes), formats.size(model.total)), model.percent,
             )
+            if (waiting && activity.network.online) Secondary(stringResource(R.string.model_waiting_metered))
             Row {
                 if (waiting && activity.network.online) InlineAction(stringResource(R.string.use_mobile_data), { onDownload(true) })
                 InlineAction(stringResource(R.string.cancel_download), onCancel)
@@ -195,6 +205,17 @@ fun BackupCount(activity: ActivityState, detailColor: Color = MaterialTheme.colo
         },
         style = MaterialTheme.typography.bodyMedium, color = detailColor,
     )
+}
+
+/** Work takes a moment to start, and between two calls there is a pause. Neither is worth a word or a button. */
+@Composable
+fun lastsAWhile(now: Boolean): Boolean {
+    var lasts by remember(now) { mutableStateOf(false) }
+    LaunchedEffect(now) {
+        delay(5_000)
+        lasts = now
+    }
+    return lasts
 }
 
 val WaitingFor.sentence: Int

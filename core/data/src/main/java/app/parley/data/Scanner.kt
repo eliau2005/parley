@@ -66,7 +66,7 @@ internal class Scanner(
             }
             new.map { identified.getValue(it.id) }.filter { dao.insert(it) }.map { it.id }
         }
-        return ScanResult(added, files.size)
+        return ScanResult(added, files.size, unfinished = growing.isNotEmpty())
     }
 
     /** A name can be on two storage volumes. Staying with the file already in use keeps the choice from flipping. */

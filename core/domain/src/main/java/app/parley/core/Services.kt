@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.IntentSender
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.Duration
 import java.time.Instant
 
 // ---------------------------------------------------------------- backup (:cloud:drive)
@@ -102,6 +103,9 @@ sealed interface ModelState {
     data class Failed(val detail: String?) : ModelState
     data object Ready : ModelState
 }
+
+/** With [TranscribeWhen.AFTER_CALL], older calls than this wait for charging. */
+val NewCallAge: Duration = Duration.ofDays(1)
 
 enum class TranscriptionPhase { PREPARING, LISTENING, IDENTIFYING, ASKING_GEMINI, SAVING }
 

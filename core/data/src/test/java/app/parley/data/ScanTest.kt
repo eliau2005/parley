@@ -321,9 +321,9 @@ class ScanTest {
     @Test fun `a call still being recorded is known by its name, whatever its date`() = library {
         phone.files = listOf(currentFile(100))
         grow(from = 100)
-        assertEquals(emptyList<String>(), recordings.scan().added)
+        assertEquals("and has to be looked at again", ScanResult(emptyList(), 1, unfinished = true), recordings.scan())
         phone.sizeOf = { 700 }
-        assertEquals(listOf(current), recordings.scan().added)
+        assertEquals(ScanResult(listOf(current), 1), recordings.scan())
         assertEquals(700, recordings.get(current)!!.sizeBytes)
     }
 
