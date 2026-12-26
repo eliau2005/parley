@@ -12,6 +12,7 @@ import app.parley.core.BackupProblem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -78,15 +79,15 @@ internal class GoogleAuthorizer(context: Context) : Authorizer {
     }
 }
 
-/** Google's answer is only a word in the message: these are the ones that its old library documented or was seen to pass on. */
+/** Google's answer is only a word in the message, spelled UNREGISTERED_ON_API_CONSOLE in one place and UnregisteredOnApiConsole in another. */
 internal fun AuthenticatorException.toDriveException(): DriveException {
-    val word = message.orEmpty()
+    val word = message.orEmpty().replace("_", "").lowercase(Locale.ROOT)
+    fun says(vararg words: String) = words.any { it in word }
     val problem = when {
-        listOf("UNREGISTERED_ON_API_CONSOLE", "INVALID_AUDIENCE", "DEVELOPER_ERROR", "28444").any { it in word } -> BackupProblem.NOT_CONFIGURED
-        listOf("NetworkError", "NETWORK_ERROR", "ServiceUnavailable").any { it in word } -> BackupProblem.NO_NETWORK
-        listOf("BadAuthentication", "NeedPermission", "NeedRemoteConsent", "UserCancel", "INVALID_GRANT").any { it in word } ->
-            BackupProblem.NEEDS_SIGN_IN
+        says("unregisteredonapiconsole", "invalidaudience", "developererror", "28444") -> BackupProblem.NOT_CONFIGURED
+        says("networkerror", "serviceunavailable") -> BackupProblem.NO_NETWORK
+        says("badauthentication", "needpermission", "needremoteconsent", "usercancel", "invalidgrant") -> BackupProblem.NEEDS_SIGN_IN
         else -> BackupProblem.OTHER
     }
-    return DriveException(problem, "Google sign-in: $word", transient = problem == BackupProblem.NO_NETWORK, cause = this)
+    return DriveException(problem, "Google sign-in: $message", transient = problem == BackupProblem.NO_NETWORK, cause = this)
 }

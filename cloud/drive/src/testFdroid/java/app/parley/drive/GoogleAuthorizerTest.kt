@@ -62,6 +62,7 @@ class GoogleAuthorizerTest {
     @Test fun `failures are told apart`() {
         fun problem(word: String?) = AuthenticatorException(word).toDriveException().problem
         assertEquals(BackupProblem.NOT_CONFIGURED, problem("UNREGISTERED_ON_API_CONSOLE"))
+        assertEquals(BackupProblem.NOT_CONFIGURED, problem("UnregisteredOnApiConsole"))
         assertEquals(BackupProblem.NO_NETWORK, problem("NetworkError"))
         assertEquals(BackupProblem.NEEDS_SIGN_IN, problem("BadAuthentication"))
         assertEquals(BackupProblem.OTHER, problem(null))
