@@ -55,7 +55,8 @@ Parley therefore keeps the chosen folder as a path and a volume, and reads it th
 - The picker only names the folder. Its access is not kept, so there is no second permission that can be lost, and every
   recording has a `MediaStore` address, which the content trigger, playback, sharing and `createDeleteRequest` rely on.
 - What `MediaStore` does not hold is refused when picked: other apps' storage such as a cloud drive, USB drives and hidden
-  folders. A folder with a `.nomedia` file looks empty in `MediaStore`; the file itself can be seen, so the app then says that it has to go.
+  folders. A folder with a `.nomedia` file looks empty in `MediaStore`; the file
+  itself can be seen, also in the folders above and inside, so the app then says which folders it has to go from.
 - Folders read before are remembered. Nothing new is taken from them, but calls in the library keep their audio there,
   and find it again after a card was out or `MediaStore` was rebuilt.
 - The folders inside it belong to it. SKVALEX has one for each direction.

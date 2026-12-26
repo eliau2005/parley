@@ -44,8 +44,8 @@ class ScanTest {
 
     @Test fun `new recordings are added once`() = library {
         phone.files = listOf(file(PHONE_IN), file(PHONE_OUT), file("notes.ogg"))
-        assertEquals(ScanResult(listOf(PHONE_IN, PHONE_OUT), 2), recordings.scan())
-        assertEquals(ScanResult(emptyList(), 2), recordings.scan())
+        assertEquals(ScanResult(listOf(PHONE_IN, PHONE_OUT), 2, unknown = 1), recordings.scan())
+        assertEquals(ScanResult(emptyList(), 2, unknown = 1), recordings.scan())
         val row = recordings.get(PHONE_IN)!!
         assertEquals(localMs("2026-12-17T15:00:00"), row.startedAt.toEpochMilli())
         assertEquals(AudioLocation.PHONE_ONLY, row.location)

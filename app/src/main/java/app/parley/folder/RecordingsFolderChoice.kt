@@ -45,16 +45,21 @@ fun rememberFolderActions(
     fun change(folder: RecordingsFolder) {
         val looked = readFrom(folder)
         scope.launch {
-            val found = looked.await()?.total
+            val result = looked.await()
             // Without access every folder looks empty, and the screen already asks for it.
-            if (found == null || !context.isGranted(READ_MEDIA_AUDIO)) return@launch
-            snackbar.showSnackbar(
+            if (result == null || !context.isGranted(READ_MEDIA_AUDIO)) return@launch
+            val hidden = context.hiddenIn(folder)
+            // Said also when some calls were found: with one of SKVALEX's two folders hidden, half of them are missing.
+            if (hidden.isNotEmpty()) snackbar.showSnackbar(
+                resources.getString(R.string.folder_hidden, hidden.joinToString { ltr(it) }),
+                withDismissAction = true, duration = SnackbarDuration.Indefinite,
+            ) else snackbar.showSnackbar(
                 when {
-                    found > 0 -> resources.getQuantityString(R.plurals.folder_found, found, found)
-                    context.isHidden(folder) -> resources.getString(R.string.folder_hidden)
+                    result.total > 0 -> resources.getQuantityString(R.plurals.folder_found, result.total, result.total)
+                    result.unknown > 0 -> resources.getQuantityString(R.plurals.folder_unknown_names, result.unknown, result.unknown)
                     else -> resources.getString(R.string.folder_nothing_found)
                 },
-                duration = if (found > 0) SnackbarDuration.Short else SnackbarDuration.Long,
+                duration = if (result.total > 0) SnackbarDuration.Short else SnackbarDuration.Long,
             )
         }
     }
@@ -99,17 +104,27 @@ internal fun folderOf(tree: Uri, indexed: Set<String>): RecordingsFolder? {
 }
 
 /**
- * Whether a `.nomedia` file, which SKVALEX puts in its folder, or in one above it, keeps the recordings out of Android's index.
- * Android tells that such a file is there, though not what other apps' files hold.
+ * The folders whose `.nomedia` file keeps recordings of [folder] out of Android's index: itself, those above it and those
+ * inside it. SKVALEX puts such files in its folders. Android tells that one is there, though not what other apps' files hold.
  */
-private suspend fun Context.isHidden(folder: RecordingsFolder): Boolean = withContext(Dispatchers.IO) {
+private suspend fun Context.hiddenIn(folder: RecordingsFolder): List<String> = withContext(Dispatchers.IO) {
     val volume = folder.volume ?: MediaStore.VOLUME_EXTERNAL_PRIMARY
     val root = getSystemService(StorageManager::class.java).storageVolumes.find { it.mediaStoreVolumeName == volume }?.directory
-    root != null && hasNoMedia(root, folder.path)
+    if (root == null) emptyList() else hiddenFolders(root, folder.path)
 }
 
-internal fun hasNoMedia(root: File, path: String): Boolean =
-    generateSequence(File(root, path)) { it.parentFile }.takeWhile { it != root }.any { File(it, ".nomedia").exists() }
+/** Deep enough for a folder for each direction with one for each person inside. */
+private const val DEPTH = 3
+
+/** Paths from [root]. A folder whose own name hides it, such as SKVALEX's `.Trash`, is meant to be hidden and does not count. */
+internal fun hiddenFolders(root: File, path: String): List<String> {
+    // The whole storage has many such folders, and they are no business of a call recorder.
+    if (path.isEmpty()) return emptyList()
+    val chosen = File(root, path)
+    val above = generateSequence(chosen.parentFile) { it.parentFile }.takeWhile { it != root }
+    val inside = chosen.walkTopDown().maxDepth(DEPTH).onEnter { it == chosen || !it.name.startsWith(".") }.filter { it.isDirectory }
+    return (above + inside).filter { File(it, ".nomedia").exists() }.map { it.relativeTo(root).path }.toList()
+}
 
 /** Opens the picker at the folder in use. A place that is not there is ignored by the picker. */
 internal fun pickerStart(folder: RecordingsFolder): Uri {
