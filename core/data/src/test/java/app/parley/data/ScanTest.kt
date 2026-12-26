@@ -536,6 +536,19 @@ class ScanTest {
         assertEquals("Dana" to "0521234567", contactOf(name))
     }
 
+    @Test fun `vivo calls get their direction from the call log, and voice memos stay out`() = library {
+        val named = "Dana_20261217_150000.m4a"
+        val numbered = "0521234567_20261218_150000.m4a"
+        val memo = "Memo_20261217_160000.m4a"
+        phone.files = listOf(named, numbered).map { file(it).copy(folder = "Recordings/Record/Call") } + file(memo).copy(folder = "Recordings/Record")
+        phone.calls = listOf(call("2026-12-17T14:59:50", OUTGOING, "0521234567", "Dana"), call("2026-12-18T14:59:50", INCOMING, "0521234567"))
+        assertEquals(ScanResult(listOf(named, numbered), 2, unknown = 1), recordings.scan())
+        assertEquals(OUTGOING, recordings.get(named)!!.direction)
+        assertEquals("Dana" to "0521234567", contactOf(named))
+        assertEquals(INCOMING, recordings.get(numbered)!!.direction)
+        assertEquals(null to "0521234567", contactOf(numbered))
+    }
+
     @Test fun `a direction not known at the backup can still come from the call log`() = library {
         val name = "Call recording Dana_261217_150000.m4a"
         recordings.addFromCloud(cloudCall().copy(id = name, direction = UNKNOWN))

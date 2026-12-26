@@ -43,7 +43,7 @@ internal class Scanner(
         val folders = settings()
         phone.refresh(folders.recordingsFolder)
         val (recorded, others) = phone.recordings(folders.recordingsFolder, folders.earlierFolders)
-            ?.partition { RecordingName.parse(it.name) != null } ?: return ScanResult(emptyList(), 0)
+            ?.partition { RecordingName.isCall(it.name, it.folder) } ?: return ScanResult(emptyList(), 0)
         val copies = recorded.groupBy { it.name }
         val known = dao.all()
         val currentUris = known.associate { it.id to it.localUri }

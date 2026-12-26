@@ -186,11 +186,11 @@
         <item quantity="one">%1$d call in this folder. Calls already in Parley stay.</item>
         <item quantity="other">%1$d calls in this folder. Calls already in Parley stay.</item>
     </plurals>
-    <string name="folder_nothing_found">No calls from JemRec, SKVALEX or Samsung\'s recorder in this folder yet. Calls already in Parley stay.</string>
+    <string name="folder_nothing_found">No calls from JemRec, SKVALEX or the recorder of a Samsung or vivo phone in this folder yet. Calls already in Parley stay.</string>
     <string name="folder_hidden">A file named .nomedia hides the calls in: %1$s. SKVALEX puts it there. Delete it from each of these folders in a file app that shows hidden files, then choose the folder again.</string>
     <plurals name="folder_unknown_names">
-        <item quantity="one">There is %1$d audio file in this folder, but its name is not one Parley knows from JemRec, SKVALEX or Samsung\'s recorder.</item>
-        <item quantity="other">There are %1$d audio files in this folder, but their names are not ones Parley knows from JemRec, SKVALEX or Samsung\'s recorder.</item>
+        <item quantity="one">There is %1$d audio file in this folder, but its name is not one Parley knows from JemRec, SKVALEX or the recorder of a Samsung or vivo phone.</item>
+        <item quantity="other">There are %1$d audio files in this folder, but their names are not ones Parley knows from JemRec, SKVALEX or the recorder of a Samsung or vivo phone.</item>
     </plurals>
     <string name="folder_refused">Android doesn\'t show Parley the recordings in this folder. Choose one on the phone or its memory card that is not hidden.</string>
     <string name="folder_no_picker">This phone has no app for choosing a folder.</string>
@@ -307,7 +307,7 @@
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="welcome_title">Read your phone calls</string>
     <string name="welcome_text">Parley writes down your recorded calls, shows who said what, and finds any word in them.</string>
-    <string name="welcome_recorder">Parley doesn\'t record. It works with calls recorded by JemRec, SKVALEX or a Samsung phone, and writes them down on this phone.</string>
+    <string name="welcome_recorder">Parley doesn\'t record. It works with calls recorded by JemRec, SKVALEX or a Samsung or vivo phone, and writes them down on this phone.</string>
     <string name="sample_other">So we said Thursday at four?</string>
     <string name="sample_me">Yes, at the café by the station.</string>
     <string name="get_started">Get started</string>

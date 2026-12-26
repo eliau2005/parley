@@ -184,12 +184,12 @@
         <item quantity="two">שתי שיחות בתיקייה הזאת. השיחות שכבר ב־Parley נשארות.</item>
         <item quantity="other">%1$d שיחות בתיקייה הזאת. השיחות שכבר ב־Parley נשארות.</item>
     </plurals>
-    <string name="folder_nothing_found">עדיין אין בתיקייה הזאת שיחות של JemRec, של SKVALEX או של ההקלטה המובנית של Samsung. השיחות שכבר ב־Parley נשארות.</string>
+    <string name="folder_nothing_found">עדיין אין בתיקייה הזאת שיחות של JemRec, של SKVALEX או של ההקלטה המובנית של Samsung או vivo. השיחות שכבר ב־Parley נשארות.</string>
     <string name="folder_hidden">קובץ בשם \u200E.nomedia מסתיר את השיחות בתיקיות האלה: %1$s. SKVALEX שמה אותו שם. צריך למחוק אותו מכל אחת מהן באפליקציית קבצים שמציגה קבצים מוסתרים, ואז לבחור שוב את התיקייה.</string>
     <plurals name="folder_unknown_names">
-        <item quantity="one">יש בתיקייה הזאת קובץ אודיו אחד, אבל Parley לא מכירה שם כזה מ־JemRec, מ־SKVALEX או מההקלטה המובנית של Samsung.</item>
-        <item quantity="two">יש בתיקייה הזאת שני קובצי אודיו, אבל Parley לא מכירה שמות כאלה מ־JemRec, מ־SKVALEX או מההקלטה המובנית של Samsung.</item>
-        <item quantity="other">יש בתיקייה הזאת %1$d קובצי אודיו, אבל Parley לא מכירה שמות כאלה מ־JemRec, מ־SKVALEX או מההקלטה המובנית של Samsung.</item>
+        <item quantity="one">יש בתיקייה הזאת קובץ אודיו אחד, אבל Parley לא מכירה שם כזה מ־JemRec, מ־SKVALEX או מההקלטה המובנית של Samsung או vivo.</item>
+        <item quantity="two">יש בתיקייה הזאת שני קובצי אודיו, אבל Parley לא מכירה שמות כאלה מ־JemRec, מ־SKVALEX או מההקלטה המובנית של Samsung או vivo.</item>
+        <item quantity="other">יש בתיקייה הזאת %1$d קובצי אודיו, אבל Parley לא מכירה שמות כאלה מ־JemRec, מ־SKVALEX או מההקלטה המובנית של Samsung או vivo.</item>
     </plurals>
     <string name="folder_refused">Android לא מאפשרת ל־Parley לראות הקלטות בתיקייה הזאת. אפשר לבחור תיקייה שאינה מוסתרת, בטלפון או בכרטיס הזיכרון שלו.</string>
     <string name="folder_no_picker">אין בטלפון הזה אפליקציה לבחירת תיקייה.</string>
@@ -306,7 +306,7 @@
     <string name="step_of">שלב %1$d מתוך %2$d</string>
     <string name="welcome_title">לקרוא את שיחות הטלפון</string>
     <string name="welcome_text">Parley מתמללת את השיחות המוקלטות, מראה מי אמר מה ומוצאת בהן כל מילה.</string>
-    <string name="welcome_recorder">Parley לא מקליטה. היא עובדת עם שיחות שהוקלטו ב־JemRec, ב־SKVALEX או בטלפון של Samsung, ומתמללת אותן בטלפון עצמו.</string>
+    <string name="welcome_recorder">Parley לא מקליטה. היא עובדת עם שיחות שהוקלטו ב־JemRec, ב־SKVALEX או בטלפון של Samsung או vivo, ומתמללת אותן בטלפון עצמו.</string>
     <string name="sample_other">אז קבענו ליום חמישי בארבע?</string>
     <string name="sample_me">כן, בבית הקפה ליד התחנה.</string>
     <string name="get_started">מתחילים</string>
