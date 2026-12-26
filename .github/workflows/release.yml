@@ -88,9 +88,42 @@ jobs:
           path: out/
           retention-days: 7
 
+  # The same version for F-Droid: only free software inside. F-Droid builds it again from the tag and publishes ours only when
+  # both are the same, so it must come from the same commit. docs/F-DROID.md
+  build-fdroid:
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: NDK and CMake
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "cmake;3.31.6" > /dev/null'
+      - name: Build
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          ./gradlew --no-daemon --no-build-cache --console=plain "-Pparley.version=$VERSION" -Pparley.store=fdroid :app:assembleRelease
+          mv app/build/outputs/apk/release/app-release-unsigned.apk unsigned-fdroid.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-fdroid
+          path: unsigned-fdroid.apk
+          retention-days: 7
+
   # Waits for the owner's approval in the `release` environment, which alone holds the signing key.
   publish:
-    needs: [plan, build]
+    needs: [plan, build, build-fdroid]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: release
@@ -106,6 +139,9 @@ jobs:
           name: unsigned
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: unsigned-fdroid
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
           name: notes
       - name: Sign
         env:
@@ -117,27 +153,42 @@ jobs:
           key="$RUNNER_TEMP/key.jks"
           trap 'rm -f "$key"' EXIT
           (umask 077; base64 -d <<<"$KEYSTORE_BASE64" > "$key")
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out "parley-$VERSION.apk" unsigned.apk
+          sign() {
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$2" "$1"
+          }
+          sign unsigned.apk "parley-$VERSION.apk"
+          # Never call this one .apk: installed Parleys and the website take the only .apk of a release, and with two they
+          # would find no update at all.
+          sign unsigned-fdroid.apk "parley-$VERSION-fdroid.reference"
       - name: Check what will be published
         env:
           CERTIFICATE_SHA1: de6778bca81489e90d039aece1d6d274d8185291
         run: |
-          tools="$ANDROID_HOME/build-tools/36.0.0" apk="parley-$VERSION.apk"
-          "$tools/apksigner" verify --print-certs "$apk" | tee certificates.txt
-          [[ $(grep -c 'certificate SHA-1 digest' certificates.txt) == 1 ]]
-          grep -qi "SHA-1 digest: $CERTIFICATE_SHA1\$" certificates.txt
-          "$tools/zipalign" -c -P 16 4 "$apk"
+          tools="$ANDROID_HOME/build-tools/36.0.0" apk="parley-$VERSION.apk" reference="parley-$VERSION-fdroid.reference"
           IFS=. read -r major minor patch <<<"$VERSION"
           code=$((major * 1000000 + minor * 1000 + patch))
-          "$tools/aapt2" dump badging "$apk" > badging.txt
-          grep -q "^package: name='app.parley' versionCode='$code' versionName='$VERSION'" badging.txt
-          grep -qx "native-code: 'arm64-v8a'" badging.txt
-          if grep -q '^application-debuggable' badging.txt; then exit 1; fi
+          for file in "$apk" "$reference"; do
+            "$tools/apksigner" verify --print-certs "$file" | tee certificates.txt
+            [[ $(grep -c 'certificate SHA-1 digest' certificates.txt) == 1 ]]
+            grep -qi "SHA-1 digest: $CERTIFICATE_SHA1\$" certificates.txt
+            "$tools/zipalign" -c -P 16 4 "$file"
+            cp "$file" check.apk # aapt2 goes by the name
+            "$tools/aapt2" dump badging check.apk > badging.txt
+            grep -q "^package: name='app.parley' versionCode='$code' versionName='$VERSION'" badging.txt
+            grep -qx "native-code: 'arm64-v8a'" badging.txt
+            if grep -q '^application-debuggable' badging.txt; then exit 1; fi
+          done
+          # What is left of badging.txt is from F-Droid's file: it must not be able to install anything.
+          if grep -q REQUEST_INSTALL_PACKAGES badging.txt; then exit 1; fi
           sha256sum "$apk" | tee "$apk.sha256"
+          # F-Droid reads the newest version here, because no file in git holds it.
+          printf 'versionName=%s\nversionCode=%s\n' "$VERSION" "$code" | tee version.txt
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: parley-${{ env.VERSION }}.apk
+          subject-path: |
+            parley-${{ env.VERSION }}.apk
+            parley-${{ env.VERSION }}-fdroid.reference
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -152,6 +203,7 @@ jobs:
             printf -- '\n---\n\nFor Android 13 and later, 64-bit ARM.\n\nSHA-256: `%s`\n\n' "$(cut -d' ' -f1 "$apk.sha256")"
             printf 'Check that this file was built from this repository: `gh attestation verify %s --repo %s`\n' "$apk" "$GH_REPO"
           } > body.md
-          gh release create "v$VERSION" "$apk" "$apk.sha256" mapping.txt --draft --target "$GITHUB_SHA" \
+          gh release create "v$VERSION" "$apk" "$apk.sha256" mapping.txt \
+            "parley-$VERSION-fdroid.reference" version.txt --draft --target "$GITHUB_SHA" \
             --title "Parley $VERSION" --notes-file body.md
           gh release edit "v$VERSION" --draft=false --latest

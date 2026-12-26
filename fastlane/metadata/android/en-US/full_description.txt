@@ -1,0 +1,15 @@
+Parley turns your recorded calls into conversations that you can read and search.
+
+* Transcribes calls on the phone, in Hebrew, English or both, and shows who said what
+* Finds names, numbers and everything that was said. Tap a line to hear it
+* Can back up to your own Google Drive, and then free space on the phone. Off until you connect it
+* Can export transcripts as JSON files to a folder that you choose
+* No ads, no tracking, no server of ours
+
+Parley does not record calls. It reads the recordings made by JemRec, by Call Recorder - SKVALEX, or by the recorder built into Samsung and vivo phones.
+
+The speech models are not part of the app. Parley downloads those of your languages once, from Hugging Face and GitHub, and then works offline.
+
+Two optional parts use Google's services and are off at first: Drive backup, which needs a Google account on the phone (with Play services or microG), and transcription by Gemini, which needs your own key and sends the audio of calls to Google.
+
+The rules for recording calls differ by country. Knowing and following those that apply to you is your responsibility.

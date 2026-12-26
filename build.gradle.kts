@@ -22,6 +22,9 @@ val releaseVersion = providers.gradleProperty("parley.version")
 val versionParts = releaseVersion.split(".").map { it.toInt() }
 require(versionParts.size == 3 && versionParts.drop(1).all { it in 0..999 }) { "Not a version: $releaseVersion" }
 
+val store = providers.gradleProperty("parley.store").get()
+require(store == "github" || store == "fdroid") { "Not a store: $store" }
+
 // What every module shares, so the module scripts only list what is theirs.
 subprojects {
     // Robolectric fetches Android images at test time; keep them in the project, not in ~/.m2.

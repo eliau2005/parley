@@ -1,8 +1,6 @@
 package app.parley.drive
 
 import app.parley.core.BackupProblem
-import com.google.android.gms.common.api.ApiException
-import com.google.android.gms.common.api.Status
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -93,15 +91,6 @@ class DriveClientTest {
     }
 
     @Test fun `a missing file is null`() = runBlocking { assertNull(bench.client.get("nope")) }
-
-    @Test fun `sign-in failures are told apart`() {
-        fun problem(code: Int, message: String = "") = ApiException(Status(code, message)).toDriveException().problem
-        assertEquals(BackupProblem.NOT_CONFIGURED, problem(10))
-        assertEquals(BackupProblem.NOT_CONFIGURED, problem(16, "[28444] Developer console is not set up correctly."))
-        assertEquals(BackupProblem.NO_NETWORK, problem(7))
-        assertEquals(BackupProblem.NEEDS_SIGN_IN, problem(16))
-        assertEquals(BackupProblem.OTHER, problem(8))
-    }
 
     @Test fun `no token is asked for without a connected account`() {
         bench.store.update { DriveMemory() }

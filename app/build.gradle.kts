@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+/** What differs between the two builds is in src/github and src/fdroid; docs/F-DROID.md says why. */
+val store = providers.gradleProperty("parley.store").get()
+val fdroid = store == "fdroid"
+
 val keystore = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use(::load)
@@ -44,6 +48,15 @@ android {
             ndk { abiFilters += "arm64-v8a" }
         }
     }
+    sourceSets.getByName("main").kotlin.directories += "src/$store/java"
+    // A list of the dependencies that only Google can read. F-Droid does not accept it.
+    if (fdroid) dependenciesInfo { includeInApk = false }
+    if (fdroid) packaging.jniLibs {
+        // For ONNX Runtime's Java classes, which nothing here uses.
+        excludes += "**/libonnxruntime4j_jni.so"
+        // Gradle strips libraries only where it finds an NDK, so the result would depend on the computer. They are stripped.
+        keepDebugSymbols += "**/*.so"
+    }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -58,7 +71,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":cloud:drive"))
     implementation(project(":speech"))
-    implementation(project(":update"))
+    if (!fdroid) implementation(project(":update"))
 
     implementation(libs.androidx.core)
     implementation(libs.androidx.appcompat)

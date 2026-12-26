@@ -107,10 +107,38 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # What F-Droid gets. It compiles the speech library, so it takes a job of its own beside the other.
+  fdroid:
+    needs: look
+    if: needs.look.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: NDK and CMake
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "cmake;3.31.6" > /dev/null'
+      - name: Sign-in tests and release for F-Droid
+        run: ./gradlew --no-daemon --continue --console=plain -Pparley.store=fdroid :cloud:drive:testDebugUnitTest :app:assembleRelease
+      - name: No Google library inside
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" dex packages app/build/outputs/apk/release/app-release-unsigned.apk > packages.txt
+          grep -q app.parley packages.txt
+          if grep -E 'com\.google\.(android\.gms|firebase|android\.play)|app\.parley\.update\.' packages.txt; then exit 1; fi
+
   # The one check that main requires. It always runs and always answers, also when the build was not needed.
   ci:
     name: CI
-    needs: [look, build]
+    needs: [look, build, fdroid]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 2
@@ -118,8 +146,11 @@ jobs:
       - env:
           LOOK: ${{ needs.look.result }}
           BUILD: ${{ needs.build.result }}
+          FDROID: ${{ needs.fdroid.result }}
           CODE: ${{ needs.look.outputs.code }}
         run: |
-          echo "look: $LOOK, build: $BUILD, code changed: $CODE"
+          echo "look: $LOOK, build: $BUILD, F-Droid: $FDROID, code changed: $CODE"
           [[ $LOOK == success ]]
-          [[ $BUILD == success || ( $BUILD == skipped && $CODE == false ) ]]
+          for result in "$BUILD" "$FDROID"; do
+            [[ $result == success || ( $result == skipped && $CODE == false ) ]]
+          done

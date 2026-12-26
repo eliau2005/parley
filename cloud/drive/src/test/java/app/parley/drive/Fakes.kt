@@ -67,7 +67,7 @@ internal class FakeAuthorizer(vararg tokens: String) : Authorizer {
         failure?.let { throw it }
         return next ?: Grant.Token(if (left.size > 1) left.removeFirst() else left.first())
     }
-    override fun fromConsent(result: Intent?): Grant = failure?.let { throw it } ?: Grant.Token(left.first())
+    override suspend fun fromConsent(result: Intent?): Grant = failure?.let { throw it } ?: Grant.Token(left.first())
     override suspend fun clear(token: String) { cleared += token }
 }
 
