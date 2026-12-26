@@ -22,6 +22,9 @@ matches them to the [Android client](https://developer.android.com/identity/auth
 account and agree. So another app cannot ask as Parley without the signing key. On a phone that its owner has modified this
 check can be fooled, but only there, and only for an account whose owner agrees: it does not open anyone else's files.
 
+The F-Droid build asks through Android's account manager instead of Google's library. The answer comes from the same Google Play
+services, by the same package name and certificate, so it uses the same client: [F-Droid](F-DROID.md).
+
 **`drive.file`** covers only files the app made or the user opened with it; Google lists it as
 [non-sensitive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth). Even a stolen token cannot read
 the rest of a Drive.

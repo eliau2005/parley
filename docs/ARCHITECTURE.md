@@ -33,6 +33,9 @@ the recorder of Samsung or vivo phones; [their folders and file names](RECORDERS
 | `:update` | Checking, downloading and verifying a newer release from GitHub, handing it to Android's installer | domain |
 | `:app` | Compose UI, navigation, player, transcript export, wiring (`AppGraph`) | all |
 
+`-Pparley.store=fdroid` makes the build for F-Droid: another way to sign in to Google, `:sherpa` compiled here, and no
+`:update`. Everything else is the same. [Why and how](F-DROID.md).
+
 Modules talk only through `:core:domain` interfaces. Wiring is by constructor: `:app` has one `AppGraph`, no DI framework.
 Each module exposes one entry point (`DataModule`, `DriveModule`, `SpeechModule`, `UpdateModule`), including its WorkManager
 `WorkerFactory`; `:app` joins them in a `DelegatingWorkerFactory`.

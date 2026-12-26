@@ -15,7 +15,7 @@
 | AndroidX: Compose, Material 3, Room, WorkManager, DataStore, Navigation, Media3 and others | Apache-2.0 |
 | Kotlin, kotlinx.coroutines, kotlinx.serialization, by JetBrains | Apache-2.0 |
 | [OkHttp](https://github.com/square/okhttp) and Okio, by Square | Apache-2.0 |
-| Google Play services `play-services-auth` and what it needs | [Android Software Development Kit License](https://developer.android.com/studio/terms.html), not open source |
+| Google Play services `play-services-auth` and what it needs; not in the F-Droid build | [Android Software Development Kit License](https://developer.android.com/studio/terms.html), not open source |
 
 ## On the website
 [Rubik](https://github.com/googlefonts/rubik), by the Rubik Project Authors, under the [SIL Open Font License 1.1](site/fonts/OFL.txt).

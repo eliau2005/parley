@@ -17,4 +17,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Parley"
-include(":app", ":core:domain", ":core:data", ":cloud:drive", ":speech", ":update")
+include(":app", ":core:domain", ":core:data", ":cloud:drive", ":speech")
+// The build for F-Droid compiles sherpa-onnx itself and cannot update itself: docs/F-DROID.md.
+if (providers.gradleProperty("parley.store").orNull == "fdroid") include(":sherpa") else include(":update")

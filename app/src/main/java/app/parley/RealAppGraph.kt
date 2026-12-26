@@ -16,7 +16,6 @@ import app.parley.export.TranscriptExport
 import app.parley.export.exportProblem
 import app.parley.player.MediaCallPlayer
 import app.parley.speech.SpeechModule
-import app.parley.update.UpdateModule
 import kotlinx.coroutines.CoroutineScope
 
 /** Joins the modules. One per process: a second one would not see the first one's changes. */
@@ -38,14 +37,14 @@ class RealAppGraph(context: Context, override val appScope: CoroutineScope) : Ap
     private val speech = SpeechModule(context, recordings, transcripts, settings, audio, appScope)
     override val transcription = speech.controller
 
-    private val update = UpdateModule(context, settings, repository = "eliau2005/parley")
+    private val update = StoreUpdates(context, settings)
     override val updates = update.controller
 
     override val export = TranscriptExport(
         settings, recordings, transcripts, FolderStorage(context), StoredLedger(context), ExportWork(context), Attention(context)::exportProblem,
     )
 
-    override val workerFactories = listOf(drive.workerFactory, speech.workerFactory, update.workerFactory)
+    override val workerFactories = listOfNotNull(drive.workerFactory, speech.workerFactory, update.workerFactory)
 
     override val network = SystemNetworkMonitor(context)
     override val player = MediaCallPlayer(context, network, appScope)

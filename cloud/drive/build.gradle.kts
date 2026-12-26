@@ -3,18 +3,27 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-android { namespace = "app.parley.drive" }
+val store = providers.gradleProperty("parley.store").get()
+
+android {
+    namespace = "app.parley.drive"
+    // Only the sign-in differs: Google's own library, or Android's account manager.
+    sourceSets.getByName("main").kotlin.directories += "src/$store/java"
+    sourceSets.getByName("test").kotlin.directories += "src/test${store.replaceFirstChar(Char::uppercase)}/java"
+}
 
 dependencies {
     api(project(":core:domain"))
     implementation(libs.androidx.core)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.kotlinx.coroutines.play)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
-    implementation(libs.play.services.auth)
     implementation(libs.work.runtime)
     implementation(libs.media3.datasource)
+    if (store == "github") {
+        implementation(libs.play.services.auth)
+        implementation(libs.kotlinx.coroutines.play)
+    }
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.work.testing)
     testImplementation(libs.junit)
