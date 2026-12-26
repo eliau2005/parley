@@ -185,7 +185,12 @@
         <item quantity="other">%1$d שיחות בתיקייה הזאת. השיחות שכבר ב־Parley נשארות.</item>
     </plurals>
     <string name="folder_nothing_found">עדיין אין בתיקייה הזאת שיחות של JemRec, של SKVALEX או של ההקלטה המובנית של Samsung. השיחות שכבר ב־Parley נשארות.</string>
-    <string name="folder_hidden">קובץ בשם \u200E.nomedia מסתיר את השיחות בתיקייה הזאת. SKVALEX שמה אותו שם. צריך למחוק אותו באפליקציית קבצים שמציגה קבצים מוסתרים, ואז לבחור שוב את התיקייה.</string>
+    <string name="folder_hidden">קובץ בשם \u200E.nomedia מסתיר את השיחות בתיקיות האלה: %1$s. SKVALEX שמה אותו שם. צריך למחוק אותו מכל אחת מהן באפליקציית קבצים שמציגה קבצים מוסתרים, ואז לבחור שוב את התיקייה.</string>
+    <plurals name="folder_unknown_names">
+        <item quantity="one">יש בתיקייה הזאת קובץ אודיו אחד, אבל Parley לא מכירה שם כזה מ־JemRec, מ־SKVALEX או מההקלטה המובנית של Samsung.</item>
+        <item quantity="two">יש בתיקייה הזאת שני קובצי אודיו, אבל Parley לא מכירה שמות כאלה מ־JemRec, מ־SKVALEX או מההקלטה המובנית של Samsung.</item>
+        <item quantity="other">יש בתיקייה הזאת %1$d קובצי אודיו, אבל Parley לא מכירה שמות כאלה מ־JemRec, מ־SKVALEX או מההקלטה המובנית של Samsung.</item>
+    </plurals>
     <string name="folder_refused">Android לא מאפשרת ל־Parley לראות הקלטות בתיקייה הזאת. אפשר לבחור תיקייה שאינה מוסתרת, בטלפון או בכרטיס הזיכרון שלו.</string>
     <string name="folder_no_picker">אין בטלפון הזה אפליקציה לבחירת תיקייה.</string>
     <string name="free_up_setting_detail">הסרה מהטלפון של הקלטות שכבר שמורות ב־Drive</string>

@@ -42,9 +42,9 @@ internal class Scanner(
     private suspend fun reconcile(): ScanResult {
         val folders = settings()
         phone.refresh(folders.recordingsFolder)
-        val copies = phone.recordings(folders.recordingsFolder, folders.earlierFolders)
-            ?.filter { RecordingName.parse(it.name) != null }?.groupBy { it.name }
-            ?: return ScanResult(emptyList(), 0)
+        val (recorded, others) = phone.recordings(folders.recordingsFolder, folders.earlierFolders)
+            ?.partition { RecordingName.parse(it.name) != null } ?: return ScanResult(emptyList(), 0)
+        val copies = recorded.groupBy { it.name }
         val known = dao.all()
         val currentUris = known.associate { it.id to it.localUri }
         val files = copies.mapValues { (name, sameName) -> choose(sameName, currentUris[name]) }
@@ -94,7 +94,7 @@ internal class Scanner(
         }
         val total = copies.values.count { sameName -> sameName.any { it.inChosenFolder } }
         val unfinished = growing.isNotEmpty() || unsure.any { firstSizes[it.localUri] == null && mayBeWriting(it.modifiedAt, it.startedAt) }
-        return ScanResult(added, total, unfinished)
+        return ScanResult(added, total, unfinished, unknown = others.count { it.inChosenFolder })
     }
 
     /** A name can be in two folders or on two volumes. Staying with the file already in use keeps the choice from flipping. */

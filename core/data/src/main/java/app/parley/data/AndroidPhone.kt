@@ -22,8 +22,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import kotlin.coroutines.resume
 
-/** Looking through a folder Android already knows takes far less. */
-private const val REFRESH_MS = 10_000L
+/** Thousands of new files can take most of it; looking through a folder Android already knows takes a moment. */
+private const val REFRESH_MS = 60_000L
 
 /** Reads MediaStore, the call log and contacts. It never writes; at most it asks Android to bring its index up to date. */
 internal class AndroidPhone(private val context: Context) : Phone {

@@ -12,6 +12,7 @@ import app.parley.core.RecordingsFolder
 import app.parley.fake.FakeAppGraph
 import app.parley.folder.folderOf
 import app.parley.folder.pickerStart
+import app.parley.folder.hiddenFolders
 import app.parley.navigation.LocalAppGraph
 import app.parley.settings.SettingsRoute
 import app.parley.settings.SettingsViewModel
@@ -26,6 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class RecordingsFolderTest {
@@ -89,16 +91,21 @@ class RecordingsFolderTest {
         compose.onNodeWithText(back).assertDoesNotExist()
     }
 
-    @Test fun `a nomedia file in the folder or above it hides the calls`() {
+    @Test fun `nomedia files in the folder, above it and inside it hide calls`() {
         val root = java.nio.file.Files.createTempDirectory("storage").toFile()
+        fun hide(path: String) = File(root, path).run { mkdirs(); File(this, ".nomedia").createNewFile() }
         try {
-            val calls = java.io.File(root, "Documents/voix").apply { mkdirs() }
-            java.io.File(root, ".nomedia").createNewFile()
-            assertEquals("the top of the storage is not hidden by it", false, app.parley.folder.hasNoMedia(root, "Documents/voix"))
-            java.io.File(calls, ".nomedia").createNewFile()
-            assertEquals(true, app.parley.folder.hasNoMedia(root, "Documents/voix"))
-            assertEquals(true, app.parley.folder.hasNoMedia(root, "Documents/voix/incoming"))
-            assertEquals(false, app.parley.folder.hasNoMedia(root, "Documents"))
+            File(root, "Documents/voix/outgoing").mkdirs()
+            hide("")
+            hide("Documents/voix/.Trash")
+            assertEquals("neither the top of the storage nor a folder meant to be hidden", emptyList<String>(), hiddenFolders(root, "Documents/voix"))
+            hide("Documents/voix/incoming")
+            assertEquals(listOf("Documents/voix/incoming"), hiddenFolders(root, "Documents/voix"))
+            assertEquals(emptyList<String>(), hiddenFolders(root, "Documents/voix/outgoing"))
+            hide("Documents/voix")
+            assertEquals(listOf("Documents/voix", "Documents/voix/incoming"), hiddenFolders(root, "Documents/voix"))
+            assertEquals(listOf("Documents/voix"), hiddenFolders(root, "Documents/voix/outgoing"))
+            assertEquals("the whole storage", emptyList<String>(), hiddenFolders(root, ""))
         } finally {
             root.deleteRecursively()
         }

@@ -5,9 +5,9 @@ import java.time.Instant
 
 /**
  * [total] is how many calls are in the folder Parley reads now. [unfinished]: a call is still being written, so it has to be
- * looked at again soon.
+ * looked at again soon. [unknown] is how many audio files are in the folder whose names are not those of a call.
  */
-data class ScanResult(val added: List<String>, val total: Int, val unfinished: Boolean = false)
+data class ScanResult(val added: List<String>, val total: Int, val unfinished: Boolean = false, val unknown: Int = 0)
 
 /**
  * The catalogue of calls: the single source of truth for every screen and worker. A row is never dropped because

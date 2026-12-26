@@ -15,7 +15,7 @@ When neither the recorder nor the call log tells the direction, the call is show
 ## SKVALEX
 Checked with version 3.8.2 on Android 16.
 
-1. **Delete the file `.nomedia`** in SKVALEX's folder, with a file app that shows hidden files. SKVALEX puts one in every folder
+1. **Delete the file `.nomedia`** in SKVALEX's folder, and in `incoming` and `outgoing` if they have one, with a file app that shows hidden files. SKVALEX puts one in every folder
    it is given, and it hides the recordings from Android's index, which is where Parley finds them. It did not come back
    after later calls.
 2. In SKVALEX, under Settings, Folders and Files, leave **Pattern** as it is and turn off **Auto-rename files**. Parley knows a
