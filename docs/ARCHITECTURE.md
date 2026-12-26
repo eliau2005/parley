@@ -3,8 +3,8 @@
 Android app that keeps a searchable, readable library of recorded phone and messenger calls. It transcribes on the
 phone, can back up to the user's own Google Drive, and can free space on the phone while keeping every call one tap away.
 
-Recordings are made by another app (JemRec, by default `Recordings/JemRec/yyyyMMdd_HHmmss_in|out[_app][_caller].ogg`). Parley never
-records. In Drive it touches only its own files, marked with `parley_*` properties, in its own folder: under the
+Recordings are made by another app: JemRec (by default `Recordings/JemRec/yyyyMMdd_HHmmss_in|out[_app][_caller].ogg`), SKVALEX or
+the recorder of Samsung phones; [their folders and file names](RECORDERS.md). Parley never records. In Drive it touches only its own files, marked with `parley_*` properties, in its own folder: under the
 `drive.file` scope, other apps of the same Google Cloud project could be visible to it, and it must never change theirs.
 
 ## Rules that must always hold
@@ -27,7 +27,7 @@ records. In Drive it touches only its own files, marked with `parley_*` properti
 | Module | Holds | May depend on |
 |---|---|---|
 | `:core:domain` | Models and the interfaces between modules. No logic. | – |
-| `:core:data` | Room catalogue and search, settings, JemRec scan, call log, contacts | domain |
+| `:core:data` | Room catalogue and search, settings, scan for recordings, call log, contacts | domain |
 | `:cloud:drive` | Google authorization, Drive client, backup worker, Free up space, streaming | domain |
 | `:speech` | Models, decoding, recognition, speaker identification, Gemini, transcription worker | domain |
 | `:update` | Checking, downloading and verifying a newer release from GitHub, handing it to Android's installer | domain |
@@ -55,9 +55,12 @@ Parley therefore keeps the chosen folder as a path and a volume, and reads it th
 - The picker only names the folder. Its access is not kept, so there is no second permission that can be lost, and every
   recording has a `MediaStore` address, which the content trigger, playback, sharing and `createDeleteRequest` rely on.
 - What `MediaStore` does not hold is refused when picked: other apps' storage such as a cloud drive, USB drives and hidden
-  folders. A folder with a `.nomedia` file cannot be told apart from an empty one, so Settings says when nothing was found.
+  folders. A folder with a `.nomedia` file looks empty in `MediaStore`; the file itself can be seen, so the app then says that it has to go.
 - Folders read before are remembered. Nothing new is taken from them, but calls in the library keep their audio there,
   and find it again after a card was out or `MediaStore` was rebuilt.
+- The folders inside it belong to it. SKVALEX has one for each direction.
+- SKVALEX's files are not in `MediaStore` until something asks for it, so a scan first has Android look at the chosen folder
+  (`MediaScannerConnection`). Not at the top of the storage, where that would go through everything.
 - A folder that is not there, or whose card is out, has no files: its calls stay in the library without audio until it is
   back. A failed query or a missing permission changes nothing.
 
@@ -65,5 +68,7 @@ Parley therefore keeps the chosen folder as a path and a volume, and reads it th
 Prototype and measurements: `research/*.py` and `docs/SPEECH.md`.
 
 ## Known limits
+- A call's id is its file name. A recorder that renames its files, as SKVALEX does by default when a contact changes, makes a second
+  call of it, and the first stays without audio.
 - Two phones backing up to one Drive can each have a recording with the same id (recorded in the same second, in the same
   direction) but with different audio. Both files stay in Drive; the library shows only one of them.

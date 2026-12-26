@@ -36,6 +36,7 @@
     <string name="app_and_duration">%1$s, %2$s</string>
     <string name="number_and_calls">%1$s, %2$s</string>
     <string name="row_incoming">%1$s. שיחה נכנסת, %2$s, %3$s, %4$s</string>
+    <string name="row_unknown">%1$s. שיחה, %2$s, %3$s, %4$s</string>
     <string name="row_outgoing">%1$s. שיחה יוצאת, %2$s, %3$s, %4$s</string>
     <string name="transcript_none">לא תומללה</string>
     <string name="transcript_queued">ממתינה לתמלול</string>
@@ -51,7 +52,7 @@
     <string name="no_access_text">אחרי אישור גישה לקובצי אודיו, השיחות המוקלטות יופיעו כאן.</string>
     <string name="allow_access">אישור גישה</string>
     <string name="empty_title">עדיין אין שיחות</string>
-    <string name="empty_text">Parley מחפשת שיחות שהוקלטו ב־JemRec בתיקייה %1$s. שיחה חדשה מופיעה כאן כמה שניות אחרי שהיא מסתיימת. אם JemRec שומרת בתיקייה אחרת, צריך לבחור כאן את אותה תיקייה.</string>
+    <string name="empty_text">Parley מחפשת שיחות מוקלטות בתיקייה %1$s. שיחה חדשה מופיעה כאן כמה שניות אחרי שהיא מסתיימת. אם אפליקציית ההקלטה שומרת בתיקייה אחרת, צריך לבחור כאן את אותה תיקייה.</string>
     <string name="look_again">חיפוש מחדש</string>
     <string name="search_empty_title">אין תוצאות עבור %1$s</string>
     <string name="search_empty_text">החיפוש עובר על שמות, מספרים וכל מה שנאמר בשיחות שתומללו.</string>
@@ -98,6 +99,7 @@
 
     <!-- Call -->
     <string name="header_incoming">%2$s. נכנסת, %1$s</string>
+    <string name="header_unknown">%2$s. %1$s</string>
     <string name="header_outgoing">%2$s. יוצאת, %1$s</string>
     <string name="speaker_me">אני</string>
     <string name="speaker_unknown">דובר</string>
@@ -182,7 +184,8 @@
         <item quantity="two">שתי שיחות בתיקייה הזאת. השיחות שכבר ב־Parley נשארות.</item>
         <item quantity="other">%1$d שיחות בתיקייה הזאת. השיחות שכבר ב־Parley נשארות.</item>
     </plurals>
-    <string name="folder_nothing_found">עדיין אין בתיקייה הזאת שיחות של JemRec. השיחות שכבר ב־Parley נשארות.</string>
+    <string name="folder_nothing_found">עדיין אין בתיקייה הזאת שיחות של JemRec, של SKVALEX או של ההקלטה המובנית של Samsung. השיחות שכבר ב־Parley נשארות.</string>
+    <string name="folder_hidden">קובץ בשם \u200E.nomedia מסתיר את השיחות בתיקייה הזאת. SKVALEX שמה אותו שם. צריך למחוק אותו באפליקציית קבצים שמציגה קבצים מוסתרים, ואז לבחור שוב את התיקייה.</string>
     <string name="folder_refused">Android לא מאפשרת ל־Parley לראות הקלטות בתיקייה הזאת. אפשר לבחור תיקייה שאינה מוסתרת, בטלפון או בכרטיס הזיכרון שלו.</string>
     <string name="folder_no_picker">אין בטלפון הזה אפליקציה לבחירת תיקייה.</string>
     <string name="free_up_setting_detail">הסרה מהטלפון של הקלטות שכבר שמורות ב־Drive</string>
@@ -298,7 +301,7 @@
     <string name="step_of">שלב %1$d מתוך %2$d</string>
     <string name="welcome_title">לקרוא את שיחות הטלפון</string>
     <string name="welcome_text">Parley מתמללת את השיחות המוקלטות, מראה מי אמר מה ומוצאת בהן כל מילה.</string>
-    <string name="welcome_recorder">Parley לא מקליטה. היא עובדת עם שיחות שהוקלטו ב־JemRec, ומתמללת אותן בטלפון עצמו.</string>
+    <string name="welcome_recorder">Parley לא מקליטה. היא עובדת עם שיחות שהוקלטו ב־JemRec, ב־SKVALEX או בטלפון של Samsung, ומתמללת אותן בטלפון עצמו.</string>
     <string name="sample_other">אז קבענו ליום חמישי בארבע?</string>
     <string name="sample_me">כן, בבית הקפה ליד התחנה.</string>
     <string name="get_started">מתחילים</string>

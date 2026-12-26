@@ -2,6 +2,7 @@ package app.parley.drive
 
 import android.net.Uri
 import app.parley.core.AudioAccess
+import app.parley.core.AudioFormats
 import app.parley.core.BackupProblem
 import app.parley.core.Recording
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +28,10 @@ internal class DriveAudioAccess(
         val remote = recording.remote
         // The catalogue may not know yet that the local file is gone, or that its address now leads to another call.
         if (local != null && audio.isStill(recording) && (remote == null || isReadable(local))) return@withContext local
-        download(remote?.fileId ?: throw FileNotFoundException("The recording's audio is not where the library has it"))
+        download(
+            remote?.fileId ?: throw FileNotFoundException("The recording's audio is not where the library has it"),
+            AudioFormats.endingOf(recording.id),
+        )
     }
 
     private fun isReadable(uri: String) = try {
@@ -37,12 +41,12 @@ internal class DriveAudioAccess(
         false
     }
 
-    private suspend fun download(fileId: String): String {
+    private suspend fun download(fileId: String, ending: String): String {
         folder.mkdirs()
         dropAbandoned()
         val inDrive = client.get(fileId)?.takeIf { it.md5Checksum != null }
             ?: throw DriveException(BackupProblem.OTHER, "The recording is not in Drive")
-        val copy = File(folder, "${UUID.randomUUID()}.ogg")
+        val copy = File(folder, "${UUID.randomUUID()}.$ending")
         var good = false
         try {
             client.download(fileId, copy)

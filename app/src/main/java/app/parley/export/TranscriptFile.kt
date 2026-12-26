@@ -78,6 +78,7 @@ private fun json(call: Recording, transcript: Transcript) = FileJson(
         direction = when (call.direction) {
             Direction.INCOMING -> "incoming"
             Direction.OUTGOING -> "outgoing"
+            Direction.UNKNOWN -> "unknown"
         },
         app = call.app.word,
         otherParty = PartyJson(call.contactName, call.number),

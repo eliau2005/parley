@@ -88,4 +88,19 @@ class RecordingsFolderTest {
         compose.onNodeWithText(app.resources.getQuantityString(R.plurals.folder_found, found, found)).assertExists()
         compose.onNodeWithText(back).assertDoesNotExist()
     }
+
+    @Test fun `a nomedia file in the folder or above it hides the calls`() {
+        val root = java.nio.file.Files.createTempDirectory("storage").toFile()
+        try {
+            val calls = java.io.File(root, "Documents/voix").apply { mkdirs() }
+            java.io.File(root, ".nomedia").createNewFile()
+            assertEquals("the top of the storage is not hidden by it", false, app.parley.folder.hasNoMedia(root, "Documents/voix"))
+            java.io.File(calls, ".nomedia").createNewFile()
+            assertEquals(true, app.parley.folder.hasNoMedia(root, "Documents/voix"))
+            assertEquals(true, app.parley.folder.hasNoMedia(root, "Documents/voix/incoming"))
+            assertEquals(false, app.parley.folder.hasNoMedia(root, "Documents"))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
 }

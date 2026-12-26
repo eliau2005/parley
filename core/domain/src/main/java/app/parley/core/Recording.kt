@@ -2,7 +2,8 @@ package app.parley.core
 
 import java.time.Instant
 
-enum class Direction { INCOMING, OUTGOING }
+/** [UNKNOWN]: neither the recorder nor the call log told it. */
+enum class Direction { INCOMING, OUTGOING, UNKNOWN }
 
 /** Which app carried the call. [PHONE] is a regular cellular call. */
 enum class CallApp(val label: String) {

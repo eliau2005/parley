@@ -2,6 +2,7 @@ package app.parley.data
 
 import androidx.room.withTransaction
 import app.parley.core.CallApp
+import app.parley.core.Direction
 import app.parley.core.ScanResult
 import app.parley.core.Settings
 import app.parley.core.TranscriptStatus
@@ -40,8 +41,9 @@ internal class Scanner(
 
     private suspend fun reconcile(): ScanResult {
         val folders = settings()
+        phone.refresh(folders.recordingsFolder)
         val copies = phone.recordings(folders.recordingsFolder, folders.earlierFolders)
-            ?.filter { JemRecName.parse(it.name) != null }?.groupBy { it.name }
+            ?.filter { RecordingName.parse(it.name) != null }?.groupBy { it.name }
             ?: return ScanResult(emptyList(), 0)
         val known = dao.all()
         val currentUris = known.associate { it.id to it.localUri }
@@ -81,7 +83,7 @@ internal class Scanner(
                 else changes[row.id]?.let { save(it, isGrowing = it.file.uri in growing) }
                 val found = identified.getValue(row.id)
                 when {
-                    !row.contactPinned -> if (!found.sameContact(row)) dao.setFound(row.rowId, found.contactName, found.number, found.identified)
+                    !row.contactPinned -> if (!found.sameContact(row)) dao.setFound(row.rowId, found.contactName, found.number, found.direction, found.identified)
                     found.number != row.number || found.foundNumber != row.foundNumber ->
                         dao.renewPinned(row.rowId, row.number, found.number, row.foundNumber, found.foundNumber)
                 }
@@ -146,11 +148,11 @@ internal class Scanner(
     }
 
     private fun newRow(file: PhoneFile): RecordingEntity {
-        val name = checkNotNull(JemRecName.parse(file.name))
+        val name = checkNotNull(RecordingName.parse(file.name))
         return RecordingEntity(
             id = file.name,
             startedAt = name.startedAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
-            direction = name.direction,
+            direction = name.direction.takeUnless { it == Direction.UNKNOWN } ?: RecordingName.directionOf(file.folder),
             app = name.app,
             contactName = null,
             number = null,
@@ -177,14 +179,16 @@ internal class Scanner(
         // The recorder may add the caller to a messenger recording after it was first read.
         val tagMayBeNew = fileChanged && row.app != CallApp.PHONE && row.partyKey == null
         if (row.identified && !tagMayBeNew) return row
-        val inFileName = JemRecName.parse(row.id)?.caller
+        val inFileName = RecordingName.parse(row.id)
         if (row.app == CallApp.PHONE) {
-            val call = calls?.matching(row.startedAt, row.direction)
-                ?: return row.withCaller(inFileName, contacts, numbers).copy(identified = calls != null && now() - row.startedAt > GIVE_UP_MS)
-            return row.withContact(call.name, call.number).copy(identified = true)
+            // Another call shortly before is not this one, when the recorder wrote whose number it was.
+            val inName = numbers.normalize(inFileName?.number ?: inFileName?.caller)
+            val call = calls?.filter { inName == null || it.number == inName }?.matching(row.startedAt, row.direction)
+                ?: return row.withCaller(inFileName?.caller, contacts, numbers, inFileName?.number).copy(identified = calls != null && now() - row.startedAt > GIVE_UP_MS)
+            return row.withContact(call.name, call.number).copy(direction = call.direction, identified = true)
         }
         val head = row.localUri?.let(phone::head)
-        return row.withCaller(head?.let(OpusTags::caller) ?: inFileName, contacts, numbers).copy(identified = head != null)
+        return row.withCaller(head?.let(OpusTags::caller) ?: inFileName?.caller, contacts, numbers).copy(identified = head != null)
     }
 
     /** Contacts change after the call: one saved or renamed since gives the call its name. */
@@ -193,12 +197,17 @@ internal class Scanner(
         return row.withContact(number?.let(contacts::nameOf) ?: row.contactName, number)
     }
 
-    /** [caller] is a name or a number, whichever the recorder could see. Keeps what is known when there is none. */
-    private fun RecordingEntity.withCaller(caller: String?, contacts: Contacts, numbers: PhoneNumbers): RecordingEntity {
-        val number = numbers.normalize(caller)
+    /**
+     * [caller] is a name or a number, whichever the recorder could see, and [callerNumber] the number when it gave both.
+     * Keeps what is known when there is none.
+     */
+    private fun RecordingEntity.withCaller(
+        caller: String?, contacts: Contacts, numbers: PhoneNumbers, callerNumber: String? = null,
+    ): RecordingEntity {
+        val number = numbers.normalize(callerNumber) ?: numbers.normalize(caller)
         val name = PhoneNumbers.nameOrNull(caller)
         return when {
-            number != null -> withContact(contacts.nameOf(number) ?: contactName.takeIf { number == this.number }, number)
+            number != null -> withContact(contacts.nameOf(number) ?: name ?: contactName.takeIf { number == this.number }, number)
             name != null -> withContact(name, contacts.numberOf(name))
             else -> this
         }
@@ -208,5 +217,5 @@ internal class Scanner(
         copy(contactName = name, number = number, partyKey = number ?: name)
 
     private fun RecordingEntity.sameContact(other: RecordingEntity) =
-        contactName == other.contactName && number == other.number && identified == other.identified
+        contactName == other.contactName && number == other.number && direction == other.direction && identified == other.identified
 }

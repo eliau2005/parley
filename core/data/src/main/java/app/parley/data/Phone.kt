@@ -15,6 +15,8 @@ internal data class PhoneFile(
     val onPrimaryVolume: Boolean = true,
     /** In the folder the user reads calls from now, rather than one read before. */
     val inChosenFolder: Boolean = true,
+    /** The path of the folder it is in, on its storage. */
+    val folder: String = "",
 )
 
 /** An answered or placed call from the phone's log. [number] is as the log has it, and null when it was withheld. */
@@ -25,7 +27,9 @@ internal data class LoggedCall(val atMs: Long, val direction: Direction, val num
  * must never be taken for "nothing there".
  */
 internal interface Phone {
-    /** What is in [chosen] and in [earlier], both read at the same moment. */
+    /** Has Android look for new files in [folder], which some recorders do not tell it of. Comes back when it has, or soon after. */
+    suspend fun refresh(folder: RecordingsFolder)
+    /** What is in [chosen] and in [earlier] and in the folders inside them, all read at the same moment. */
     fun recordings(chosen: RecordingsFolder, earlier: Set<RecordingsFolder>): List<PhoneFile>?
     fun size(uri: String): Long?
     fun head(uri: String): ByteArray?
@@ -63,10 +67,10 @@ private const val CLOCK_SLACK_MS = 15_000L
 internal fun callWindow(firstMs: Long, lastMs: Long) = firstMs - RINGING_MS..lastMs + CLOCK_SLACK_MS
 
 /**
- * The call a recording belongs to: same direction, closest in time. The log has when the phone rang, the recording when
+ * The call a recording belongs to: same direction, unless the recorder did not tell it, and closest in time. The log has when the phone rang, the recording when
  * the call was answered, so the call may be up to 10 minutes earlier but hardly later.
  */
 internal fun List<LoggedCall>.matching(startedAtMs: Long, direction: Direction): LoggedCall? {
     val window = callWindow(startedAtMs, startedAtMs)
-    return filter { it.direction == direction && it.atMs in window }.minByOrNull { kotlin.math.abs(it.atMs - startedAtMs) }
+    return filter { (direction == Direction.UNKNOWN || it.direction == direction) && it.atMs in window }.minByOrNull { kotlin.math.abs(it.atMs - startedAtMs) }
 }

@@ -23,7 +23,7 @@ fun Context.shareText(text: String) =
 
 fun Context.shareAudio(localUri: String) {
     val uri = localUri.toUri()
-    val send = Intent(Intent.ACTION_SEND).setType("audio/ogg").putExtra(Intent.EXTRA_STREAM, uri)
+    val send = Intent(Intent.ACTION_SEND).setType(contentResolver.getType(uri) ?: "audio/*").putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(null, uri)
     startActivity(Intent.createChooser(send, null))

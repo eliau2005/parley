@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.work.WorkManager
 import androidx.work.WorkerFactory
 import app.parley.core.AudioAccess
+import app.parley.core.AudioFormats
 import app.parley.core.CallLanguages
 import app.parley.core.ModelFile
 import app.parley.core.RecordingRepository
@@ -109,8 +110,10 @@ class SpeechModule(
         val open = { resolver.openInputStream(uri) ?: throw FileNotFoundException() }
         val known = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1
         val size = if (known >= 0) known else open().use { it.copyTo(OutputStream.nullOutputStream()) }
-        val type = resolver.getType(uri)?.takeIf { it.startsWith("audio/") } ?: "audio/ogg"
-        return AudioFile(size, type, open)
+        val type = resolver.getType(uri)?.takeIf { it.startsWith("audio/") } ?: AudioFormats.typeOf(uri.path.orEmpty())
+        // Android's names for these are not among those Gemini lists.
+        val forGemini = when (type) { "audio/mp4" -> "audio/m4a"; "audio/x-wav" -> "audio/wav"; "audio/aac-adts" -> "audio/aac"; else -> type }
+        return AudioFile(size, forGemini, open)
     }
 
     private class Network(context: Context) : NetworkStatus {
