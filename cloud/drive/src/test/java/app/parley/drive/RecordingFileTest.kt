@@ -1,6 +1,7 @@
 package app.parley.drive
 
 import app.parley.core.CallApp
+import app.parley.core.Direction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -36,5 +37,12 @@ class RecordingFileTest {
         listOf("parley_id", "parley_start", "parley_dir").forEach { assertNull(RecordingFile.toRecording(stored(props - it))) }
         assertNull(RecordingFile.toRecording(stored(props).copy(size = null)))
         assertEquals(CallApp.OTHER, RecordingFile.toRecording(stored(props + ("parley_app" to "NEW_APP")))!!.app)
+    }
+
+    @Test fun `other formats keep their ending and type, and an unknown direction stays unknown`() {
+        val call = recording("Call recording Dana_261210_113000.M4A").copy(app = CallApp.PHONE, direction = Direction.UNKNOWN)
+        assertEquals("2026-12-10 11-30-00 · call · Dana · 0521234567 · 00-58.m4a", RecordingFile.fileName(call, zone))
+        assertEquals("audio/mp4", RecordingFile.of(call, "folder", zone).mimeType)
+        assertEquals(Direction.UNKNOWN, RecordingFile.toRecording(stored(RecordingFile.properties(call)))!!.direction)
     }
 }

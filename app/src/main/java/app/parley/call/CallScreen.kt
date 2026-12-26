@@ -217,7 +217,11 @@ private fun Header(call: Recording) {
                 style = MaterialTheme.typography.titleLargeEmphasized)
             Text(
                 stringResource(
-                    if (call.direction == Direction.INCOMING) R.string.header_incoming else R.string.header_outgoing,
+                    when (call.direction) {
+                        Direction.INCOMING -> R.string.header_incoming
+                        Direction.OUTGOING -> R.string.header_outgoing
+                        Direction.UNKNOWN -> R.string.header_unknown
+                    },
                     call.app.displayName(), formats.dateTime(call.startedAt, rememberToday()),
                 ),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.outlined.CallMade
 import androidx.compose.material.icons.automirrored.outlined.CallReceived
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
@@ -132,7 +133,11 @@ private fun TranscriptMark(status: TranscriptStatus) {
 @Composable
 private fun describe(call: Recording, name: String, backupOn: Boolean, formats: Formats, snippet: String?): String = listOfNotNull(
     stringResource(
-        if (call.direction == Direction.INCOMING) R.string.row_incoming else R.string.row_outgoing,
+        when (call.direction) {
+            Direction.INCOMING -> R.string.row_incoming
+            Direction.OUTGOING -> R.string.row_outgoing
+            Direction.UNKNOWN -> R.string.row_unknown
+        },
         name, call.app.displayName(), formats.time(call.startedAt), formats.spokenDuration(call.durationMs),
     ),
     stringResource(call.transcriptStatus.label),
@@ -141,7 +146,11 @@ private fun describe(call: Recording, name: String, backupOn: Boolean, formats: 
 ).joinToString(". ")
 
 private val Direction.icon: ImageVector
-    get() = if (this == Direction.INCOMING) Icons.AutoMirrored.Outlined.CallReceived else Icons.AutoMirrored.Outlined.CallMade
+    get() = when (this) {
+        Direction.INCOMING -> Icons.AutoMirrored.Outlined.CallReceived
+        Direction.OUTGOING -> Icons.AutoMirrored.Outlined.CallMade
+        Direction.UNKNOWN -> Icons.Outlined.Call
+    }
 
 private val TranscriptStatus.icon: ImageVector
     get() = when (this) {

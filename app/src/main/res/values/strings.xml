@@ -39,6 +39,7 @@
     <string name="app_and_duration">%1$s, %2$s</string>
     <string name="number_and_calls">%1$s, %2$s</string>
     <string name="row_incoming">%1$s. Incoming call, %2$s, %3$s, %4$s</string>
+    <string name="row_unknown">%1$s. Call, %2$s, %3$s, %4$s</string>
     <string name="row_outgoing">%1$s. Outgoing call, %2$s, %3$s, %4$s</string>
     <string name="transcript_none">Not transcribed</string>
     <string name="transcript_queued">Waiting to be transcribed</string>
@@ -54,7 +55,7 @@
     <string name="no_access_text">Allow access to audio files and your recorded calls will appear here.</string>
     <string name="allow_access">Allow access</string>
     <string name="empty_title">No calls yet</string>
-    <string name="empty_text">Parley looks for calls recorded by JemRec in the folder %1$s. New ones appear here a few seconds after the call ends. If JemRec saves to another folder, choose the same one here.</string>
+    <string name="empty_text">Parley looks for recorded calls in the folder %1$s. New ones appear here a few seconds after the call ends. If your call recorder saves to another folder, choose the same one here.</string>
     <string name="look_again">Look again</string>
     <string name="search_empty_title">Nothing found for %1$s</string>
     <string name="search_empty_text">Search looks in names, numbers and everything said in transcribed calls.</string>
@@ -101,6 +102,7 @@
 
     <!-- Call -->
     <string name="header_incoming">%2$s. Incoming, %1$s</string>
+    <string name="header_unknown">%2$s. %1$s</string>
     <string name="header_outgoing">%2$s. Outgoing, %1$s</string>
     <string name="speaker_me">Me</string>
     <string name="speaker_unknown">Speaker</string>
@@ -184,7 +186,8 @@
         <item quantity="one">%1$d call in this folder. Calls already in Parley stay.</item>
         <item quantity="other">%1$d calls in this folder. Calls already in Parley stay.</item>
     </plurals>
-    <string name="folder_nothing_found">No JemRec calls in this folder yet. Calls already in Parley stay.</string>
+    <string name="folder_nothing_found">No calls from JemRec, SKVALEX or Samsung\'s recorder in this folder yet. Calls already in Parley stay.</string>
+    <string name="folder_hidden">A file named .nomedia hides the calls in this folder. SKVALEX puts it there. Delete it in a file app that shows hidden files, then choose the folder again.</string>
     <string name="folder_refused">Android doesn\'t show Parley the recordings in this folder. Choose one on the phone or its memory card that is not hidden.</string>
     <string name="folder_no_picker">This phone has no app for choosing a folder.</string>
     <string name="free_up_setting_detail">Remove audio from this phone once it is in Drive</string>
@@ -300,7 +303,7 @@
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="welcome_title">Read your phone calls</string>
     <string name="welcome_text">Parley writes down your recorded calls, shows who said what, and finds any word in them.</string>
-    <string name="welcome_recorder">Parley doesn\'t record. It works with calls recorded by JemRec, and writes them down on this phone.</string>
+    <string name="welcome_recorder">Parley doesn\'t record. It works with calls recorded by JemRec, SKVALEX or a Samsung phone, and writes them down on this phone.</string>
     <string name="sample_other">So we said Thursday at four?</string>
     <string name="sample_me">Yes, at the café by the station.</string>
     <string name="get_started">Get started</string>

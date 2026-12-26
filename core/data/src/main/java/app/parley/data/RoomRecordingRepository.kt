@@ -1,5 +1,6 @@
 package app.parley.data
 
+import app.parley.core.Direction
 import app.parley.core.LibraryFilter
 import app.parley.core.LibraryItem
 import app.parley.core.LibraryStats
@@ -78,7 +79,8 @@ internal class RoomRecordingRepository(
                 number = number,
                 partyKey = number ?: name,
                 contactPinned = recording.contactPinned,
-                identified = name != null || number != null,
+                // The call log here may still tell a direction that was not known at the backup.
+                identified = (name != null || number != null) && recording.direction != Direction.UNKNOWN,
                 durationMs = recording.durationMs,
                 sizeBytes = recording.sizeBytes,
                 // Only the scan knows what is on this phone, and only a saved transcript makes a call transcribed.

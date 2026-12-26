@@ -7,7 +7,9 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.database.Cursor
+import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.storage.StorageManager
 import android.provider.CallLog.Calls
 import android.provider.ContactsContract.CommonDataKinds.Phone as ContactPhone
 import android.provider.MediaStore
@@ -15,18 +17,40 @@ import android.provider.MediaStore.Audio.Media
 import android.telephony.TelephonyManager
 import app.parley.core.Direction
 import app.parley.core.RecordingsFolder
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+import kotlin.coroutines.resume
 
-/** Reads MediaStore, the call log and contacts. It never writes. */
+/** Looking through a folder Android already knows takes far less. */
+private const val REFRESH_MS = 10_000L
+
+/** Reads MediaStore, the call log and contacts. It never writes; at most it asks Android to bring its index up to date. */
 internal class AndroidPhone(private val context: Context) : Phone {
     private val resolver = context.contentResolver
+
+    /** SKVALEX's files are in Android's index only after something asks for it. Given a folder, Android goes through all of it. */
+    override suspend fun refresh(folder: RecordingsFolder) {
+        // Going through the whole storage each time would cost too much.
+        if (folder.path.isEmpty() || !granted(READ_MEDIA_AUDIO)) return
+        val volume = folder.volume ?: MediaStore.VOLUME_EXTERNAL_PRIMARY
+        val root = context.getSystemService(StorageManager::class.java).storageVolumes
+            .find { it.mediaStoreVolumeName == volume }?.directory ?: return
+        withTimeoutOrNull(REFRESH_MS) {
+            suspendCancellableCoroutine { looked ->
+                MediaScannerConnection.scanFile(context, arrayOf(File(root, folder.path).path), null) { _, _ ->
+                    if (looked.isActive) looked.resume(Unit)
+                }
+            }
+        }
+    }
 
     /**
      * Wherever the recorder saves, Android's index has the file, as long as its folder is not hidden. A folder that is
      * not there, or on a card that is out, simply has no files.
      */
     override fun recordings(chosen: RecordingsFolder, earlier: Set<RecordingsFolder>): List<PhoneFile>? {
-        val paths = (earlier + chosen).map { it.relativePath }.distinct()
-        return recordings(paths) { path, volume ->
+        return recordings((earlier + chosen).map { it.path }.distinct()) { path, volume ->
             when {
                 chosen.holds(path, volume) -> true
                 earlier.any { it.holds(path, volume) } -> false
@@ -35,13 +59,19 @@ internal class AndroidPhone(private val context: Context) : Phone {
         }
     }
 
-    /** [isChosen] is null for a file in none of the folders: the same path on another volume. */
+    /**
+     * What is anywhere under [paths]. [isChosen] is null for a file in none of the folders: the same path on another volume.
+     * MediaStore writes a path with a slash at the end, so all paths under `a/b` are from `a/b/` up to `a/b0`, 0 being the
+     * character after the slash. Unlike LIKE this needs no escaping and heeds upper and lower case.
+     */
     private fun recordings(paths: List<String>, isChosen: (path: String, volume: String?) -> Boolean?) = query(
         READ_MEDIA_AUDIO, Media.EXTERNAL_CONTENT_URI,
         arrayOf(Media._ID, Media.DISPLAY_NAME, Media.DURATION, Media.SIZE, Media.DATE_MODIFIED, Media.IS_PENDING,
             Media.VOLUME_NAME, Media.RELATIVE_PATH),
-        "${Media.RELATIVE_PATH} IN (${paths.joinToString { "?" }})", paths.toTypedArray(), Media._ID,
+        if ("" in paths) null else paths.joinToString(" OR ") { "(${Media.RELATIVE_PATH} >= ? AND ${Media.RELATIVE_PATH} < ?)" },
+        if ("" in paths) null else paths.flatMap { listOf("$it/", "${it}0") }.toTypedArray(), Media._ID,
     ) { c ->
+        val path = c.getString(7) ?: return@query null
         PhoneFile(
             name = c.getString(1) ?: return@query null,
             uri = ContentUris.withAppendedId(Media.EXTERNAL_CONTENT_URI, c.getLong(0)).toString(),
@@ -50,14 +80,14 @@ internal class AndroidPhone(private val context: Context) : Phone {
             modifiedAtMs = c.getLong(4) * 1000,
             isPending = c.getInt(5) != 0,
             onPrimaryVolume = c.getString(6) == MediaStore.VOLUME_EXTERNAL_PRIMARY,
-            inChosenFolder = isChosen(c.getString(7), c.getString(6)) ?: return@query null,
+            inChosenFolder = isChosen(path, c.getString(6)) ?: return@query null,
+            folder = path.trimEnd('/'),
         )
     }
 
-    /** As MediaStore writes it: with a slash at the end, and only that for the top of the storage. */
-    private val RecordingsFolder.relativePath get() = "$path/"
+    /** Also what is in a folder inside it. The top of the storage holds everything. */
     private fun RecordingsFolder.holds(path: String, volume: String?) =
-        path == relativePath && (this.volume == null || this.volume == volume)
+        (this.path.isEmpty() || path.startsWith("${this.path}/")) && (this.volume == null || this.volume == volume)
 
     override fun size(uri: String): Long? = runCatching {
         resolver.openFileDescriptor(Uri.parse(uri), "r")?.use { it.statSize }

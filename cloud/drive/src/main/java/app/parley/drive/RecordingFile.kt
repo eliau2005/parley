@@ -1,5 +1,6 @@
 package app.parley.drive
 
+import app.parley.core.AudioFormats
 import app.parley.core.CallApp
 import app.parley.core.Direction
 import app.parley.core.Recording
@@ -30,7 +31,7 @@ internal object RecordingFile {
 
     fun of(r: Recording, folderId: String, zone: ZoneId = ZoneId.systemDefault()) = NewFile(
         name = fileName(r, zone),
-        mimeType = "audio/ogg",
+        mimeType = AudioFormats.typeOf(r.id),
         parents = listOf(folderId),
         description = description(r, zone),
         appProperties = properties(r),
@@ -40,7 +41,7 @@ internal object RecordingFile {
         put(TYPE, TYPE_RECORDING)
         putText(ID, r.id)
         put(START, r.startedAt.toEpochMilli().toString())
-        put(DIRECTION, if (r.direction == Direction.INCOMING) "in" else "out")
+        put(DIRECTION, when (r.direction) { Direction.INCOMING -> "in"; Direction.OUTGOING -> "out"; Direction.UNKNOWN -> "unknown" })
         put(APP, r.app.name)
         put(DURATION, r.durationMs.toString())
         r.contactName?.let { putText(NAME, it) }
@@ -58,7 +59,7 @@ internal object RecordingFile {
         return Recording(
             id = recordingId(file) ?: return null,
             startedAt = props[START]?.toLongOrNull()?.let(Instant::ofEpochMilli) ?: return null,
-            direction = when (props[DIRECTION]) { "in" -> Direction.INCOMING; "out" -> Direction.OUTGOING; else -> return null },
+            direction = when (props[DIRECTION]) { "in" -> Direction.INCOMING; "out" -> Direction.OUTGOING; "unknown" -> Direction.UNKNOWN; else -> return null },
             app = CallApp.entries.firstOrNull { it.name == props[APP] } ?: CallApp.OTHER,
             contactName = props.text(NAME),
             number = props.text(NUMBER),
@@ -88,7 +89,7 @@ internal object RecordingFile {
             "Unknown".takeIf { r.partyKey == null },
             minutes(r.durationMs, "-").takeIf { r.durationMs > 0 },
         )
-        return clean(parts.joinToString(" · ")) + ".ogg"
+        return clean(parts.joinToString(" · ")) + "." + AudioFormats.endingOf(r.id)
     }
 
     /** One folder per number, so two people of the same name stay apart. */
@@ -105,7 +106,11 @@ internal object RecordingFile {
     ).joinToString("\n")
 
     private fun kind(r: Recording): String {
-        val direction = if (r.direction == Direction.INCOMING) "incoming" else "outgoing"
+        val direction = when (r.direction) {
+            Direction.INCOMING -> "incoming"
+            Direction.OUTGOING -> "outgoing"
+            Direction.UNKNOWN -> "call"
+        }
         return if (r.app == CallApp.PHONE) direction else "${r.app.label} $direction".trim()
     }
 

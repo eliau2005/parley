@@ -2,11 +2,14 @@ package app.parley.folder
 
 import android.Manifest.permission.READ_MEDIA_AUDIO
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.net.Uri
+import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -19,7 +22,10 @@ import app.parley.core.ScanResult
 import app.parley.onboarding.isGranted
 import app.parley.ui.common.ltr
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /** Android's own provider for the phone's storage and memory cards. */
 private const val STORAGE = "com.android.externalstorage.documents"
@@ -43,8 +49,12 @@ fun rememberFolderActions(
             // Without access every folder looks empty, and the screen already asks for it.
             if (found == null || !context.isGranted(READ_MEDIA_AUDIO)) return@launch
             snackbar.showSnackbar(
-                if (found == 0) resources.getString(R.string.folder_nothing_found)
-                else resources.getQuantityString(R.plurals.folder_found, found, found),
+                when {
+                    found > 0 -> resources.getQuantityString(R.plurals.folder_found, found, found)
+                    context.isHidden(folder) -> resources.getString(R.string.folder_hidden)
+                    else -> resources.getString(R.string.folder_nothing_found)
+                },
+                duration = if (found > 0) SnackbarDuration.Short else SnackbarDuration.Long,
             )
         }
     }
@@ -87,6 +97,19 @@ internal fun folderOf(tree: Uri, indexed: Set<String>): RecordingsFolder? {
         else -> folder
     }
 }
+
+/**
+ * Whether a `.nomedia` file, which SKVALEX puts in its folder, or in one above it, keeps the recordings out of Android's index.
+ * Android tells that such a file is there, though not what other apps' files hold.
+ */
+private suspend fun Context.isHidden(folder: RecordingsFolder): Boolean = withContext(Dispatchers.IO) {
+    val volume = folder.volume ?: MediaStore.VOLUME_EXTERNAL_PRIMARY
+    val root = getSystemService(StorageManager::class.java).storageVolumes.find { it.mediaStoreVolumeName == volume }?.directory
+    root != null && hasNoMedia(root, folder.path)
+}
+
+internal fun hasNoMedia(root: File, path: String): Boolean =
+    generateSequence(File(root, path)) { it.parentFile }.takeWhile { it != root }.any { File(it, ".nomedia").exists() }
 
 /** Opens the picker at the folder in use. A place that is not there is ignored by the picker. */
 internal fun pickerStart(folder: RecordingsFolder): Uri {

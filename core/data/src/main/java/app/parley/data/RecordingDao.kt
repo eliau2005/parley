@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import app.parley.core.Direction
 import app.parley.core.LibraryFilter
 import app.parley.core.LibraryStats
 import app.parley.core.TranscriptStatus
@@ -151,17 +152,17 @@ internal interface RecordingDao {
 
     @Query(
         """UPDATE recordings SET contactName = :name, number = :number, partyKey = COALESCE(:number, :name),
-        identified = :identified WHERE rowId = :rowId AND contactPinned = 0""",
+        direction = :direction, identified = :identified WHERE rowId = :rowId AND contactPinned = 0""",
     )
-    suspend fun setFoundRow(rowId: Long, name: String?, number: String?, identified: Boolean): Int
+    suspend fun setFoundRow(rowId: Long, name: String?, number: String?, direction: Direction, identified: Boolean): Int
 
     @Query("UPDATE search SET who = :who WHERE rowid = :rowId")
     suspend fun setSearchWho(rowId: Long, who: String)
 
     /** What automatic matching found. Does nothing to a contact the user chose, even one chosen a moment ago. */
     @Transaction
-    suspend fun setFound(rowId: Long, name: String?, number: String?, identified: Boolean) {
-        if (setFoundRow(rowId, name, number, identified) > 0) setSearchWho(rowId, SearchText.indexWho(name, number))
+    suspend fun setFound(rowId: Long, name: String?, number: String?, direction: Direction, identified: Boolean) {
+        if (setFoundRow(rowId, name, number, direction, identified) > 0) setSearchWho(rowId, SearchText.indexWho(name, number))
     }
 
     @Query(

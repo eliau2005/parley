@@ -46,7 +46,7 @@ Every field is always there. Only `name` and `number` can be `null`: the other p
 | `recording.fileName` | Name of the original recording. **Use this to find the audio** |
 | `recording.startedAt` | Start of the call, ISO 8601 with the offset from UTC |
 | `recording.durationMs` | Length of the recording in milliseconds |
-| `recording.direction` | `incoming` or `outgoing` |
+| `recording.direction` | `incoming` or `outgoing`, or `unknown` when neither the recorder nor the call log told it |
 | `recording.app` | `phone` for a regular call, or `whatsapp`, `whatsapp_business`, `telegram`, `viber`, `signal`, `messenger`, `google_meet`, `google_voice`, `zoom`, `microsoft_teams`, `other` |
 | `recording.otherParty` | Contact’s `name`, and `number` with `+` and a country code, or as people write it locally (`052…`): always so in Israel, elsewhere only when its country is not clear |
 | `transcript.engine` | `on_device`, or `gemini` when the user had it transcribed by Google Gemini |
@@ -77,7 +77,7 @@ Speakers:
   transcript changes, when the folder itself was gone for a while, or when export is turned off and on again.
 
 ## What may change
-Within one `version`, fields are only added, and `app`, `engine` and `speaker` can get new values. **Ignore fields you do not
+Within one `version`, fields are only added, and `direction`, `app`, `engine` and `speaker` can get new values. **Ignore fields you do not
 know, and accept values you do not know.** A field is never removed, renamed or given another meaning without a higher
 `version`; refuse a version higher than you support.
 

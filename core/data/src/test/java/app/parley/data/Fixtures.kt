@@ -40,6 +40,10 @@ internal class FakePhone : Phone {
     /** Files by folder, for tests about folders; [files] are in every folder. */
     val folders = mutableMapOf<RecordingsFolder, List<PhoneFile>>()
 
+    /** Runs when Android is asked to look at a folder. */
+    var onRefresh: (RecordingsFolder) -> Unit = {}
+    override suspend fun refresh(folder: RecordingsFolder) = onRefresh(folder)
+
     override fun recordings(chosen: RecordingsFolder, earlier: Set<RecordingsFolder>) = files?.let { everywhere ->
         everywhere + folders[chosen].orEmpty() + earlier.flatMap { folders[it].orEmpty() }.map { it.copy(inChosenFolder = false) }
     }

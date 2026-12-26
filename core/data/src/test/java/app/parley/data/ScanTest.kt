@@ -4,6 +4,7 @@ import app.parley.core.AudioLocation
 import app.parley.core.CallApp
 import app.parley.core.Direction.INCOMING
 import app.parley.core.Direction.OUTGOING
+import app.parley.core.Direction.UNKNOWN
 import app.parley.core.Recording
 import app.parley.core.RecordingsFolder
 import app.parley.core.RemoteCopy
@@ -507,5 +508,54 @@ class ScanTest {
         recordings.scan()
         assertEquals(TranscriptStatus.DONE, recordings.get(current)!!.transcriptStatus)
         assertEquals(2_000, recordings.get(current)!!.sizeBytes)
+    }
+
+    @Test fun `SKVALEX calls, with the direction from the folder`() = library {
+        val name = "[Dana]_[+972521234567]_2026-12-17_15-00-00.m4a"
+        val withheld = "2026-12-18_15-00-00.m4a"
+        phone.files = listOf(file(name).copy(folder = "CallRecorder/incoming"), file(withheld).copy(folder = "CallRecorder/outgoing"))
+        phone.calls = null
+        assertEquals(ScanResult(listOf(name, withheld), 2), recordings.scan())
+        assertEquals(INCOMING, recordings.get(name)!!.direction)
+        assertEquals("both are in the name", "Dana" to "0521234567", contactOf(name))
+        assertEquals(OUTGOING, recordings.get(withheld)!!.direction)
+        assertEquals(null to null, contactOf(withheld))
+    }
+
+    @Test fun `Samsung calls get their direction from the call log, also when it comes late`() = library {
+        val name = "Call recording Dana_261217_150000.m4a"
+        phone.files = listOf(file(name).copy(folder = "Recordings/Call"))
+        phone.calls = null
+        recordings.scan()
+        assertEquals(UNKNOWN, recordings.get(name)!!.direction)
+        assertEquals("Dana" to null, contactOf(name))
+
+        phone.calls = listOf(call("2026-12-17T14:55:00", INCOMING, "0501111111"), call("2026-12-17T14:59:50", OUTGOING, "0521234567", "Dana"))
+        recordings.scan()
+        assertEquals(OUTGOING, recordings.get(name)!!.direction)
+        assertEquals("Dana" to "0521234567", contactOf(name))
+    }
+
+    @Test fun `a direction not known at the backup can still come from the call log`() = library {
+        val name = "Call recording Dana_261217_150000.m4a"
+        recordings.addFromCloud(cloudCall().copy(id = name, direction = UNKNOWN))
+        phone.calls = listOf(call("2026-12-17T14:59:50", OUTGOING, "0521234567", "Dana"))
+        recordings.scan()
+        assertEquals(OUTGOING, recordings.get(name)!!.direction)
+    }
+
+    @Test fun `Android is asked to look at the chosen folder first`() = library {
+        settings = settings.readingFrom(music)
+        phone.onRefresh = { folder -> phone.folders[folder] = listOf(file(PHONE_IN)) }
+        assertEquals(ScanResult(listOf(PHONE_IN), 1), recordings.scan())
+        assertEquals(setOf(music), phone.folders.keys)
+    }
+
+    @Test fun `the number in the file name decides which call in the log it was`() = library {
+        val name = "[Dana]_[+972521234567]_2026-12-17_15-00-00.opus"
+        phone.files = listOf(file(name).copy(folder = "voix/incoming"))
+        phone.calls = listOf(call("2026-12-17T14:55:00", INCOMING, "0501111111", "Yossi"))
+        recordings.scan()
+        assertEquals("Dana" to "0521234567", contactOf(name))
     }
 }

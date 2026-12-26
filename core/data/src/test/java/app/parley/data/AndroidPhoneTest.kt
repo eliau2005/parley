@@ -75,8 +75,8 @@ class AndroidPhoneTest {
             listOf(8, "b.ogg", null, null, 60, 1, "1a2b-3c4d", JEMREC))
         assertEquals(
             listOf(
-                PhoneFile("a.ogg", "content://media/external/audio/media/7", 5_000, 100, 60_000, isPending = false, onPrimaryVolume = true),
-                PhoneFile("b.ogg", "content://media/external/audio/media/8", 0, 0, 60_000, isPending = true, onPrimaryVolume = false),
+                PhoneFile("a.ogg", "content://media/external/audio/media/7", 5_000, 100, 60_000, isPending = false, onPrimaryVolume = true, folder = "Recordings/JemRec"),
+                PhoneFile("b.ogg", "content://media/external/audio/media/8", 0, 0, 60_000, isPending = true, onPrimaryVolume = false, folder = "Recordings/JemRec"),
             ),
             phone.recordings(DEFAULT, emptySet()),
         )
@@ -89,15 +89,20 @@ class AndroidPhoneTest {
                 listOf(1, "card.ogg", 1, 1, 1, 0, "1a2b-3c4d", "Music/Calls/"),
                 listOf(2, "same-path-on-the-phone.ogg", 1, 1, 1, 0, "external_primary", "Music/Calls/"),
                 listOf(3, "before.ogg", 1, 1, 1, 0, "external_primary", JEMREC),
+                listOf(4, "inside.ogg", 1, 1, 1, 0, "1a2b-3c4d", "Music/Calls/incoming/"),
+                listOf(5, "beside.ogg", 1, 1, 1, 0, "1a2b-3c4d", "Music/Calls2/"),
             ),
         )
         ShadowContentResolver.registerProviderInternal(MediaStore.AUTHORITY, provider)
         val found = phone.recordings(RecordingsFolder("Music/Calls", "1a2b-3c4d"), setOf(DEFAULT))!!
-        assertEquals(listOf("card.ogg" to true, "before.ogg" to false), found.map { it.name to it.inChosenFolder })
-        assertEquals(setOf("Music/Calls/", JEMREC), provider.askedFor!!.toSet())
+        assertEquals(listOf("card.ogg" to true, "before.ogg" to false, "inside.ogg" to true), found.map { it.name to it.inChosenFolder })
+        assertEquals(setOf("Music/Calls/", "Music/Calls0", JEMREC, "Recordings/JemRec0"), provider.askedFor!!.toSet())
 
-        phone.recordings(RecordingsFolder("", "1a2b-3c4d"), emptySet())
-        assertEquals("the top of a card", listOf("/"), provider.askedFor)
+        assertEquals(
+            "the top of a card holds all of it", listOf("card.ogg", "inside.ogg", "beside.ogg"),
+            phone.recordings(RecordingsFolder("", "1a2b-3c4d"), emptySet())!!.map { it.name },
+        )
+        assertNull(provider.askedFor)
     }
 
     @Test fun `call log`() {

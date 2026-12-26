@@ -97,6 +97,7 @@ enum class TranscribeWhen { AFTER_CALL, WHILE_CHARGING, MANUAL }
 /**
  * A folder on the phone's storage, such as `Recordings/JemRec`; the top of the storage is an empty [path]. [volume] is
  * MediaStore's name for the storage it is on, or null for a folder of that path on any of them.
+ * The folders inside it belong to it.
  */
 data class RecordingsFolder(val path: String, val volume: String? = null) {
     companion object {
