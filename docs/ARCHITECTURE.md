@@ -4,7 +4,7 @@ Android app that keeps a searchable, readable library of recorded phone and mess
 phone, can back up to the user's own Google Drive, and can free space on the phone while keeping every call one tap away.
 
 Recordings are made by another app: JemRec (by default `Recordings/JemRec/yyyyMMdd_HHmmss_in|out[_app][_caller].ogg`), SKVALEX or
-the recorder of Samsung phones; [their folders and file names](RECORDERS.md). Parley never records. In Drive it touches only its own files, marked with `parley_*` properties, in its own folder: under the
+the recorder of Samsung or vivo phones; [their folders and file names](RECORDERS.md). Parley never records. In Drive it touches only its own files, marked with `parley_*` properties, in its own folder: under the
 `drive.file` scope, other apps of the same Google Cloud project could be visible to it, and it must never change theirs.
 
 ## Rules that must always hold

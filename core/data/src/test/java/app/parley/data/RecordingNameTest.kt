@@ -3,7 +3,9 @@ package app.parley.data
 import app.parley.core.CallApp
 import app.parley.core.Direction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
 
@@ -72,8 +74,28 @@ class RecordingNameTest {
         assertEquals("홍길동", caller("통화 녹음 홍길동"))
         assertEquals("052-1234567", caller("הקלטת שיחה 052-1234567"))
         assertNull("where the name begins is not known", caller("הקלטת שיחה דנה"))
-        listOf("Voice 001.m4a", "IMG_20261217_152834.m4a", "Call recording Dana_261317_152834.m4a", "Call recording Dana_261217_152834.txt")
+        listOf("Voice 001.m4a", "Call recording Dana_261317_152834.m4a", "Call recording Dana_261217_152834.txt")
             .forEach { assertNull(it, RecordingName.parse(it)) }
+    }
+
+    @Test fun `vivo, with a name or a number`() {
+        assertEquals(
+            RecordingName(LocalDateTime.of(2026, 12, 17, 15, 28, 34), Direction.UNKNOWN, CallApp.PHONE, "דנה כהן"),
+            RecordingName.parse("דנה כהן_20261217_152834.m4a"),
+        )
+        assertEquals("0521234567", RecordingName.parse("0521234567_20261217_152834.mp3")?.caller)
+        assertEquals("Dana_work", RecordingName.parse("Dana_work_20261217_152834.wav")?.caller)
+        listOf("20261217_152834.m4a", "Dana_20261317_152834.m4a", "Dana_20261217_152834.txt", "Dana_20261217_152834 (1).m4a")
+            .forEach { assertNull(it, RecordingName.parse(it)) }
+    }
+
+    @Test fun `a name like vivo's is a call only in the folder for calls`() {
+        val name = "Dana_20261217_152834.m4a"
+        assertTrue(RecordingName.isCall(name, "Recordings/Record/Call"))
+        assertTrue(RecordingName.isCall(name, "Call"))
+        listOf("Recordings/Record", "Recordings/Call/Other", "Music/MyCall", "").forEach { assertFalse(it, RecordingName.isCall(name, it)) }
+        assertTrue("others are known anywhere", RecordingName.isCall("Call recording Dana_261217_152834.m4a", "Music"))
+        assertFalse(RecordingName.isCall("Song.mp3", "Recordings/Record/Call"))
     }
 
     @Test fun `direction from the folder`() {

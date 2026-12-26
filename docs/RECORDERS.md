@@ -8,8 +8,9 @@ taken for a call by its name, so a recorder's file names must keep their usual p
 | JemRec | `Recordings/JemRec` | `20261217_152834_in_whatsapp_Dana.ogg` | In the name |
 | SKVALEX | `Documents/voix` | `incoming/[Dana]_[+972521234567]_2026-12-17_15-28-34.opus` | The `incoming` or `outgoing` folder |
 | Samsung | `Recordings/Call` | `Call recording Dana_261217_152834.m4a` | From the phone's call log |
+| vivo | `Recordings/Record/Call` | `Dana_20261217_152834.m4a` | From the phone's call log |
 
-JemRec makes OGG files. SKVALEX files can be OGG, Opus, M4A, MP3, WAV, FLAC, AAC or AMR, and Samsung files M4A or AMR.
+JemRec makes OGG files. SKVALEX files can be OGG, Opus, M4A, MP3, WAV, FLAC, AAC or AMR, Samsung files M4A or AMR, and vivo files M4A, MP3 or WAV.
 When neither the recorder nor the call log tells the direction, the call is shown without one.
 
 ## SKVALEX
@@ -30,3 +31,8 @@ Messenger calls recorded by SKVALEX are shown as phone calls, since its usual fi
 ## Samsung
 Choose `Recordings/Call`. Allow Parley to read the call log: the file name has no direction. The names were not checked on
 a Samsung phone. If your calls are not found, please open an issue with a file name, with the person's name and number changed.
+
+## vivo
+Choose `Recordings/Record/Call`. Allow Parley to read the call log: the file name has no direction. Other apps name their files the
+same way, so Parley takes such a file for a call only when it is directly in a folder named `Call`. Voice memos in
+`Recordings/Record` are left out.

@@ -18,7 +18,13 @@ internal data class RecordingName(
 ) {
     companion object {
         /** Null for a file that is not a recorder's. */
-        fun parse(fileName: String): RecordingName? = jemRec(fileName) ?: skvalex(fileName) ?: samsung(fileName)
+        fun parse(fileName: String): RecordingName? = byNameAlone(fileName) ?: vivo(fileName)
+
+        /** Whether a file found in [folder] is a call. Other apps name files as vivo does, so there the folder has to agree. */
+        fun isCall(fileName: String, folder: String): Boolean = byNameAlone(fileName) != null ||
+            (folder.substringAfterLast('/').equals(VIVO_FOLDER, ignoreCase = true) && vivo(fileName) != null)
+
+        private fun byNameAlone(fileName: String) = jemRec(fileName) ?: skvalex(fileName) ?: samsung(fileName)
 
         /** By the innermost folder that says it: SKVALEX keeps incoming and outgoing calls apart. */
         fun directionOf(folder: String): Direction =
@@ -90,6 +96,21 @@ internal data class RecordingName(
                 // In a language not listed, where the name begins cannot be told; a number can.
                 caller = if (beginning != null) text.drop(beginning.length).trim().ifEmpty { null }
                 else NUMBER_AT_END.find(text)?.groupValues?.get(1),
+            )
+        }
+
+        /** `Dana_20261217_152834.m4a`, or the number in place of the name. The direction is not there. */
+        private val VIVO = Regex("""(.+)_(\d{8}_\d{6})\.(?:m4a|mp3|wav)""", RegexOption.IGNORE_CASE)
+        private val VIVO_TIME = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
+        private const val VIVO_FOLDER = "Call"
+
+        private fun vivo(fileName: String): RecordingName? {
+            val (caller, time) = VIVO.matchEntire(fileName)?.destructured ?: return null
+            return RecordingName(
+                startedAt = VIVO_TIME.read(time) ?: return null,
+                direction = Direction.UNKNOWN,
+                app = CallApp.PHONE,
+                caller = caller.trim().ifEmpty { null },
             )
         }
 
