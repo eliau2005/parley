@@ -155,12 +155,13 @@ jobs:
           (umask 077; base64 -d <<<"$KEYSTORE_BASE64" > "$key")
           sign() {
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
-              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$2" "$1"
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD "${@:3}" --out "$2" "$1"
           }
           sign unsigned.apk "parley-$VERSION.apk"
           # Never call this one .apk: installed Parleys and the website take the only .apk of a release, and with two they
           # would find no update at all.
-          sign unsigned-fdroid.apk "parley-$VERSION-fdroid.reference"
+          # F-Droid puts this signature on its own build, so signing must not move anything inside the file.
+          sign unsigned-fdroid.apk "parley-$VERSION-fdroid.reference" --alignment-preserved true
       - name: Check what will be published
         env:
           CERTIFICATE_SHA1: de6778bca81489e90d039aece1d6d274d8185291
@@ -181,6 +182,13 @@ jobs:
           done
           # What is left of badging.txt is from F-Droid's file: it must not be able to install anything.
           if grep -q REQUEST_INSTALL_PACKAGES badging.txt; then exit 1; fi
+          # Up to its list of files, the signed one must be exactly what was built, or F-Droid cannot use the signature.
+          python3 - unsigned-fdroid.apk "$reference" <<'EOF'
+          import sys, zipfile
+          built, signed = (open(name, "rb").read() for name in sys.argv[1:])
+          end = zipfile.ZipFile(sys.argv[1]).start_dir
+          sys.exit(None if built[:end] == signed[:end] else "Signing changed the file for F-Droid")
+          EOF
           sha256sum "$apk" | tee "$apk.sha256"
           # F-Droid reads the newest version here, because no file in git holds it.
           printf 'versionName=%s\nversionCode=%s\n' "$VERSION" "$code" | tee version.txt

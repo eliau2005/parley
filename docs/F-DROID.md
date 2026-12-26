@@ -33,7 +33,8 @@ sign Parley with a key of its own: those installs could not be updated from here
 
 What keeps the build reproducible: one commit, one version of the NDK, CMake, JDK and Gradle, no path of the computer in the
 native library (`sherpa/build.gradle.kts`), no build id and no debug symbols. Checked in December 2026: two builds in different
-folders of one computer gave the same file. F-Droid's computer is the test that counts.
+folders of one computer gave the same file. F-Droid's computer is the test that counts, and it built 0.8.0 exactly as
+GitHub did. Signing keeps the alignment as built (`--alignment-preserved`), because F-Droid copies our signature onto its own file.
 
 ## What happens at a release
 1. The Release workflow builds both, signs both after the approval, and attaches to the release, besides the normal files,

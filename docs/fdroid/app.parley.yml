@@ -17,7 +17,8 @@ AutoName: Parley
 
 RepoType: git
 Repo: https://github.com/eliau2005/parley.git
-Binaries: https://github.com/eliau2005/parley/releases/download/v%v/parley-%v-fdroid.reference
+Binaries: 
+  https://github.com/eliau2005/parley/releases/download/v%v/parley-%v-fdroid.reference
 
 Builds:
   - versionName: VERSION
@@ -25,13 +26,11 @@ Builds:
     commit: FULL_COMMIT_HASH
     subdir: app
     submodules: true
-    sudo:
-      - apt-get update
-      - apt-get install -y openjdk-21-jdk-headless
-      - update-java-alternatives -a
     gradle:
       - yes
-    prebuild: sed -i -e '/play.services/d' -e '/coroutines.play/d' ../cloud/drive/build.gradle.kts
+    prebuild:
+      - sed -i -e '/ivy {/,/^        }/d' ../settings.gradle.kts
+      - sed -i -e '/play.services/d' -e '/coroutines.play/d' ../cloud/drive/build.gradle.kts
     scandelete:
       - sherpa/source
     ndk: r27c
@@ -43,6 +42,7 @@ AllowedAPKSigningKeys: 393f71043b5a27d42586ccdcff735a14113d58614d3ff44e557ac91f2
 
 AutoUpdateMode: Version v%v
 UpdateCheckMode: HTTP
-UpdateCheckData: https://github.com/eliau2005/parley/releases/latest/download/version.txt|versionCode=(\d+)|.|versionName=([\d.]+)
+UpdateCheckData: 
+  https://github.com/eliau2005/parley/releases/latest/download/version.txt|versionCode=(\d+)|.|versionName=([\d.]+)
 CurrentVersion: VERSION
 CurrentVersionCode: CODE
