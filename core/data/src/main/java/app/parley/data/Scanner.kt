@@ -194,8 +194,16 @@ internal class Scanner(
     /** Contacts change after the call: one saved or renamed since gives the call its name. */
     private fun refresh(row: RecordingEntity, contacts: Contacts): RecordingEntity {
         val number = row.number ?: row.contactName?.let(contacts::numberOf)
-        return row.withContact(number?.let(contacts::nameOf) ?: row.contactName, number)
+        return row.withContact(number?.let(contacts::nameOf) ?: row.contactName ?: number?.let { nameInFile(row, contacts) }, number)
     }
+
+    /**
+     * The name the recorder wrote, for a phone call whose number the call log gave without a name. Not when a contact has that
+     * name: its number is another one, so the log may have given the number of another call.
+     */
+    private fun nameInFile(row: RecordingEntity, contacts: Contacts): String? =
+        if (row.app != CallApp.PHONE) null
+        else PhoneNumbers.nameOrNull(RecordingName.parse(row.id)?.caller)?.takeIf { contacts.numberOf(it) == null }
 
     /**
      * [caller] is a name or a number, whichever the recorder could see, and [callerNumber] the number when it gave both.

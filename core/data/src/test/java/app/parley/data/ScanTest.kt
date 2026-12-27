@@ -536,6 +536,33 @@ class ScanTest {
         assertEquals("Dana" to "0521234567", contactOf(name))
     }
 
+    @Test fun `the name in the file name stays when the call log has only the number`() = library {
+        val name = "Call recording Dana_261217_150000.amr"
+        val other = "Call recording Yossi_261218_150000.amr"
+        phone.files = listOf(name, other).map { file(it).copy(folder = "Recordings/Call") }
+        phone.calls = listOf(call("2026-12-17T14:59:50", OUTGOING, "0521234567"), call("2026-12-18T14:59:50", INCOMING, "0501111111"))
+        phone.contacts = listOf(ContactNumber(1, "Yossi", "0502222222"))
+        recordings.scan()
+        assertEquals("Dana" to "0521234567", contactOf(name))
+        assertEquals("a contact with another number is not guessed", null to "0501111111", contactOf(other))
+        assertEquals(1, recordings.library("dana").first().size)
+
+        phone.contacts = listOf(ContactNumber(1, "Dana Cohen", "0521234567"))
+        recordings.scan()
+        assertEquals("a contact saved later comes first", "Dana Cohen" to "0521234567", contactOf(name))
+    }
+
+    @Test fun `a call already in the library as a bare number gets the name in its file name`() = library {
+        val name = "Call recording Dana_261217_150000.amr"
+        phone.files = listOf(file(name).copy(folder = "Recordings/Call"))
+        phone.calls = listOf(call("2026-12-17T14:59:50", OUTGOING, "0521234567"))
+        recordings.scan()
+        db.recordings().run { setFound(all().single().rowId, null, "0521234567", OUTGOING, identified = true) }
+        assertEquals(null to "0521234567", contactOf(name))
+        recordings.scan()
+        assertEquals("Dana" to "0521234567", contactOf(name))
+    }
+
     @Test fun `vivo calls get their direction from the call log, and voice memos stay out`() = library {
         val named = "Dana_20261217_150000.m4a"
         val numbered = "0521234567_20261218_150000.m4a"

@@ -264,6 +264,14 @@ class ScreenshotTest(private val variant: Variant) {
         shoot("call-menu")
     }
 
+    @Test fun callOnItsSide() {
+        RuntimeEnvironment.setQualifiers("+w800dp-h360dp-land")
+        graph.player.play(PlayRequest("call-1.ogg", "", if (hebrew) "נועה ברק" else "Emma Clarke", 94_000), 19_000)
+        val viewModel = CallViewModel(graph, "call-1.ogg", SavedStateHandle())
+        show { CallRoute(viewModel) {} }
+        shoot("call-landscape")
+    }
+
     @Test fun callSearch() {
         val viewModel = CallViewModel(graph, "call-1.ogg", SavedStateHandle())
         show { CallRoute(viewModel) {} }
