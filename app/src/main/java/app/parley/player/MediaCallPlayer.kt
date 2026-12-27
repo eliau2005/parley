@@ -38,11 +38,13 @@ class MediaCallPlayer(
     private var loadedId: String? = null
 
     override fun play(request: PlayRequest, positionMs: Long?, untilMs: Long?) {
-        val sameCall = _state.value.recordingId == request.recordingId && _state.value.problem == null
+        val sameCall = _state.value.recordingId == request.recordingId
+        val ready = sameCall && _state.value.problem == null
+        // After a problem too, the call goes on from where it stopped.
         val start = positionMs ?: if (sameCall) _state.value.positionMs else 0
         _state.update {
             it.copy(recordingId = request.recordingId, title = request.title, problem = null, positionMs = start,
-                durationMs = request.durationMs, buffering = !sameCall, untilMs = untilMs)
+                durationMs = request.durationMs, buffering = !ready, untilMs = untilMs)
         }
         withController { player ->
             // A newer request may have replaced this one while the service was starting.
@@ -67,6 +69,7 @@ class MediaCallPlayer(
     override fun resume() {
         _state.update { it.copy(untilMs = null) }
         controller?.run {
+            _state.update { it.copy(problem = null) }
             if (playbackState == Player.STATE_IDLE) prepare()
             if (playbackState == Player.STATE_ENDED) seekTo(0)
             play()

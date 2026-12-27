@@ -2,6 +2,7 @@ package app.parley.player
 
 import kotlinx.coroutines.flow.StateFlow
 
+/** [OFFLINE]: there was no internet when it failed. Whether that is the reason depends on where the audio is. */
 enum class PlayerProblem { OFFLINE, UNAVAILABLE }
 
 data class PlayerState(

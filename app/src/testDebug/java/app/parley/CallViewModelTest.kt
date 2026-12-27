@@ -75,6 +75,25 @@ class CallViewModelTest {
         assertEquals(AudioTrouble.OFFLINE, audioTrouble(viewModel.state.first { it.offline }, PlayerState()))
     }
 
+    @Test fun `audio on the phone that cannot be played is not said to be in Drive`() = runTest {
+        val graph = graph()
+        graph.network.status.value = NetworkStatus(online = false, metered = true)
+        graph.recordings.change("call-1.ogg") { it.copy(remote = null) }
+        val viewModel = main.use(CallViewModel(graph, "call-1.ogg", SavedStateHandle()))
+        val offline = viewModel.state.first { it.recording != null && !it.activity.network.online }
+        assertEquals(AudioTrouble.FAILED, audioTrouble(offline, PlayerState(problem = PlayerProblem.OFFLINE)))
+    }
+
+    @Test fun `Drive audio that stopped without internet can be played when it is back`() = runTest {
+        val graph = graph()
+        graph.network.status.value = NetworkStatus(online = false, metered = true)
+        val viewModel = main.use(CallViewModel(graph, "call-6.ogg", SavedStateHandle()))
+        val stopped = PlayerState(problem = PlayerProblem.OFFLINE)
+        assertEquals(AudioTrouble.OFFLINE, audioTrouble(viewModel.state.first { it.offline }, stopped))
+        graph.network.status.value = NetworkStatus(online = true, metered = false)
+        assertNull(audioTrouble(viewModel.state.first { it.recording != null && !it.offline }, stopped))
+    }
+
     @Test fun `search walks round the matches in both directions`() = runTest {
         val viewModel = main.use(CallViewModel(graph(), "call-1.ogg", SavedStateHandle()))
         viewModel.state.first { it.recording != null }

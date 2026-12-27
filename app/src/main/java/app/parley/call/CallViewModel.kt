@@ -228,10 +228,13 @@ fun whyNotTranscribed(state: CallUiState, now: Instant): Int = when {
 /** What to say in the player when the audio cannot be played, if anything. */
 fun audioTrouble(state: CallUiState, player: PlayerState): AudioTrouble? = when {
     !state.hasAudio -> AudioTrouble.MISSING
-    state.offline || player.problem == PlayerProblem.OFFLINE -> AudioTrouble.OFFLINE
-    player.problem == PlayerProblem.UNAVAILABLE ->
-        if (state.recording?.location == AudioLocation.CLOUD_ONLY) AudioTrouble.NOT_IN_DRIVE else AudioTrouble.FAILED
-    else -> null
+    state.offline -> AudioTrouble.OFFLINE
+    player.problem == null -> null
+    // Audio on the phone needs no internet, so being offline is not why it failed.
+    state.recording?.location != AudioLocation.CLOUD_ONLY -> AudioTrouble.FAILED
+    // Online again: what stopped it is over, and it can be played.
+    player.problem == PlayerProblem.OFFLINE -> null
+    else -> AudioTrouble.NOT_IN_DRIVE
 }
 
 /** [NOT_IN_DRIVE]: Drive did not give the file, as happens when another Google account holds it. */
