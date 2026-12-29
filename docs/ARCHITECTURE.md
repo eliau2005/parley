@@ -17,7 +17,8 @@ the recorder of Samsung or vivo phones; [their folders and file names](RECORDERS
 4. Drive backup is optional. Everything except cloud features works without a Google account, and offline.
 5. Voiceprints and API keys never leave the phone, are excluded from Android backup, and are never logged.
    Names, numbers and transcript text are never logged either. Transcripts are written outside the app's private storage only
-   where the user says so, and automatic export first says that other apps can read them there.
+   where the user says so: automatic export first says that other apps can read them there, and backup sends them to Drive only
+   after the user chose that. The choice is recordings alone at first.
 6. Gemini is off by default. Turning it on says plainly that call audio is sent to Google and may be used for training.
 7. An update is installed only by the user's tap, and Android asks again. Nothing is offered that is not newer, signed
    like the installed app and identical to what GitHub published. The check sends nothing about the user.
@@ -45,6 +46,12 @@ Each module exposes one entry point (`DataModule`, `DriveModule`, `SpeechModule`
   `TranscriptionController.onNewRecordings`, and `BackupController.backUpNow` when backup is on.
 - A scan that finds a call still being written looks again a minute later: its end may come while no trigger is armed.
 - Workers handle one recording at a time, check `isStopped`, and save after each, so being stopped loses at most one.
+
+## Transcripts in Drive
+`TranscriptBackup` in `:cloud:drive` keeps one file per transcript, in [the format of the export](TRANSCRIPT-FILES.md), next to the
+recording. Each run compares the whole library with the MD5s that Drive lists, so there is no ledger to go wrong; only files too
+new for Drive's search are remembered. A changed transcript replaces the content of its file. Parley does not read these files
+back: on a new phone, calls that come from Drive are transcribed again.
 
 ## Transcript export
 `TranscriptExport` in `:app` keeps a JSON file of every transcript in a folder the user chose; [the format](TRANSCRIPT-FILES.md)

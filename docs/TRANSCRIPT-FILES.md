@@ -4,6 +4,9 @@ Parley can write a transcript as a JSON file: by hand from the menu of a call (*
 every transcription, into a folder the user chooses (Settings, **Export transcripts automatically**, off at first). This
 page describes the files, so that another app can rely on them.
 
+The backup to Google Drive writes the same format when the user chose to back up transcripts. There the name is that of the
+recording's copy in Drive, followed by `.parley.json`.
+
 ## Example
 `20261224_143205_in_whatsapp.ogg.parley.json`, UTF-8:
 ```json
