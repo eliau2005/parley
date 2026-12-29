@@ -31,7 +31,7 @@ class SettingsTest {
             backupOnMeteredNetwork = true, backupContent = BackupContent.BOTH, transcribeWhen = TranscribeWhen.MANUAL, voiceRecognition = false,
             geminiEnabled = true, geminiRule = GeminiRule(setOf("0521234567", "Dana"), CallLength.AT_MOST, 12), geminiFromDrive = true, geminiModel = "gemini-9-flash", checkForUpdates = false,
             exportFolder = "content://tree/primary%3AParley",
-            recordingsFolder = RecordingsFolder("Music/Calls: mine", "1a2b-3c4d"),
+            recordingsFolders = setOf(RecordingsFolder("Music/Calls: mine", "1a2b-3c4d"), RecordingsFolder("Recordings/Call", "external_primary")),
             earlierFolders = setOf(RecordingsFolder.DEFAULT, RecordingsFolder("", "external_primary")),
             callLanguages = setOf("en", "he"),
         )
@@ -56,11 +56,22 @@ class SettingsTest {
 
     @Test fun `a folder read before is remembered until it is chosen again`() {
         val music = RecordingsFolder("Music/Calls", "external_primary")
-        val moved = Settings().readingFrom(music)
-        assertEquals(music to setOf(RecordingsFolder.DEFAULT), moved.recordingsFolder to moved.earlierFolders)
-        assertEquals("the same one again", moved, moved.readingFrom(music))
-        val back = moved.readingFrom(RecordingsFolder.DEFAULT)
-        assertEquals(RecordingsFolder.DEFAULT to setOf(music), back.recordingsFolder to back.earlierFolders)
+        val moved = Settings().readingFrom(music, instead = RecordingsFolder.DEFAULT)
+        assertEquals(setOf(music) to setOf(RecordingsFolder.DEFAULT), moved.recordingsFolders to moved.earlierFolders)
+        assertEquals("the same one again", moved, moved.readingFrom(music, instead = music))
+        val both = moved.readingFrom(RecordingsFolder.DEFAULT)
+        assertEquals(setOf(music, RecordingsFolder.DEFAULT) to emptySet<RecordingsFolder>(), both.recordingsFolders to both.earlierFolders)
+        val back = both.notReadingFrom(music)
+        assertEquals(setOf(RecordingsFolder.DEFAULT) to setOf(music), back.recordingsFolders to back.earlierFolders)
+        assertEquals("the last one stays", back, back.notReadingFrom(RecordingsFolder.DEFAULT))
+    }
+
+    @Test fun `the one folder of an earlier version is still read, and can be added to`() = runTest {
+        store.edit { it[stringPreferencesKey("recordings_folder")] = "external_primary:Recordings/Call" }
+        val samsung = RecordingsFolder("Recordings/Call", "external_primary")
+        assertEquals(setOf(samsung), settings.current().recordingsFolders)
+        settings.update { it.readingFrom(RecordingsFolder.DEFAULT) }
+        assertEquals(setOf(samsung, RecordingsFolder.DEFAULT), settings.current().recordingsFolders)
     }
 
     @Test fun `whoever set Parley up before it asked about languages has Hebrew, and nobody else`() = runTest {

@@ -95,7 +95,7 @@ class ScanTest {
         say(PHONE_IN, "hello")
         val before = recordings.get(PHONE_IN)
 
-        settings = settings.readingFrom(music)
+        settings = settings.readingFrom(music, instead = RecordingsFolder.DEFAULT)
         phone.folders[music] = listOf(file(WHATSAPP))
         phone.folders[RecordingsFolder.DEFAULT] = listOf(file(PHONE_IN), file(PHONE_OUT))
         assertEquals(ScanResult(listOf(WHATSAPP), 1), recordings.scan())
@@ -103,15 +103,33 @@ class ScanTest {
         assertEquals("hello", transcripts.get(PHONE_IN)!!.turns.single().text)
         assertNull(recordings.get(PHONE_OUT))
 
-        settings = settings.readingFrom(RecordingsFolder.DEFAULT)
+        settings = settings.readingFrom(RecordingsFolder.DEFAULT, instead = music)
         assertEquals(ScanResult(listOf(PHONE_OUT), 2), recordings.scan())
         assertEquals(AudioLocation.PHONE_ONLY, recordings.get(WHATSAPP)!!.location)
+    }
+
+    @Test fun `calls come from the folders of two recorders, and an answer can be about one of them`() = library {
+        val samsung = RecordingsFolder("Recordings/Call", "external_primary")
+        phone.folders[RecordingsFolder.DEFAULT] = listOf(file(WHATSAPP))
+        phone.folders[samsung] = listOf(file(PHONE_IN), file(PHONE_OUT), file("memo.m4a"))
+        recordings.scan()
+        settings = settings.readingFrom(samsung)
+        val refreshed = mutableSetOf<RecordingsFolder>()
+        phone.onRefresh = { refreshed += it }
+        assertEquals(ScanResult(listOf(PHONE_IN, PHONE_OUT), 3, unknown = 1), recordings.scan())
+        assertEquals(setOf(RecordingsFolder.DEFAULT, samsung), refreshed)
+        assertEquals(ScanResult(emptyList(), 2, unknown = 1), recordings.scan(samsung))
+        assertEquals(ScanResult(emptyList(), 1), recordings.scan(RecordingsFolder.DEFAULT))
+
+        settings = settings.notReadingFrom(samsung)
+        assertEquals(ScanResult(emptyList(), 1), recordings.scan())
+        assertEquals("still has its audio", AudioLocation.PHONE_ONLY, recordings.get(PHONE_IN)!!.location)
     }
 
     @Test fun `a call really deleted from an earlier folder is known to be gone`() = library {
         phone.folders[RecordingsFolder.DEFAULT] = listOf(file(PHONE_IN), file(PHONE_OUT))
         recordings.scan()
-        settings = settings.readingFrom(music)
+        settings = settings.readingFrom(music, instead = RecordingsFolder.DEFAULT)
         phone.folders[RecordingsFolder.DEFAULT] = listOf(file(PHONE_IN))
         recordings.scan()
         assertEquals(AudioLocation.PHONE_ONLY, recordings.get(PHONE_IN)!!.location)
@@ -123,7 +141,7 @@ class ScanTest {
         recordings.scan()
         recordings.setRemote(PHONE_IN, remote())
         say(PHONE_IN, "hello")
-        settings = settings.readingFrom(music)
+        settings = settings.readingFrom(music, instead = RecordingsFolder.DEFAULT)
         phone.folders[RecordingsFolder.DEFAULT] = emptyList()
         phone.folders[music] = listOf(file(PHONE_IN, uri = "content://media/moved"))
         assertEquals(ScanResult(emptyList(), 1), recordings.scan())
@@ -133,7 +151,7 @@ class ScanTest {
     }
 
     @Test fun `a folder that goes away and comes back takes nothing with it`() = library {
-        settings = settings.readingFrom(music)
+        settings = settings.readingFrom(music, instead = RecordingsFolder.DEFAULT)
         phone.folders[music] = listOf(file(PHONE_IN))
         recordings.scan()
         recordings.setRemote(PHONE_IN, remote())
@@ -145,14 +163,14 @@ class ScanTest {
         assertEquals(AudioLocation.CLOUD_ONLY, recordings.get(PHONE_IN)!!.location)
         assertEquals("hello", transcripts.get(PHONE_IN)!!.turns.single().text)
 
-        settings = settings.readingFrom(RecordingsFolder.DEFAULT)
+        settings = settings.readingFrom(RecordingsFolder.DEFAULT, instead = music)
         phone.folders[music] = listOf(file(PHONE_IN))
         recordings.scan()
         assertEquals("also as an earlier folder", before, recordings.get(PHONE_IN))
     }
 
     @Test fun `in a chosen folder a call is an empty file until it ends`() = library {
-        settings = settings.readingFrom(music)
+        settings = settings.readingFrom(music, instead = RecordingsFolder.DEFAULT)
         phone.folders[music] = listOf(file(current, size = 0), file(PHONE_IN, size = 0))
         phone.sizeOf = { 0 }
         val before = scope.currentTime
@@ -170,7 +188,7 @@ class ScanTest {
         phone.folders[RecordingsFolder.DEFAULT] = listOf(file(PHONE_IN))
         recordings.scan()
         val before = recordings.get(PHONE_IN)
-        settings = settings.readingFrom(music)
+        settings = settings.readingFrom(music, instead = RecordingsFolder.DEFAULT)
         phone.files = null
         assertEquals(ScanResult(emptyList(), 0), recordings.scan())
         assertEquals(before, recordings.get(PHONE_IN))
@@ -585,7 +603,7 @@ class ScanTest {
     }
 
     @Test fun `Android is asked to look at the chosen folder first`() = library {
-        settings = settings.readingFrom(music)
+        settings = settings.readingFrom(music, instead = RecordingsFolder.DEFAULT)
         phone.onRefresh = { folder -> phone.folders[folder] = listOf(file(PHONE_IN)) }
         assertEquals(ScanResult(listOf(PHONE_IN), 1), recordings.scan())
         assertEquals(setOf(music), phone.folders.keys)

@@ -14,8 +14,8 @@ An Android app for reading, searching and keeping your recorded calls.
 - The app itself is in English and Hebrew. Android 13 or later, 64-bit ARM.
 
 **Parley does not record calls.** It reads the recordings that JemRec makes in `Recordings/JemRec`,
-or those in another folder that you choose in Settings, made by JemRec, by [Call Recorder - SKVALEX](docs/RECORDERS.md#skvalex)
-or by the recorder built into [Samsung](docs/RECORDERS.md#samsung) and [vivo](docs/RECORDERS.md#vivo) phones.
+and those in other folders that you add in Settings, made by JemRec, by [Call Recorder - SKVALEX](docs/RECORDERS.md#skvalex)
+or by the recorder built into [Samsung](docs/RECORDERS.md#samsung) and [vivo](docs/RECORDERS.md#vivo) phones. [Two recorders](docs/RECORDERS.md#two-recorders) can be read at once.
 
 <p>
   <img src="site/screens/call-en-light.webp" width="230" alt="A call shown as a conversation, with the player below">

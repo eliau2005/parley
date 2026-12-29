@@ -113,7 +113,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     fun setDynamicColor(on: Boolean) = change { it.copy(dynamicColor = on) }
     fun setVoiceRecognition(on: Boolean) = change { it.copy(voiceRecognition = on) }
 
-    fun readFrom(folder: RecordingsFolder) = graph.newCalls.readFrom(folder)
+    fun readFrom(folder: RecordingsFolder, instead: RecordingsFolder?) = graph.newCalls.readFrom(folder, instead)
+    fun stopReading(folder: RecordingsFolder) { graph.newCalls.stopReading(folder) }
 
     /** Call log and contacts can name calls that are already here. */
     fun permissionsChanged() { graph.newCalls.start() }

@@ -11,6 +11,7 @@ import app.parley.core.Occurrences
 import app.parley.core.Party
 import app.parley.core.Recording
 import app.parley.core.RecordingRepository
+import app.parley.core.RecordingsFolder
 import app.parley.core.RemoteCopy
 import app.parley.core.ScanResult
 import app.parley.core.Settings
@@ -139,7 +140,7 @@ class FakeRecordings(initial: List<Recording>, private val transcripts: FakeTran
     override fun recording(id: String) = all.map { calls -> calls.find { it.id == id } }
     override suspend fun get(id: String) = all.value.find { it.id == id }
 
-    override suspend fun scan(): ScanResult {
+    override suspend fun scan(about: RecordingsFolder?): ScanResult {
         scans++
         val added = found.also { found = emptyList() }
         all.update { added + it }

@@ -13,11 +13,13 @@ internal data class PhoneFile(
     val isPending: Boolean = false,
     /** On the phone's own storage rather than a memory card. */
     val onPrimaryVolume: Boolean = true,
-    /** In the folder the user reads calls from now, rather than one read before. */
-    val inChosenFolder: Boolean = true,
+    /** Those of the folders calls are read from now that it is in. None: it is in one read before. */
+    val chosenFolders: Set<RecordingsFolder> = setOf(RecordingsFolder.DEFAULT),
     /** The path of the folder it is in, on its storage. */
     val folder: String = "",
-)
+) {
+    val inChosenFolder: Boolean get() = chosenFolders.isNotEmpty()
+}
 
 /** An answered or placed call from the phone's log. [number] is as the log has it, and null when it was withheld. */
 internal data class LoggedCall(val atMs: Long, val direction: Direction, val number: String?, val name: String?)
@@ -30,7 +32,7 @@ internal interface Phone {
     /** Has Android look for new files in [folder], which some recorders do not tell it of. Comes back when it has, or soon after. */
     suspend fun refresh(folder: RecordingsFolder)
     /** What is in [chosen] and in [earlier] and in the folders inside them, all read at the same moment. */
-    fun recordings(chosen: RecordingsFolder, earlier: Set<RecordingsFolder>): List<PhoneFile>?
+    fun recordings(chosen: Set<RecordingsFolder>, earlier: Set<RecordingsFolder>): List<PhoneFile>?
     fun size(uri: String): Long?
     fun head(uri: String): ByteArray?
     fun calls(fromMs: Long, toMs: Long): List<LoggedCall>?

@@ -52,7 +52,8 @@
     <string name="no_access_text">אחרי אישור גישה לקובצי אודיו, השיחות המוקלטות יופיעו כאן.</string>
     <string name="allow_access">אישור גישה</string>
     <string name="empty_title">עדיין אין שיחות</string>
-    <string name="empty_text">Parley מחפשת שיחות מוקלטות בתיקייה %1$s. שיחה חדשה מופיעה כאן כמה שניות אחרי שהיא מסתיימת. אם אפליקציית ההקלטה שומרת בתיקייה אחרת, צריך לבחור כאן את אותה תיקייה.</string>
+    <string name="empty_text">Parley מחפשת שיחות מוקלטות בתיקייה %1$s. שיחה חדשה מופיעה כאן כמה שניות אחרי שהיא מסתיימת. אם אפליקציית ההקלטה שומרת בתיקייה אחרת, צריך להוסיף אותה כאן.</string>
+    <string name="empty_text_folders">Parley מחפשת שיחות מוקלטות בתיקיות האלה: %1$s. שיחה חדשה מופיעה כאן כמה שניות אחרי שהיא מסתיימת. אם אפליקציית ההקלטה שומרת בתיקייה אחרת, צריך להוסיף אותה כאן.</string>
     <string name="look_again">חיפוש מחדש</string>
     <string name="search_empty_title">אין תוצאות עבור %1$s</string>
     <string name="search_empty_text">החיפוש עובר על שמות, מספרים וכל מה שנאמר בשיחות שתומללו.</string>
@@ -207,8 +208,11 @@
     <string name="disconnect_text">הגיבוי ייפסק. הקבצים שכבר ב־Drive יישארו שם. ההרשאה עצמה נשארת עד שמסירים אותה בחשבון Google.</string>
     <string name="section_storage">אחסון</string>
     <string name="folder_title">תיקיית ההקלטות</string>
-    <string name="folder_choose">בחירת תיקייה אחרת</string>
-    <string name="folder_default">חזרה לתיקייה הרגילה של JemRec</string>
+    <string name="folder_add">הוספת תיקייה</string>
+    <string name="folder_add_detail">בשביל אפליקציית הקלטה נוספת. Parley קוראת שיחות מכל התיקיות שכאן.</string>
+    <string name="folder_remove">הפסקת הקריאה מהתיקייה %1$s</string>
+    <string name="folder_removed">Parley לא תחפש שם יותר שיחות חדשות. השיחות שכבר ב־Parley נשארות.</string>
+    <string name="folder_default">הוספת התיקייה הרגילה של JemRec</string>
     <string name="folder_on_card">%1$s, בכרטיס זיכרון</string>
     <string name="folder_top">התיקייה הראשית</string>
     <plurals name="folder_found">

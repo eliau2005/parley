@@ -47,23 +47,29 @@ class NewCalls(
     /** For screens: goes on when the screen closes, so that a call is never found but left unqueued. */
     fun start(): Job = appScope.launch { look() }
 
-    /** Calls already in the library stay. The answer is null when the folder could not be looked at. */
-    fun readFrom(folder: RecordingsFolder): Deferred<ScanResult?> = appScope.async {
-        settings.update { it.readingFrom(folder) }
-        look()
+    /**
+     * Reads calls also from [folder], or in place of [instead]. Calls already in the library stay. The answer is about [folder]
+     * alone, and null when it could not be looked at.
+     */
+    fun readFrom(folder: RecordingsFolder, instead: RecordingsFolder? = null): Deferred<ScanResult?> = appScope.async {
+        settings.update { it.readingFrom(folder, instead) }
+        look(folder)
     }
+
+    /** Calls already in the library stay, with their audio. */
+    fun stopReading(folder: RecordingsFolder): Job = appScope.launch { settings.update { it.notReadingFrom(folder) } }
 
     /**
      * A failure is not reported to anyone: the library on screen stays as it was, and the worker looks again within
      * minutes. Returns null then, and otherwise also whether a call was still being written, and so is not
      * in the library yet, or not all of it.
      */
-    suspend fun look(): ScanResult? = oneAtATime.withLock {
+    suspend fun look(about: RecordingsFolder? = null): ScanResult? = oneAtATime.withLock {
         val choices = settings.current()
         if (!choices.onboardingDone) return@withLock null
         _looking.value = true
         try {
-            val found = recordings.scan()
+            val found = recordings.scan(about)
             transcription.queueWaiting()
             if (choices.backsUpRecordings && recordings.pendingBackup().isNotEmpty()) backup.backUpNow()
             found
@@ -121,7 +127,7 @@ class ScanWorker(context: Context, params: WorkerParameters, private val newCall
 
         /** A content trigger fires once, so every run arms the next one behind itself. */
         private fun armOnChange(context: Context, policy: ExistingWorkPolicy) {
-            // All audio, so whichever folder the user reads from is covered, also one chosen after this was armed.
+            // All audio, so whichever folders the user reads from are covered, also one chosen after this was armed.
             val whenAudioChanges = Constraints.Builder()
                 .addContentUriTrigger(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true)
                 .setTriggerContentUpdateDelay(Duration.ofSeconds(5))

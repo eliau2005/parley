@@ -4,8 +4,9 @@ import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
 /**
- * [total] is how many calls are in the folder Parley reads now. [unfinished]: a call is still being written, so it has to be
- * looked at again soon. [unknown] is how many audio files are in the folder whose names are not those of a call.
+ * [total] is how many calls are in the folders Parley reads now, or in the one that was asked about. [unfinished]: a call is
+ * still being written, so it has to be looked at again soon. [unknown] is how many audio files are there whose names are not
+ * those of a call.
  */
 data class ScanResult(val added: List<String>, val total: Int, val unfinished: Boolean = false, val unknown: Int = 0)
 
@@ -21,8 +22,11 @@ interface RecordingRepository {
     fun recording(id: String): Flow<Recording?>
     suspend fun get(id: String): Recording?
 
-    /** Reads the phone's recordings, call log and contacts into the catalogue. Read-only for the phone's files. */
-    suspend fun scan(): ScanResult
+    /**
+     * Reads the phone's recordings, call log and contacts into the catalogue. Read-only for the phone's files. Always looks in
+     * all folders; [about] is the one whose files the answer counts, or null for all of them.
+     */
+    suspend fun scan(about: RecordingsFolder? = null): ScanResult
 
     suspend fun pinContact(id: String, name: String?, number: String?)
     suspend fun unpinContact(id: String)
@@ -170,8 +174,8 @@ data class Settings(
     val checkForUpdates: Boolean = true,
     /** The folder, as a content:// tree URI, where every transcript is also kept as a JSON file. Null: off, as it is at first. */
     val exportFolder: String? = null,
-    /** Where new calls are looked for. Change it with [readingFrom]. */
-    val recordingsFolder: RecordingsFolder = RecordingsFolder.DEFAULT,
+    /** Where new calls are looked for, one for each recorder; never empty. Change them with [readingFrom] and [notReadingFrom]. */
+    val recordingsFolders: Set<RecordingsFolder> = setOf(RecordingsFolder.DEFAULT),
     /** Read before. Nothing new is taken from them, but calls already in the library still have their audio there. */
     val earlierFolders: Set<RecordingsFolder> = emptySet(),
 ) {
@@ -181,8 +185,16 @@ data class Settings(
     /** Gemini gets only what it is sent by hand. What was agreed about calls in Drive ends too, and is asked again next time. */
     fun withoutAutomaticGemini() = copy(geminiEnabled = false, geminiFromDrive = false)
 
-    fun readingFrom(folder: RecordingsFolder) =
-        copy(recordingsFolder = folder, earlierFolders = earlierFolders + recordingsFolder - folder)
+    /** Also from [folder], or from it in place of [instead]. */
+    fun readingFrom(folder: RecordingsFolder, instead: RecordingsFolder? = null) =
+        withFolders(recordingsFolders - setOfNotNull(instead) + folder)
+
+    /** The last folder stays: without any, no call would ever be found. */
+    fun notReadingFrom(folder: RecordingsFolder) =
+        if (recordingsFolders == setOf(folder)) this else withFolders(recordingsFolders - folder)
+
+    private fun withFolders(folders: Set<RecordingsFolder>) =
+        copy(recordingsFolders = folders, earlierFolders = earlierFolders + recordingsFolders - folders)
 }
 
 interface SettingsRepository {

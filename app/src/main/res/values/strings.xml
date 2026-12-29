@@ -55,7 +55,8 @@
     <string name="no_access_text">Allow access to audio files and your recorded calls will appear here.</string>
     <string name="allow_access">Allow access</string>
     <string name="empty_title">No calls yet</string>
-    <string name="empty_text">Parley looks for recorded calls in the folder %1$s. New ones appear here a few seconds after the call ends. If your call recorder saves to another folder, choose the same one here.</string>
+    <string name="empty_text">Parley looks for recorded calls in the folder %1$s. New ones appear here a few seconds after the call ends. If your call recorder saves to another folder, add that folder here.</string>
+    <string name="empty_text_folders">Parley looks for recorded calls in these folders: %1$s. New ones appear here a few seconds after the call ends. If your call recorder saves to another folder, add that folder here.</string>
     <string name="look_again">Look again</string>
     <string name="search_empty_title">Nothing found for %1$s</string>
     <string name="search_empty_text">Search looks in names, numbers and everything said in transcribed calls.</string>
@@ -207,8 +208,11 @@
     <string name="disconnect_text">Backup stops. Files already in Drive stay there. Google\'s permission itself stays until you remove it in your Google Account.</string>
     <string name="section_storage">Storage</string>
     <string name="folder_title">Recordings folder</string>
-    <string name="folder_choose">Choose another folder</string>
-    <string name="folder_default">Use JemRec\'s usual folder</string>
+    <string name="folder_add">Add a folder</string>
+    <string name="folder_add_detail">For another call recorder. Parley reads calls from all the folders here.</string>
+    <string name="folder_remove">Stop reading from %1$s</string>
+    <string name="folder_removed">Parley no longer looks for new calls there. Calls already in Parley stay.</string>
+    <string name="folder_default">Add JemRec\'s usual folder</string>
     <string name="folder_on_card">%1$s, on a memory card</string>
     <string name="folder_top">Top of the storage</string>
     <plurals name="folder_found">

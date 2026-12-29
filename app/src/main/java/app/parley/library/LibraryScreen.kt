@@ -83,7 +83,7 @@ import app.parley.core.LibraryItem
 import app.parley.core.Party
 import app.parley.core.RecordingsFolder
 import app.parley.folder.FolderActions
-import app.parley.folder.folderName
+import app.parley.folder.folderNames
 import app.parley.ui.common.Avatar
 import app.parley.ui.common.ChoiceButtons
 import app.parley.ui.common.ContentWidth
@@ -177,11 +177,13 @@ fun LibraryScreen(
                     state.libraryIsEmpty && state.looking -> Loading()
                     state.libraryIsEmpty -> Message(
                         Icons.Outlined.PhoneInTalk, stringResource(R.string.empty_title),
-                        stringResource(R.string.empty_text, folderName(state.folder)),
+                        folderNames(state.folders).let {
+                            if (state.folders.size == 1) stringResource(R.string.empty_text, it) else stringResource(R.string.empty_text_folders, it)
+                        },
                     ) {
                         TonalButton(actions.refresh) { Text(stringResource(R.string.look_again)) }
-                        QuietButton(actions.folder.choose) { Text(stringResource(R.string.folder_choose)) }
-                        if (state.folder != RecordingsFolder.DEFAULT) QuietButton(actions.folder.useDefault) {
+                        QuietButton({ actions.folder.choose(null) }) { Text(stringResource(R.string.folder_add)) }
+                        if (RecordingsFolder.DEFAULT !in state.folders) QuietButton(actions.folder.useDefault) {
                             Text(stringResource(R.string.folder_default))
                         }
                     }

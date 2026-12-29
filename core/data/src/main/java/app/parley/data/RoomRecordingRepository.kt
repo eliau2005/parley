@@ -7,6 +7,7 @@ import app.parley.core.LibraryStats
 import app.parley.core.Party
 import app.parley.core.Recording
 import app.parley.core.RecordingRepository
+import app.parley.core.RecordingsFolder
 import app.parley.core.RemoteCopy
 import app.parley.core.ScanResult
 import app.parley.core.TranscriptStatus
@@ -54,7 +55,7 @@ internal class RoomRecordingRepository(
 
     override suspend fun get(id: String): Recording? = dao.get(id)?.toModel()
 
-    override suspend fun scan(): ScanResult = scanner.scan()
+    override suspend fun scan(about: RecordingsFolder?): ScanResult = scanner.scan(about)
 
     override suspend fun pinContact(id: String, name: String?, number: String?) =
         dao.pin(id, PhoneNumbers.nameOrNull(name), PhoneNumbers(home.get()).normalize(number))

@@ -255,6 +255,16 @@ class ScreenshotTest(private val variant: Variant) {
         shoot("library-empty")
     }
 
+    @Test fun twoFolders() {
+        graph.settings.settings.update { it.readingFrom(RecordingsFolder("Recordings/Call", "external_primary")) }
+        val viewModel = SettingsViewModel(graph)
+        val updates = UpdateViewModel(graph)
+        show { SettingsRoute(viewModel, updates, {}, {}, {}, {}) }
+        compose.waitUntil(5_000) { !viewModel.state.value.loading }
+        compose.onNodeWithText(text(R.string.free_up_title)).performScrollTo()
+        shoot("settings-two-folders")
+    }
+
     @Test fun activity() {
         busy()
         graph.transcription.models.value = ModelState.Downloading(42_000_000, 100_598_125)

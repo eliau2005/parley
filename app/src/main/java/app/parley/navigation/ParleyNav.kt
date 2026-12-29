@@ -188,7 +188,7 @@ private fun Library(nav: NavHostController) {
             openFreeUp = dropUnlessResumed { nav.navigate(FreeUpDestination) },
             openSettings = dropUnlessResumed { nav.navigate(SettingsDestination) },
             allowAudio = { askFor(listOf(READ_MEDIA_AUDIO)) }, openAppSettings = context::openAppSettings,
-            folder = rememberFolderActions(state.folder, snackbar, viewModel::readFrom),
+            folder = rememberFolderActions(snackbar, viewModel::readFrom),
         ),
         snackbar, news, rememberBackgroundRestricted(),
     ) { NowPlaying(nav) }
