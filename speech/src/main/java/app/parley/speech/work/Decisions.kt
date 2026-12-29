@@ -51,11 +51,14 @@ internal fun enginesFor(
 internal fun languagesFor(named: String?, chosen: Set<String>): Set<String> = if (named != null && named in chosen) setOf(named) else chosen
 
 /**
- * May Gemini get this call? [fromDrive]: its audio is not on the phone, which takes the user's separate consent: the setting
+ * May Gemini get this [recording]? Unasked only when it is one of those the user has chosen. [fromDrive]: its audio is not on the phone, which takes the user's separate consent: the setting
  * or, for a call asked for by hand, [agreed], given for that one call.
  */
-internal fun mayAskGemini(asked: Engine?, agreed: Boolean, settings: Settings, fromDrive: Boolean) = when (asked) {
-    Engine.GEMINI -> !fromDrive || agreed || settings.geminiEnabled && settings.geminiFromDrive
-    Engine.ON_DEVICE -> false
-    null -> settings.geminiEnabled && (!fromDrive || settings.geminiFromDrive)
+internal fun mayAskGemini(asked: Engine?, agreed: Boolean, settings: Settings, recording: Recording, fromDrive: Boolean): Boolean {
+    val chosen = settings.geminiEnabled && settings.geminiRule.fits(recording)
+    return when (asked) {
+        Engine.GEMINI -> !fromDrive || agreed || chosen && settings.geminiFromDrive
+        Engine.ON_DEVICE -> false
+        null -> chosen && (!fromDrive || settings.geminiFromDrive)
+    }
 }

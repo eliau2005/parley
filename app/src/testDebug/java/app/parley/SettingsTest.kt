@@ -6,18 +6,23 @@ import app.parley.core.AppLanguage
 import app.parley.core.BackupContent
 import app.parley.core.BackupProblem
 import app.parley.core.BackupState
+import app.parley.core.CallLength
 import app.parley.core.ConnectStep
 import app.parley.core.GeminiKeyCheck
 import app.parley.core.GeminiModel
 import app.parley.core.GeminiModels
+import app.parley.core.GeminiRule
 import app.parley.core.Settings
 import app.parley.fake.FakeAppGraph
 import app.parley.onboarding.OnboardingStep
 import app.parley.onboarding.OnboardingViewModel
+import app.parley.settings.GeminiCallsViewModel
 import app.parley.settings.GeminiDialog
+import app.parley.settings.GeminiShare
 import app.parley.settings.ModelList
 import app.parley.settings.SettingsViewModel
 import app.parley.settings.appLanguage
+import app.parley.settings.geminiShare
 import app.parley.ui.common.QuietUriHandler
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.MainScope
@@ -75,8 +80,11 @@ class SettingsTest {
 
     @Test fun `Gemini needs both consent and a valid key`() = runTest {
         val viewModel = SettingsViewModel(graph)
-        viewModel.setGemini(true)
+        viewModel.connectGemini()
         assertFalse(settings.geminiEnabled)
+        val calls = GeminiCallsViewModel(graph)
+        calls.save(GeminiShare.ALL, GeminiRule())
+        assertFalse("not without a key", settings.geminiEnabled)
 
         graph.transcription.keyCheck = GeminiKeyCheck.INVALID
         viewModel.acceptGemini("wrong")
@@ -85,19 +93,40 @@ class SettingsTest {
 
         graph.transcription.keyCheck = GeminiKeyCheck.VALID
         viewModel.acceptGemini("right")
-        assertTrue(settings.geminiEnabled && graph.transcription.geminiKeySet.value)
+        assertTrue(graph.transcription.geminiKeySet.value)
+        assertEquals(GeminiDialog.Connected, viewModel.state.first { !it.loading }.geminiDialog)
+        assertFalse("a key alone sends nothing", settings.geminiEnabled)
+
+        val before = graph.transcription.rescheduled
+        val rule = GeminiRule(setOf("050"), CallLength.AT_LEAST, 3)
+        calls.save(GeminiShare.SOME, rule)
+        assertEquals(GeminiShare.SOME to rule, settings.geminiShare to settings.geminiRule)
+        calls.save(GeminiShare.NONE, rule)
+        assertEquals(GeminiShare.NONE, settings.geminiShare)
+        calls.save(GeminiShare.ALL, rule)
+        assertEquals(GeminiShare.ALL to GeminiRule(), settings.geminiShare to settings.geminiRule)
+        calls.save(GeminiShare.SOME, rule)
 
         viewModel.removeGeminiKey()
         assertFalse(settings.geminiEnabled || graph.transcription.geminiKeySet.value)
-        assertEquals("each change reaches the schedule", 2, graph.transcription.rescheduled)
+        assertEquals("the people go with the key", GeminiRule(), settings.geminiRule)
+        assertEquals("each change reaches the schedule", before + 5, graph.transcription.rescheduled)
+    }
+
+    @Test fun `a new key does not take up what was agreed for an older one`() {
+        graph.settings.settings.value = Settings(geminiEnabled = true, geminiFromDrive = true)
+        SettingsViewModel(graph).acceptGemini("right")
+        assertFalse(settings.geminiEnabled || settings.geminiFromDrive)
     }
 
     @Test fun `calls in Drive need a yes of their own, which ends with Gemini`() {
         val viewModel = SettingsViewModel(graph)
+        val calls = GeminiCallsViewModel(graph)
         viewModel.setGeminiFromDrive(true)
         assertFalse("not without Gemini", settings.geminiFromDrive)
         fun agreeToBoth() {
             viewModel.acceptGemini("right")
+            calls.save(GeminiShare.ALL, GeminiRule())
             assertFalse("the first yes does not include Drive", settings.geminiFromDrive)
             viewModel.setGeminiFromDrive(true)
             assertTrue(settings.geminiFromDrive)
@@ -106,7 +135,7 @@ class SettingsTest {
         viewModel.setGeminiFromDrive(false)
         assertTrue(settings.geminiEnabled && !settings.geminiFromDrive)
         viewModel.setGeminiFromDrive(true)
-        viewModel.setGemini(false)
+        calls.save(GeminiShare.NONE, GeminiRule())
         assertFalse(settings.geminiEnabled || settings.geminiFromDrive)
         agreeToBoth()
         viewModel.removeGeminiKey()
@@ -129,7 +158,7 @@ class SettingsTest {
         assertEquals(ModelList.UNREACHABLE, offline.modelList)
         assertEquals("the last list stays", 1, offline.geminiModels.listed.size)
 
-        viewModel.setGemini(false)
+        GeminiCallsViewModel(graph).save(GeminiShare.NONE, GeminiRule())
         assertEquals("gemini-9", settings.geminiModel)
         viewModel.removeGeminiKey()
         assertEquals(null, settings.geminiModel)
@@ -137,7 +166,7 @@ class SettingsTest {
 
     @Test fun `cancelling while the key is checked turns nothing on`() {
         val viewModel = SettingsViewModel(graph)
-        viewModel.setGemini(true)
+        viewModel.connectGemini()
         val gate = CompletableDeferred<Unit>().also { graph.transcription.keyCheckGate = it }
         viewModel.acceptGemini("slow")
         viewModel.closeGeminiDialog()

@@ -9,6 +9,7 @@ import app.parley.backup.BackupConnector
 import app.parley.core.BackupContent
 import app.parley.core.GeminiKeyCheck
 import app.parley.core.GeminiModels
+import app.parley.core.GeminiRule
 import app.parley.core.RecordingsFolder
 import app.parley.core.Settings
 import app.parley.core.ThemeMode
@@ -23,10 +24,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The Gemini dialog: closed, open, checking a key with Google, or open with the reason the key was not accepted. */
+/** Connecting Gemini: closed, open, checking a key with Google, open with the reason the key was not accepted, or done. */
 sealed interface GeminiDialog {
     data object Closed : GeminiDialog
     data class Open(val checking: Boolean = false, val problem: GeminiKeyCheck? = null) : GeminiDialog
+    /** There is a key now. What is left is to say which calls it is for. */
+    data object Connected : GeminiDialog
 }
 
 enum class ModelList { LOADED, LOADING, UNREACHABLE }
@@ -145,14 +148,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch { changeTranscription { it.copy(geminiFromDrive = on && it.geminiEnabled) } }
     }
 
-    /** Turning Gemini on always goes through the dialog that says what is sent to Google. */
-    fun setGemini(on: Boolean) {
-        if (on) geminiDialog.value = GeminiDialog.Open()
-        else viewModelScope.launch { changeTranscription(::withoutGemini) }
-    }
-
-    /** What was agreed about calls in Drive ends with Gemini, and is asked again next time. */
-    private fun withoutGemini(settings: Settings) = settings.copy(geminiEnabled = false, geminiFromDrive = false)
+    /** Always goes through the dialog that says what Google receives. */
+    fun connectGemini() { geminiDialog.value = GeminiDialog.Open() }
 
     /** Also withdraws a key that is still being checked: nothing is stored or turned on after Cancel. */
     fun closeGeminiDialog() {
@@ -160,21 +157,16 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         geminiDialog.value = GeminiDialog.Closed
     }
 
-    /** [key] null keeps the one already stored. */
-    fun acceptGemini(key: String?) {
+    /** A new key sends nothing by itself: which calls Gemini gets without being asked is chosen next. */
+    fun acceptGemini(key: String) {
         accepting?.cancel()
         accepting = viewModelScope.launch {
-            if (key != null) {
-                geminiDialog.value = GeminiDialog.Open(checking = true)
-                val check = graph.transcription.setGeminiKey(key.trim())
-                if (geminiDialog.value == GeminiDialog.Closed) return@launch
-                if (check != GeminiKeyCheck.VALID) {
-                    geminiDialog.value = GeminiDialog.Open(problem = check)
-                    return@launch
-                }
-            }
-            changeTranscription { withoutGemini(it).copy(geminiEnabled = true) }
-            geminiDialog.value = GeminiDialog.Closed
+            geminiDialog.value = GeminiDialog.Open(checking = true)
+            // Before there is a key, because the queue goes on as soon as there is one.
+            graph.settings.update { it.withoutAutomaticGemini() }
+            val check = graph.transcription.setGeminiKey(key.trim())
+            if (geminiDialog.value == GeminiDialog.Closed) return@launch
+            geminiDialog.value = if (check == GeminiKeyCheck.VALID) GeminiDialog.Connected else GeminiDialog.Open(problem = check)
         }
     }
 
@@ -198,7 +190,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** Another key may not have the chosen model. */
     fun removeGeminiKey() {
         viewModelScope.launch {
-            changeTranscription { withoutGemini(it).copy(geminiModel = null) }
+            changeTranscription { it.withoutAutomaticGemini().copy(geminiModel = null, geminiRule = GeminiRule()) }
             graph.transcription.clearGeminiKey()
         }
     }

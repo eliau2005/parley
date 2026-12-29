@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.parley.core.BackupContent
+import app.parley.core.CallLength
+import app.parley.core.GeminiRule
 import app.parley.core.RecordingsFolder
 import app.parley.core.Settings
 import app.parley.core.ThemeMode
@@ -27,7 +29,7 @@ class SettingsTest {
         val changed = Settings(
             onboardingDone = true, theme = ThemeMode.DARK, dynamicColor = true, backupEnabled = true,
             backupOnMeteredNetwork = true, backupContent = BackupContent.BOTH, transcribeWhen = TranscribeWhen.MANUAL, voiceRecognition = false,
-            geminiEnabled = true, geminiFromDrive = true, geminiModel = "gemini-9-flash", checkForUpdates = false,
+            geminiEnabled = true, geminiRule = GeminiRule(setOf("0521234567", "Dana"), CallLength.AT_MOST, 12), geminiFromDrive = true, geminiModel = "gemini-9-flash", checkForUpdates = false,
             exportFolder = "content://tree/primary%3AParley",
             recordingsFolder = RecordingsFolder("Music/Calls: mine", "1a2b-3c4d"),
             earlierFolders = setOf(RecordingsFolder.DEFAULT, RecordingsFolder("", "external_primary")),
@@ -35,8 +37,8 @@ class SettingsTest {
         )
         settings.update { changed }
         assertEquals(changed, settings.current())
-        settings.update { it.copy(geminiModel = null, exportFolder = null) }
-        assertEquals(changed.copy(geminiModel = null, exportFolder = null), settings.current())
+        settings.update { it.copy(geminiModel = null, exportFolder = null, geminiRule = GeminiRule()) }
+        assertEquals(changed.copy(geminiModel = null, exportFolder = null, geminiRule = GeminiRule()), settings.current())
     }
 
     @Test fun `changes at the same time do not undo each other`() = runTest {

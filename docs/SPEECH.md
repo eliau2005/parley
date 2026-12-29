@@ -81,6 +81,12 @@ read timeout 75 s; finish reasons SAFETY/OTHER/… are retryable, MAX_TOKENS is 
 `GeminiEngine` and `GeminiAnswer`. Speaker labels for a mix come from our own voice
 identification, not from Gemini's guess of who is the user.
 
+### Which calls it gets
+A key alone serves only “Improve with Gemini”, one call at a time. `Settings.geminiEnabled` lets it work by itself, on the calls that
+`Settings.geminiRule` fits: chosen people (by `partyKey`), a minimum or maximum length, or both together. `mayAskGemini` decides, again
+right before any audio leaves the phone. Calls that do not fit are transcribed on the phone, and wait for its model if that is not
+there, without holding up those that Gemini may get. Audio that is only in Drive needs its separate switch as well.
+
 ### A model chosen by the user
 Automatic is the chain above. A chosen model is the only one asked: no other Gemini model steps in, because it may cost more.
 - **Out of quota**: as with the chain, the phone transcribes calls without a transcript, and the rest wait for the quota.

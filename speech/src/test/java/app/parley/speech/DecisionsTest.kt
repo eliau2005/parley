@@ -1,9 +1,11 @@
 package app.parley.speech
 
 import android.app.ApplicationExitInfo
+import app.parley.core.CallLength
 import app.parley.core.Engine
 import app.parley.core.Engine.GEMINI
 import app.parley.core.Engine.ON_DEVICE
+import app.parley.core.GeminiRule
 import app.parley.core.Settings
 import app.parley.core.TranscribeWhen
 import app.parley.core.TranscriptStatus
@@ -21,6 +23,7 @@ import java.time.Duration
 class DecisionsTest {
     private val off = Settings()
     private val on = Settings(geminiEnabled = true)
+    private val call = recording("a")
 
     @Test fun onlyCallsOfTheLastDayStartAtOnce() {
         fun new(mode: TranscribeWhen, hoursAgo: Long, cancelledHoursAgo: Long? = null, status: TranscriptStatus = TranscriptStatus.NONE) = isNewCall(
@@ -37,16 +40,16 @@ class DecisionsTest {
     }
 
     @Test fun geminiNeedsAKeyAndConsent() {
-        assertEquals(listOf(ON_DEVICE), enginesFor(null, mayAskGemini(null, false, off, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = false))
-        assertEquals(listOf(ON_DEVICE), enginesFor(null, mayAskGemini(null, false, on, fromDrive = false), keySet = false, modelsReady = true, hasTranscript = false))
-        assertEquals(listOf(GEMINI, ON_DEVICE), enginesFor(null, mayAskGemini(null, false, on, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = false))
-        assertEquals(listOf(GEMINI, ON_DEVICE), enginesFor(GEMINI, mayAskGemini(GEMINI, false, off, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = false))
-        assertEquals(listOf(ON_DEVICE), enginesFor(ON_DEVICE, mayAskGemini(ON_DEVICE, false, on, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = true))
+        assertEquals(listOf(ON_DEVICE), enginesFor(null, mayAskGemini(null, false, off, call, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = false))
+        assertEquals(listOf(ON_DEVICE), enginesFor(null, mayAskGemini(null, false, on, call, fromDrive = false), keySet = false, modelsReady = true, hasTranscript = false))
+        assertEquals(listOf(GEMINI, ON_DEVICE), enginesFor(null, mayAskGemini(null, false, on, call, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = false))
+        assertEquals(listOf(GEMINI, ON_DEVICE), enginesFor(GEMINI, mayAskGemini(GEMINI, false, off, call, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = false))
+        assertEquals(listOf(ON_DEVICE), enginesFor(ON_DEVICE, mayAskGemini(ON_DEVICE, false, on, call, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = true))
     }
 
     @Test fun audioFromDriveNeedsConsentOfItsOwn() {
         val both = on.copy(geminiFromDrive = true)
-        fun may(asked: Engine?, settings: Settings, agreed: Boolean = false) = mayAskGemini(asked, agreed, settings, fromDrive = true)
+        fun may(asked: Engine?, settings: Settings, agreed: Boolean = false) = mayAskGemini(asked, agreed, settings, call, fromDrive = true)
         assertFalse(may(null, on))
         assertTrue(may(null, both))
         assertFalse(may(null, off.copy(geminiFromDrive = true)))
@@ -56,15 +59,38 @@ class DecisionsTest {
         assertFalse(may(ON_DEVICE, both, agreed = true))
     }
 
+    @Test fun onlyChosenCallsGoToGeminiUnasked() {
+        val minute = 60_000L
+        fun may(rule: GeminiRule, number: String? = "050", ms: Long = 5 * minute, asked: Engine? = null) = mayAskGemini(
+            asked, false, on.copy(geminiRule = rule), recording("a", number = number).copy(durationMs = ms), fromDrive = false,
+        )
+        val dana = GeminiRule(people = setOf("050"))
+        assertTrue(may(dana))
+        assertFalse(may(dana, "052"))
+        assertFalse("nobody knows who it was", may(dana, null))
+        assertTrue(may(GeminiRule(), null))
+
+        val long = GeminiRule(length = CallLength.AT_LEAST, minutes = 5)
+        assertEquals(listOf(false, true, true), listOf(5 * minute - 1, 5 * minute, 9 * minute).map { may(long, ms = it) })
+        val short = GeminiRule(length = CallLength.AT_MOST, minutes = 5)
+        assertEquals(listOf(true, true, false, false), listOf(1, 5 * minute, 5 * minute + 1, 0).map { may(short, ms = it) })
+
+        val both = long.copy(people = setOf("050"))
+        assertTrue(may(both))
+        assertFalse(may(both, "052"))
+        assertFalse(may(both, ms = minute))
+        assertTrue("by hand any call", may(both, "052", minute, GEMINI))
+    }
+
     @Test fun failedGeminiMustNotCostAnExistingTranscript() {
-        assertEquals(listOf(GEMINI), enginesFor(GEMINI, mayAskGemini(GEMINI, false, on, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = true))
-        assertEquals(listOf(GEMINI), enginesFor(null, mayAskGemini(null, false, on, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = true))
-        assertTrue(enginesFor(GEMINI, mayAskGemini(GEMINI, false, off, fromDrive = false), keySet = false, modelsReady = true, hasTranscript = true).isEmpty())
+        assertEquals(listOf(GEMINI), enginesFor(GEMINI, mayAskGemini(GEMINI, false, on, call, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = true))
+        assertEquals(listOf(GEMINI), enginesFor(null, mayAskGemini(null, false, on, call, fromDrive = false), keySet = true, modelsReady = true, hasTranscript = true))
+        assertTrue(enginesFor(GEMINI, mayAskGemini(GEMINI, false, off, call, fromDrive = false), keySet = false, modelsReady = true, hasTranscript = true).isEmpty())
     }
 
     @Test fun withoutModelsThereIsOnlyGemini() {
-        assertTrue(enginesFor(null, mayAskGemini(null, false, off, fromDrive = false), keySet = true, modelsReady = false, hasTranscript = false).isEmpty())
-        assertEquals(listOf(GEMINI), enginesFor(null, mayAskGemini(null, false, on, fromDrive = false), keySet = true, modelsReady = false, hasTranscript = false))
+        assertTrue(enginesFor(null, mayAskGemini(null, false, off, call, fromDrive = false), keySet = true, modelsReady = false, hasTranscript = false).isEmpty())
+        assertEquals(listOf(GEMINI), enginesFor(null, mayAskGemini(null, false, on, call, fromDrive = false), keySet = true, modelsReady = false, hasTranscript = false))
     }
 
     @Test fun backlogDoesNotSpendMobileData() {

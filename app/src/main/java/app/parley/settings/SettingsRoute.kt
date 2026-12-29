@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,7 +28,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsRoute(
     viewModel: SettingsViewModel, updates: UpdateViewModel,
-    onBack: () -> Unit, onFreeUp: () -> Unit, onAbout: () -> Unit, onWords: () -> Unit,
+    onBack: () -> Unit, onFreeUp: () -> Unit, onAbout: () -> Unit, onWords: () -> Unit, onGeminiCalls: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val connect by viewModel.connector.state.collectAsStateWithLifecycle()
@@ -56,6 +57,12 @@ fun SettingsRoute(
             scope.launch { snackbar.showSnackbar(noFolderPicker) }
         }
     }
+    LaunchedEffect(state.geminiDialog) {
+        if (state.geminiDialog == GeminiDialog.Connected) {
+            viewModel.closeGeminiDialog()
+            onGeminiCalls()
+        }
+    }
     SettingsScreen(
         state, connect, context.appLanguage,
         SettingsActions(
@@ -73,7 +80,7 @@ fun SettingsRoute(
             setTranscribeWhen = viewModel::setTranscribeWhen, downloadModel = viewModel::downloadModel,
             cancelModelDownload = viewModel::cancelModelDownload, deleteModel = viewModel::deleteModel,
             setVoiceRecognition = viewModel::setVoiceRecognition, forgetVoices = viewModel::forgetVoices,
-            setGemini = viewModel::setGemini, setGeminiFromDrive = viewModel::setGeminiFromDrive,
+            connectGemini = viewModel::connectGemini, geminiCalls = onGeminiCalls, setGeminiFromDrive = viewModel::setGeminiFromDrive,
             acceptGemini = viewModel::acceptGemini, closeGemini = viewModel::closeGeminiDialog,
             removeGeminiKey = viewModel::removeGeminiKey,
             refreshGeminiModels = viewModel::refreshGeminiModels, setGeminiModel = viewModel::setGeminiModel,

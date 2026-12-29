@@ -112,9 +112,10 @@ data class SettingsActions(
     val deleteModel: () -> Unit = {},
     val setVoiceRecognition: (Boolean) -> Unit = {},
     val forgetVoices: () -> Unit = {},
-    val setGemini: (Boolean) -> Unit = {},
+    val connectGemini: () -> Unit = {},
+    val geminiCalls: () -> Unit = {},
     val setGeminiFromDrive: (Boolean) -> Unit = {},
-    val acceptGemini: (key: String?) -> Unit = {},
+    val acceptGemini: (key: String) -> Unit = {},
     val closeGemini: () -> Unit = {},
     val removeGeminiKey: () -> Unit = {},
     val refreshGeminiModels: () -> Unit = {},
@@ -198,7 +199,7 @@ fun SettingsScreen(
     }
 
     Dialogs(dialog, state, language, actions) { dialog = null }
-    (state.geminiDialog as? GeminiDialog.Open)?.let { GeminiKeyDialog(it, state.geminiKeySet, actions.acceptGemini, actions.closeGemini) }
+    (state.geminiDialog as? GeminiDialog.Open)?.let { GeminiKeyDialog(it, actions.acceptGemini, actions.closeGemini) }
 }
 
 @Composable
@@ -330,8 +331,8 @@ private fun Transcription(state: SettingsUiState, actions: SettingsActions, ask:
         )
     }
     row {
-        SwitchRow(stringResource(R.string.gemini), stringResource(R.string.gemini_detail), settings.geminiEnabled && state.geminiKeySet,
-            actions.setGemini, Icons.Outlined.AutoAwesome)
+        if (state.geminiKeySet) SettingRow(stringResource(R.string.gemini_calls), geminiCallsSummary(settings), actions.geminiCalls, Icons.Outlined.AutoAwesome)
+        else SettingRow(stringResource(R.string.gemini), stringResource(R.string.gemini_detail), actions.connectGemini, Icons.Outlined.AutoAwesome)
     }
     if (settings.geminiEnabled && state.geminiKeySet) row {
         SwitchRow(stringResource(R.string.gemini_drive), stringResource(R.string.gemini_drive_detail), settings.geminiFromDrive,

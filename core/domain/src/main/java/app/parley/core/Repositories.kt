@@ -118,6 +118,26 @@ data class RecordingsFolder(val path: String, val volume: String? = null) {
     }
 }
 
+enum class CallLength { ANY, AT_LEAST, AT_MOST }
+
+/** Which calls Gemini transcribes without being asked. A call has to pass both conditions; the others stay on the phone. */
+data class GeminiRule(
+    /** [Recording.partyKey] of the people whose calls it gets. Null: everyone, also when it is not known who it was. */
+    val people: Set<String>? = null,
+    val length: CallLength = CallLength.ANY,
+    /** What [length] is about. */
+    val minutes: Int = 5,
+) {
+    val everything: Boolean get() = people == null && length == CallLength.ANY
+
+    fun fits(recording: Recording): Boolean = (people == null || recording.partyKey in people) && when (length) {
+        CallLength.ANY -> true
+        CallLength.AT_LEAST -> recording.durationMs >= minutes * 60_000L
+        // A call whose length is not known is not a short one.
+        CallLength.AT_MOST -> recording.durationMs in 1..minutes * 60_000L
+    }
+}
+
 data class Settings(
     val onboardingDone: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
@@ -133,8 +153,12 @@ data class Settings(
     val voiceRecognition: Boolean = true,
     /** Codes of [CallLanguages] the user speaks on the phone. Empty until they were asked. */
     val callLanguages: Set<String> = emptySet(),
-    /** Re-transcribe with Gemini when a key is set. Sends call audio to Google; off by default. */
+    /**
+     * Does Gemini transcribe calls by itself, those of [geminiRule]? Sends their audio to Google; off by default. Without it a
+     * stored key serves only the calls that the user sends one by one.
+     */
     val geminiEnabled: Boolean = false,
+    val geminiRule: GeminiRule = GeminiRule(),
     /**
      * May Gemini also get calls whose audio is only in Drive? Off by default and asked separately, because Google's rules
      * on data that comes from Drive are stricter, and a free Gemini key lets Google train on what it is sent.
@@ -153,6 +177,9 @@ data class Settings(
 ) {
     val backsUpRecordings: Boolean get() = backupEnabled && backupContent.recordings
     val backsUpTranscripts: Boolean get() = backupEnabled && backupContent.transcripts
+
+    /** Gemini gets only what it is sent by hand. What was agreed about calls in Drive ends too, and is asked again next time. */
+    fun withoutAutomaticGemini() = copy(geminiEnabled = false, geminiFromDrive = false)
 
     fun readingFrom(folder: RecordingsFolder) =
         copy(recordingsFolder = folder, earlierFolders = earlierFolders + recordingsFolder - folder)
