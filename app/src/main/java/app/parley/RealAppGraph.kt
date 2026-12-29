@@ -13,6 +13,7 @@ import app.parley.export.ExportWork
 import app.parley.export.FolderStorage
 import app.parley.export.StoredLedger
 import app.parley.export.TranscriptExport
+import app.parley.export.TranscriptFile
 import app.parley.export.exportProblem
 import app.parley.player.MediaCallPlayer
 import app.parley.speech.SpeechModule
@@ -28,7 +29,9 @@ class RealAppGraph(context: Context, override val appScope: CoroutineScope) : Ap
     override val words = data.words
     override val hints = StoredHints(context)
 
-    private val drive = DriveModule(context, recordings, settings, appScope)
+    private val drive = DriveModule(context, recordings, transcripts, settings, appScope) { call, transcript ->
+        TranscriptFile.of(call, transcript).bytes
+    }
     override val backup = drive.backup
     override val space = drive.space
     override val audio = drive.audio

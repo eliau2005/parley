@@ -34,6 +34,7 @@ class ParleyApp : Application(), HasAppGraph, Configuration.Provider {
         scope.launch { graph.updates.reschedule() }
         scope.launch { SignInReminder(Attention(this@ParleyApp)).watch(graph.backup, graph.settings) }
         scope.launch { graph.export.watch() }
+        scope.launch { graph.backup.watchTranscripts() }
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 graph.newCalls.start()

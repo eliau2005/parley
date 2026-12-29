@@ -16,8 +16,9 @@ data class BackupState(
     val connected: Boolean = false,
     val accountEmail: String? = null,
     val running: Boolean = false,
-    /** Recording id -> 0..100, for uploads in progress. */
+    /** Recording id -> 0..100, for uploads of audio in progress. */
     val uploads: Map<String, Int> = emptyMap(),
+    /** Files of this run, transcripts included. */
     val done: Int = 0,
     val total: Int = 0,
     val lastSuccessAt: Instant? = null,
@@ -41,6 +42,8 @@ interface BackupController {
     fun backUpNow()
     /** Applies the current settings to the background schedule (starts or cancels it). */
     suspend fun reschedule()
+    /** Starts a run after each change to a transcript, while transcripts are backed up. Never returns. */
+    suspend fun watchTranscripts()
     /** Opens the backup folder in Drive, or null before the first backup. */
     suspend fun folderIntent(): Intent?
     /**

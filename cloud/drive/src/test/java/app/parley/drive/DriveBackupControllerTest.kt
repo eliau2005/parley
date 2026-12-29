@@ -10,6 +10,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.parley.core.BackupContent
 import app.parley.core.BackupProblem
 import app.parley.core.ConnectStep
 import app.parley.core.Settings
@@ -52,7 +53,7 @@ class DriveBackupControllerTest {
             context, Configuration.Builder().setWorkerFactory(DriveWorkerFactory(bench.runner)).setExecutor(SynchronousExecutor()).build(),
         )
         controller = with(bench) {
-            DriveBackupController(auth, tokens, client, store, status, recordings, settings, runner, reconciler, BackupSchedule(context), scope)
+            DriveBackupController(auth, tokens, client, store, status, recordings, transcripts, settings, runner, reconciler, BackupSchedule(context), scope)
         }
     }
     @After fun tearDown() { scope.cancel(); bench.drive.server.close() }
@@ -63,6 +64,20 @@ class DriveBackupControllerTest {
     private suspend fun waitFor(what: () -> Boolean) = withTimeout(10_000) { while (!what()) delay(20) }
 
     private fun networkArrives(work: WorkInfo) = WorkManagerTestInitHelper.getTestDriver(context)!!.setAllConstraintsMet(work.id)
+
+    @Test fun `a changed transcript starts a run, only where transcripts are backed up`() = runBlocking {
+        scope.launch { controller.watchTranscripts() }
+        delay(200)
+        bench.transcripts.say("a.ogg", "one")
+        delay(200)
+        assertTrue(work(BackupSchedule.NOW).isEmpty())
+
+        bench.settings.update { it.copy(backupContent = BackupContent.TRANSCRIPTS) }
+        delay(200)
+        assertTrue("what was there before is not a change", work(BackupSchedule.NOW).isEmpty())
+        bench.transcripts.say("a.ogg", "two")
+        waitFor { work(BackupSchedule.NOW).size == 1 }
+    }
 
     @Test fun `connecting remembers the account and schedules`() = runBlocking {
         bench.status.remember { DriveMemory() }

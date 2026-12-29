@@ -65,7 +65,7 @@ class NewCalls(
         try {
             val found = recordings.scan()
             transcription.queueWaiting()
-            if (choices.backupEnabled && recordings.pendingBackup().isNotEmpty()) backup.backUpNow()
+            if (choices.backsUpRecordings && recordings.pendingBackup().isNotEmpty()) backup.backUpNow()
             found
         } catch (e: CancellationException) {
             throw e

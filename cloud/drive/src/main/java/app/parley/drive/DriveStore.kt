@@ -23,6 +23,8 @@ internal data class DriveMemory(
     val folders: Map<String, String> = emptyMap(),
     /** Recording id -> its unfinished upload. */
     val sessions: Map<String, UploadSession> = emptyMap(),
+    /** Recording id -> the file of its transcript, for those so new that a search may not find them yet. */
+    val newTranscripts: Map<String, String> = emptyMap(),
     /** Whose Drive the catalogue's copies are in, except those in [otherCopies]. Outlives disconnecting. */
     val copiesAccount: String? = null,
     /** Copies in the Drives of accounts used before: e-mail -> file ids. The present account cannot see these. */

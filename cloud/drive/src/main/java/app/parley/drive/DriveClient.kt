@@ -96,6 +96,13 @@ internal class DriveClient(
         return http.send(request) { it.header("Location") } ?: throw malformed()
     }
 
+    /** Puts new content in a file that is already there. Drive keeps the earlier one as a revision for a while. */
+    suspend fun replaceContent(id: String, mimeType: String, bytes: ByteArray) {
+        val url = url("upload/drive/v3/files").addPathSegment(id).addQueryParameter("uploadType", "media")
+            .addQueryParameter("fields", "id").build()
+        http.send(Request.Builder().url(url).patch(bytes.toRequestBody(mimeType.toMediaType())).build()) { }
+    }
+
     suspend fun uploadStatus(session: String, size: Long): UploadStatus = put(session, "bytes */$size", ByteArray(0).toRequestBody())
 
     /** Sends everything from [offset] on. [open] is read on a network thread; [onSent] gets the total sent so far. */
