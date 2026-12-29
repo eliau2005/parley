@@ -2,6 +2,7 @@ package app.parley.speech
 
 import androidx.work.NetworkType
 import app.parley.core.Engine
+import app.parley.core.GeminiRule
 import app.parley.core.Recording
 import app.parley.core.Settings
 import app.parley.core.Speaker
@@ -420,6 +421,22 @@ class RunnerTest {
         assertEquals(listOf("mid", "old"), served)
         assertEquals(WaitingFor.MODEL, runner.state.value.waitingFor)
         assertEquals(1, runner.state.value.queued)
+    }
+
+    @Test fun callsThatAreNotForGeminiDoNotHoldUpThoseThatAre() = runBlocking {
+        keySet = true
+        library.rows.value += "mid" to recording("mid", NOW - Duration.ofDays(1), number = "052")
+        settings.update { it.copy(geminiEnabled = true, geminiRule = GeminiRule(people = setOf("052"))) }
+        val plans = mutableMapOf<String, List<Engine>>()
+        work = { r, engines, _ -> plans[r.id] = engines; said(r) }
+        engines.ready = false
+        assertEquals(fine, runner.run(backlog = true))
+        assertEquals(mapOf("mid" to listOf(Engine.GEMINI)), plans)
+        assertEquals(WaitingFor.MODEL to 2, runner.state.value.run { waitingFor to queued })
+        engines.ready = true
+        runner.run(backlog = true)
+        assertEquals(listOf(Engine.ON_DEVICE), plans["new"])
+        assertEquals(listOf(Engine.ON_DEVICE), plans["old"])
     }
 
     @Test fun byHandGeminiFromDriveNeedsNoSetting() = runBlocking {

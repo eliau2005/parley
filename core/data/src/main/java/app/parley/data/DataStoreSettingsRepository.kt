@@ -6,9 +6,12 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.parley.core.BackupContent
+import app.parley.core.CallLength
+import app.parley.core.GeminiRule
 import app.parley.core.RecordingsFolder
 import app.parley.core.Settings
 import app.parley.core.SettingsRepository
@@ -30,6 +33,9 @@ private val BACKUP_CONTENT = stringPreferencesKey("backup_content")
 private val TRANSCRIBE_WHEN = stringPreferencesKey("transcribe_when")
 private val VOICE_RECOGNITION = booleanPreferencesKey("voice_recognition")
 private val GEMINI_ENABLED = booleanPreferencesKey("gemini_enabled")
+private val GEMINI_PEOPLE = stringSetPreferencesKey("gemini_people")
+private val GEMINI_LENGTH = stringPreferencesKey("gemini_length")
+private val GEMINI_MINUTES = intPreferencesKey("gemini_minutes")
 private val GEMINI_FROM_DRIVE = booleanPreferencesKey("gemini_from_drive")
 private val GEMINI_MODEL = stringPreferencesKey("gemini_model")
 private val CALL_LANGUAGES = stringSetPreferencesKey("call_languages")
@@ -68,6 +74,11 @@ private fun read(p: Preferences): Settings {
         voiceRecognition = p[VOICE_RECOGNITION] ?: default.voiceRecognition,
         callLanguages = p[CALL_LANGUAGES] ?: if (p[ONBOARDING_DONE] == true) BEFORE_THE_CHOICE else default.callLanguages,
         geminiEnabled = p[GEMINI_ENABLED] ?: default.geminiEnabled,
+        geminiRule = GeminiRule(
+            people = p[GEMINI_PEOPLE],
+            length = CallLength.entries.find { it.name == p[GEMINI_LENGTH] } ?: default.geminiRule.length,
+            minutes = p[GEMINI_MINUTES] ?: default.geminiRule.minutes,
+        ),
         geminiFromDrive = p[GEMINI_FROM_DRIVE] ?: default.geminiFromDrive,
         geminiModel = p[GEMINI_MODEL],
         checkForUpdates = p[CHECK_FOR_UPDATES] ?: default.checkForUpdates,
@@ -88,6 +99,9 @@ private fun MutablePreferences.write(s: Settings) {
     this[VOICE_RECOGNITION] = s.voiceRecognition
     if (s.callLanguages.isEmpty()) remove(CALL_LANGUAGES) else this[CALL_LANGUAGES] = s.callLanguages
     this[GEMINI_ENABLED] = s.geminiEnabled
+    s.geminiRule.people.let { if (it == null) remove(GEMINI_PEOPLE) else this[GEMINI_PEOPLE] = it }
+    this[GEMINI_LENGTH] = s.geminiRule.length.name
+    this[GEMINI_MINUTES] = s.geminiRule.minutes
     this[GEMINI_FROM_DRIVE] = s.geminiFromDrive
     s.geminiModel.let { if (it == null) remove(GEMINI_MODEL) else this[GEMINI_MODEL] = it }
     this[CHECK_FOR_UPDATES] = s.checkForUpdates

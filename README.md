@@ -44,7 +44,7 @@ Everything stays on the phone except what you turn on:
 | What | Sent to | When |
 |---|---|---|
 | Recordings, transcripts or both, with name, number and time | Your own Google Drive | Backup is on (off at first). Only recordings, until you choose otherwise. Parley can see only files it made itself. |
-| The audio of calls | Google Gemini, with your own key | Gemini is on (off at first). With a free key, Google may use it for training. Calls that are only in Drive need a second switch. |
+| The audio of calls | Google Gemini, with your own key | you send a call to it, or chose which calls it gets by itself (none at first). With a free key, Google may use it for training. Calls that are only in Drive need a second switch. |
 | Nothing about you; like any download, it shows your IP address | GitHub, Hugging Face | The speech models of your languages once, and a daily look for updates |
 
 Transcripts can also be written as files to a folder you choose (off at first). They stay on the phone, but every app with

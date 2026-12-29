@@ -30,20 +30,20 @@ import app.parley.ui.common.QuietButton
 
 private const val KEY_PAGE = "https://aistudio.google.com/apikey"
 
-/** Says what leaves the phone before anything can, and takes the key when none is stored. */
+/** Says what will leave the phone before anything can, and takes the key. */
 @Composable
-fun GeminiKeyDialog(dialog: GeminiDialog.Open, keySet: Boolean, onAccept: (key: String?) -> Unit, onDismiss: () -> Unit) {
+fun GeminiKeyDialog(dialog: GeminiDialog.Open, onAccept: (key: String) -> Unit, onDismiss: () -> Unit) {
     // Not rememberSaveable: a key must not be written into the saved state of the activity.
     var key by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.gemini_dialog_title)) },
         text = {
-            GeminiKeyForm(dialog, keySet, key) { key = it }
+            GeminiKeyForm(dialog, key) { key = it }
         },
         confirmButton = {
-            QuietButton({ onAccept(key.takeUnless { keySet }) }, enabled = !dialog.checking && (keySet || key.isNotBlank())) {
-                Text(stringResource(if (dialog.checking) R.string.gemini_checking else R.string.gemini_accept))
+            QuietButton({ onAccept(key) }, enabled = !dialog.checking && key.isNotBlank()) {
+                Text(stringResource(if (dialog.checking) R.string.gemini_checking else R.string.gemini_connect))
             }
         },
         dismissButton = { QuietButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
@@ -51,11 +51,10 @@ fun GeminiKeyDialog(dialog: GeminiDialog.Open, keySet: Boolean, onAccept: (key: 
 }
 
 @Composable
-fun GeminiKeyForm(dialog: GeminiDialog.Open, keySet: Boolean, key: String, onKey: (String) -> Unit) {
+fun GeminiKeyForm(dialog: GeminiDialog.Open, key: String, onKey: (String) -> Unit) {
     val links = LocalUriHandler.current
     Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.gemini_privacy))
-        if (keySet) return@Column
         Text(stringResource(R.string.gemini_key_how))
         InlineAction(stringResource(R.string.gemini_get_key), { links.openUri(KEY_PAGE) })
         OutlinedTextField(

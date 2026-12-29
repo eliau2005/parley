@@ -49,6 +49,8 @@ import app.parley.core.BackupState
 import app.parley.core.GeminiKeyCheck
 import app.parley.core.GeminiModel
 import app.parley.core.GeminiModels
+import app.parley.core.GeminiRule
+import app.parley.core.CallLength
 import app.parley.core.InstallStep
 import app.parley.core.LearnedWord
 import app.parley.core.ModelState
@@ -80,6 +82,8 @@ import app.parley.onboarding.OnboardingRoute
 import app.parley.onboarding.OnboardingViewModel
 import app.parley.player.PlayRequest
 import app.parley.settings.AboutScreen
+import app.parley.settings.GeminiCallsRoute
+import app.parley.settings.GeminiCallsViewModel
 import app.parley.settings.GeminiDialog
 import app.parley.settings.GeminiKeyForm
 import app.parley.settings.SettingsRoute
@@ -92,7 +96,10 @@ import java.io.File
 import java.util.Locale
 import java.time.Instant
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performScrollToIndex
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -456,16 +463,34 @@ class ScreenshotTest(private val variant: Variant) {
         shoot("call-one-language")
     }
 
-    @Test fun settingsDialogs() {
+    @Test fun geminiCalls() {
         graph.transcription.geminiKeySet.value = true
+        val people = runBlocking { graph.recordings.parties().first() }.take(2).map { it.key }.toSet()
+        graph.settings.settings.update { it.copy(geminiEnabled = true, geminiRule = GeminiRule(people, CallLength.AT_LEAST, 10)) }
+        val viewModel = GeminiCallsViewModel(graph)
+        show { GeminiCallsRoute(viewModel) {} }
+        shoot("gemini-calls")
+        compose.onNode(hasScrollAction()).performScrollToIndex(3)
+        shoot("gemini-calls-people")
+    }
+
+    @Test fun geminiCallsInSettings() {
+        graph.transcription.geminiKeySet.value = true
+        graph.settings.settings.update { it.copy(geminiEnabled = true, geminiRule = GeminiRule(setOf("a", "b"), CallLength.AT_LEAST, 10)) }
+        val viewModel = SettingsViewModel(graph)
+        val updates = UpdateViewModel(graph)
+        show { SettingsRoute(viewModel, updates, {}, {}, {}, {}) }
+        Thread.sleep(400)
+        compose.onNodeWithText(text(R.string.gemini_remove_key)).performScrollTo()
+        shoot("gemini-calls-setting")
+    }
+
+    @Test fun settingsDialogs() {
         val viewModel = SettingsViewModel(graph)
         val updates = UpdateViewModel(graph)
         show { SettingsRoute(viewModel, updates, {}, {}, {}, {}) }
         compose.onNodeWithText(text(R.string.disconnect)).performScrollTo().performClick()
         shoot("settings-disconnect")
-        compose.onNodeWithText(text(R.string.cancel)).performClick()
-        viewModel.setGemini(true)
-        shoot("settings-gemini")
     }
 
     @Test fun exportToFolder() {
@@ -533,7 +558,7 @@ class ScreenshotTest(private val variant: Variant) {
     /** Without its dialog: a text field in a dialog never comes to rest under Robolectric. */
     @Test fun geminiKeyForm() {
         val refused = GeminiDialog.Open(problem = GeminiKeyCheck.INVALID)
-        show { Surface(Modifier.fillMaxSize()) { Box(Modifier.padding(24.dp)) { GeminiKeyForm(refused, false, "secret") {} } } }
+        show { Surface(Modifier.fillMaxSize()) { Box(Modifier.padding(24.dp)) { GeminiKeyForm(refused, "secret") {} } } }
         shoot("settings-gemini-key")
     }
 

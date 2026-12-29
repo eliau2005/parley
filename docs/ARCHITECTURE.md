@@ -19,7 +19,8 @@ the recorder of Samsung or vivo phones; [their folders and file names](RECORDERS
    Names, numbers and transcript text are never logged either. Transcripts are written outside the app's private storage only
    where the user says so: automatic export first says that other apps can read them there, and backup sends them to Drive only
    after the user chose that. The choice is recordings alone at first. Reading them back from Drive needs no such choice.
-6. Gemini is off by default. Turning it on says plainly that call audio is sent to Google and may be used for training.
+6. Gemini is off by default. Connecting it says plainly that call audio is sent to Google and may be used for training, and sends
+   nothing. Calls go there without a tap for each only after the user has chosen which, and agreed again.
 7. An update is installed only by the user's tap, and Android asks again. Nothing is offered that is not newer, signed
    like the installed app and identical to what GitHub published. The check sends nothing about the user.
 8. English is the source language (`values/`), and every translation is complete. Hebrew (`values-iw/`) is right-to-left.

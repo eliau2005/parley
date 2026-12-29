@@ -60,6 +60,8 @@ import app.parley.onboarding.rememberGranted
 import app.parley.onboarding.rememberPermissionRequest
 import app.parley.player.NowPlayingBar
 import app.parley.settings.AboutScreen
+import app.parley.settings.GeminiCallsRoute
+import app.parley.settings.GeminiCallsViewModel
 import app.parley.settings.SettingsRoute
 import app.parley.settings.SettingsViewModel
 import app.parley.settings.WordsRoute
@@ -81,6 +83,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object FreeUpDestination
 @Serializable data object AboutDestination
 @Serializable data object WordsDestination
+@Serializable data object GeminiCallsDestination
 
 val LocalAppGraph = staticCompositionLocalOf<AppGraph> { error("No AppGraph") }
 
@@ -126,10 +129,12 @@ private fun NavGraphBuilder.destinations(nav: NavHostController) {
             onFreeUp = dropUnlessResumed { nav.navigate(FreeUpDestination) },
             onAbout = dropUnlessResumed { nav.navigate(AboutDestination) },
             onWords = dropUnlessResumed { nav.navigate(WordsDestination) },
+            onGeminiCalls = { nav.navigate(GeminiCallsDestination) { launchSingleTop = true } },
         )
     }
     screen<FreeUpDestination> { FreeUpRoute(graphViewModel { graph, saved -> FreeUpViewModel(graph, saved) }, nav::back) }
     screen<WordsDestination> { WordsRoute(graphViewModel { graph, _ -> WordsViewModel(graph) }, nav::back) }
+    screen<GeminiCallsDestination> { GeminiCallsRoute(graphViewModel { graph, _ -> GeminiCallsViewModel(graph) }, nav::back) }
     screen<AboutDestination> {
         val graph = LocalAppGraph.current
         val context = LocalContext.current

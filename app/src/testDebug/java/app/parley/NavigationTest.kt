@@ -76,6 +76,12 @@ class NavigationTest(language: String) {
         waitFor(text(R.string.words_empty_title))
         tapIcon(R.string.back)
         waitFor(text(R.string.backup_switch))
+        (context.applicationContext as TestApp).graph.transcription.geminiKeySet.value = true
+        waitFor(text(R.string.gemini_calls))
+        compose.onNodeWithText(text(R.string.gemini_calls)).performScrollTo().performClick()
+        waitFor(text(R.string.gemini_share_none_detail))
+        tapIcon(R.string.back)
+        waitFor(text(R.string.backup_switch))
     }
 
     @Test fun `screen readers hear a choice as chosen and a switch as a switch`() {

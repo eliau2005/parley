@@ -46,7 +46,7 @@
     <ul>
       <li>Parley works on your phone. The developer has no server and receives nothing: no calls, no contacts, no usage statistics.</li>
       <li>Your recordings, transcripts or both go to Google Drive only if you connect it. They go to your own account, and you choose which. At first it is only recordings.</li>
-      <li>Your calls go to Google’s Gemini only if you turn it on with your own key. It is off by default. Calls whose audio is only in your Drive need a second, separate yes.</li>
+      <li>Your calls go to Google’s Gemini only if you connect it with your own key, and only the calls you choose. It is off by default. Calls whose audio is only in your Drive need a second, separate yes.</li>
       <li>Learned voices are never backed up. Transcripts leave the phone only if you choose to back them up, or share, copy or export them yourself.</li>
       <li>Parley can save transcripts as files in a folder you choose, for other apps. This is off by default. Other apps with access to that folder can read the files.</li>
     </ul>
@@ -151,7 +151,7 @@
       <section aria-labelledby="gemini">
         <h2 id="gemini">Gemini</h2>
         <p>Parley can use Gemini, an AI service from Google, to transcribe calls. It is off by default. To use it, you must enter your own Gemini API key and agree to a notice about what is sent.</p>
-        <p>When Gemini is on, Parley sends Google the audio of new calls, and of older calls that have no transcript yet, as long as the audio is on the phone. Calls whose audio is only in Drive are still transcribed on the phone, unless you turn on the separate switch that includes them. That switch goes off again when you turn Gemini off or remove the key. If a key is stored, you can also send a single call by choosing “Improve with Gemini”. If its audio is only in Drive, Parley asks you to confirm first. Google receives the whole recording, a request to transcribe it, and your key. Parley does not add the contact’s name or number, but Google receives whatever is said in the call and anything the recording app stored inside the file.</p>
+        <p>Storing a key sends no calls. In Settings, under “Calls that Gemini transcribes”, you choose what Gemini gets by itself: all calls, only some of them (by their length, by the people you choose, or both), or none, which is how it starts. After you agree, Parley sends Google the audio of the calls that fit your choice, new ones and older ones that have no transcript yet, as long as the audio is on the phone. All other calls are transcribed on the phone. Your choice of people stays on the phone. Calls whose audio is only in Drive are still transcribed on the phone, unless you turn on the separate switch that includes them. That switch goes off again when you choose “Only when I ask” or remove the key. If a key is stored, you can also send a single call by choosing “Improve with Gemini”. If its audio is only in Drive, Parley asks you to confirm first. Google receives the whole recording, a request to transcribe it, and your key. Parley does not add the contact’s name or number, but Google receives whatever is said in the call and anything the recording app stored inside the file.</p>
         <p>What Google does with it depends on your key and where you live:</p>
         <ul>
           <li>With a free key, Google may use the audio and the transcript to improve its products and AI models, and people may listen to or read them. Google asks people not to send sensitive or personal information this way.</li>
@@ -159,7 +159,7 @@
         </ul>
         <p>Large recordings are first uploaded to Google’s file storage for Gemini, which deletes them after 48 hours. The <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a> have the details, including a minimum age of 18.</p>
         <p>The other person on the call is not told that the call is sent to Google. Consider whether you may do this, and whether to ask them.</p>
-        <p>To stop, turn off “Use Gemini” in Settings, and choose “Remove the Gemini key” to delete the key from the phone. Parley cannot take back what was already sent.</p>
+        <p>To stop, choose “Only when I ask” under “Calls that Gemini transcribes” in Settings, and choose “Remove the Gemini key” to delete the key from the phone. Parley cannot take back what was already sent.</p>
       </section>
 
       <section aria-labelledby="other">

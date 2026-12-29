@@ -244,8 +244,8 @@
     <string name="forget_text">Transcripts stay as they are. Parley starts learning again from the next calls.</string>
     <string name="gemini">Use Gemini</string>
     <string name="gemini_detail">Often more accurate, but call audio is sent to Google. Needs your own API key.</string>
-    <string name="gemini_dialog_title">Send calls to Gemini?</string>
-    <string name="gemini_privacy">The audio of new calls, and of older calls that aren\'t transcribed yet, will be sent to Google. With a free key, Google may use it to train its models, and people there may listen to it. The other party isn\'t told.\n\nCalls that are only in Drive are not included. There is a separate switch for them.</string>
+    <string name="gemini_dialog_title">Connect Gemini?</string>
+    <string name="gemini_privacy">Gemini transcribes on Google\'s servers, so Google receives the whole audio of every call you give it. With a free key, Google may use it to train its models, and people there may listen to it. The other party isn\'t told.\n\nConnecting sends no calls. Next you choose which calls Gemini gets by itself, if any.</string>
     <string name="gemini_key_how">You need a Gemini API key. It is stored encrypted on this phone only.</string>
     <string name="gemini_get_key">Get a key from Google</string>
     <string name="gemini_key">API key</string>
@@ -253,6 +253,44 @@
     <string name="gemini_checking">Checking</string>
     <string name="gemini_invalid">Google didn\'t accept this key.</string>
     <string name="gemini_no_network">The key couldn\'t be checked without internet.</string>
+    <string name="gemini_connect">Agree and connect</string>
+    <string name="gemini_calls">Calls that Gemini transcribes</string>
+    <string name="gemini_calls_text">All other calls are transcribed on this phone. You can always send a single call with “Improve with Gemini” in its menu.</string>
+    <string name="gemini_share_all">All calls</string>
+    <string name="gemini_share_all_detail">New calls, and older ones that aren\'t transcribed yet</string>
+    <string name="gemini_share_some">Only some calls</string>
+    <string name="gemini_share_some_detail">By length, by person, or both</string>
+    <string name="gemini_share_none">Only when I ask</string>
+    <string name="gemini_share_none_detail">Nothing is sent by itself. You choose each call.</string>
+    <string name="gemini_length">Length of the call</string>
+    <string name="gemini_length_any">Any length</string>
+    <string name="gemini_length_at_least">Long calls, from a number of minutes</string>
+    <string name="gemini_length_at_most">Short calls, up to a number of minutes</string>
+    <string name="gemini_minutes">Minutes</string>
+    <string name="gemini_people">People</string>
+    <string name="gemini_everyone">Everyone</string>
+    <string name="gemini_only_people">Only people I choose</string>
+    <string name="gemini_only_people_detail">People you already have a recorded call with</string>
+    <string name="gemini_search_people">Search names and numbers</string>
+    <string name="gemini_nobody_found">Nobody found.</string>
+    <string name="gemini_calls_no_people">Choose at least one person.</string>
+    <string name="gemini_calls_no_minutes">Enter a number of minutes.</string>
+    <string name="gemini_calls_no_condition">Choose a length or people.</string>
+    <string name="gemini_both_conditions">%1$s, %2$s</string>
+    <string name="gemini_auto_title">Send these calls to Gemini?</string>
+    <string name="gemini_auto_text">The audio of the calls you chose will be sent to Google without asking you each time: new calls, and older ones that aren\'t transcribed yet. With a free key, Google may use it to train its models, and people there may listen to it. The other party isn\'t told.\n\nCalls that are only in Drive are not included. There is a separate switch for them.</string>
+    <plurals name="gemini_people_chosen">
+        <item quantity="one">1 chosen person</item>
+        <item quantity="other">%d chosen people</item>
+    </plurals>
+    <plurals name="gemini_at_least">
+        <item quantity="one">1 minute or longer</item>
+        <item quantity="other">%d minutes or longer</item>
+    </plurals>
+    <plurals name="gemini_at_most">
+        <item quantity="one">up to 1 minute</item>
+        <item quantity="other">up to %d minutes</item>
+    </plurals>
     <string name="gemini_drive">Also calls that are only in Drive</string>
     <string name="gemini_drive_detail">Downloads the recording from Drive and sends it to Google\'s Gemini. With a free key, Google may use it to train its models.</string>
     <string name="gemini_drive_title">Send calls from Drive to Gemini?</string>

@@ -30,7 +30,7 @@ suspend fun bugDetails(context: Context, graph: AppGraph, now: Instant = Instant
     return listOf(
         "Parley" to BuildConfig.VERSION_NAME,
         "Phone" to "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
-        "Transcribe" to "${settings.transcribeWhen}, Gemini ${if (settings.geminiEnabled) "on" else "off"}",
+        "Transcribe" to "${settings.transcribeWhen}, Gemini ${if (graph.transcription.geminiKeySet.value) settings.geminiShare.name else "off"}",
         // Only whether it was changed: the name of a folder can be private.
         "Recordings folder" to when (settings.recordingsFolder.volume) {
             null -> "usual"

@@ -184,9 +184,13 @@ internal class TranscriptionRunner(
         private val skip = mutableSetOf<String>()
         private var fetchFailures = 0
         private var cloudIsOver = false
+        /** The phone's own model is not here, so only calls that Gemini may get can go on. */
+        private var phoneIsOver = false
         private var backlogOver = !backlog
         /** Is the last pick from the backlog a call whose audio is only in Drive? */
         private var pickedFromDrive = false
+        /** And is it one that Gemini may get? */
+        private var pickedForGemini = false
 
         suspend fun next(): Request? {
             nextRequest()?.let { return it }
@@ -197,8 +201,13 @@ internal class TranscriptionRunner(
                 need(NetworkType.UNMETERED)
                 backlogWaitsFor = WaitingFor.NETWORK
             }
-            return possible.filterNot { cloudIsOver && isFromDrive(it) }.sortedBy { it.id in unreachable }
-                .firstOrNull { !edits.has(it.id) }?.also { pickedFromDrive = isFromDrive(it) }?.let { Request(null, it.id, null, Priority.BULK, it.transcriptStatus) }
+            val now = settings.current()
+            fun isForGemini(recording: Recording) = mayAskGemini(null, false, now, recording, isFromDrive(recording))
+            return possible.filterNot { cloudIsOver && isFromDrive(it) || phoneIsOver && !isForGemini(it) }.sortedBy { it.id in unreachable }
+                .firstOrNull { !edits.has(it.id) }?.also {
+                    pickedFromDrive = isFromDrive(it)
+                    pickedForGemini = isForGemini(it)
+                }?.let { Request(null, it.id, null, Priority.BULK, it.transcriptStatus) }
         }
 
         fun nextRequest() = queue.all().filter { it.recordingId !in skip }.minByOrNull { it.recordingId in unreachable }
@@ -224,8 +233,12 @@ internal class TranscriptionRunner(
             }
             if (request.seq != null) requestsWaitFor = requestsWaitFor ?: reason else backlogWaitsFor = reason
             if (outcome is Outcome.TryLater) return !outcome.endPass
-            // What one recording of the backlog lacks, the others lack too. Only those on the phone may still go to Gemini.
-            if (request.seq == null) if (pickedFromDrive) cloudIsOver = true else backlogOver = true
+            // What one recording of the backlog lacks, the others lack too, except that some may still go to Gemini.
+            if (request.seq == null) when {
+                reason == WaitingFor.MODEL && !pickedForGemini -> phoneIsOver = true
+                pickedFromDrive -> cloudIsOver = true
+                else -> backlogOver = true
+            }
             return true
         }
 
@@ -354,7 +367,7 @@ internal class TranscriptionRunner(
 
         // What can be seen beforehand to lead nowhere is not begun, let alone downloaded.
         val now = settings.current()
-        val mayAsk = mayAskGemini(request.engine, request.fromDrive, now, isFromDrive(recording))
+        val mayAsk = mayAskGemini(request.engine, request.fromDrive, now, recording, isFromDrive(recording))
         val languages = languagesFor(request.language, now.callLanguages)
         val ready = languages.isNotEmpty() && engines.ready(languages)
         var plan = enginesFor(request.engine, mayAsk, geminiKeySet() && !keyRefused, ready, request.replaces)
@@ -394,7 +407,7 @@ internal class TranscriptionRunner(
             val parts = scratch.open(id) { queue.setAttempts(id, 1) }
             val consent = GeminiConsent(elsePhone = ready && request.engine == null, { settings.current().geminiModel }) { fromDrive ->
                 if (fromDrive) foundInDrive += id
-                geminiKeySet() && mayAskGemini(request.engine, request.fromDrive, settings.current(), fromDrive)
+                geminiKeySet() && mayAskGemini(request.engine, request.fromDrive, settings.current(), recording, fromDrive)
             }
             val result = transcriber.transcribe(recording, plan, languages, now.voiceRecognition, parts, consent) { phase, percent ->
                 _state.update { it.copy(current = TranscriptionJob(id, phase, percent)) }
@@ -425,8 +438,11 @@ internal class TranscriptionRunner(
     }
 
     /** Asked by hand for Gemini while the audio was on the phone, and now it would have to come from Drive. */
-    private suspend fun refusedFromDrive(request: Request) = request.engine == Engine.GEMINI && request.recordingId in foundInDrive &&
-        !mayAskGemini(request.engine, request.fromDrive, settings.current(), fromDrive = true)
+    private suspend fun refusedFromDrive(request: Request): Boolean {
+        if (request.engine != Engine.GEMINI || request.recordingId !in foundInDrive) return false
+        val recording = recordings.get(request.recordingId) ?: return false
+        return !mayAskGemini(request.engine, request.fromDrive, settings.current(), recording, fromDrive = true)
+    }
 
     /**
      * Google does not let the user have the chosen model, and there is no other engine. An existing transcript stays; a call
