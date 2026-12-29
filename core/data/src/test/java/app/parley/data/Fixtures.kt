@@ -44,8 +44,10 @@ internal class FakePhone : Phone {
     var onRefresh: (RecordingsFolder) -> Unit = {}
     override suspend fun refresh(folder: RecordingsFolder) = onRefresh(folder)
 
-    override fun recordings(chosen: RecordingsFolder, earlier: Set<RecordingsFolder>) = files?.let { everywhere ->
-        everywhere + folders[chosen].orEmpty() + earlier.flatMap { folders[it].orEmpty() }.map { it.copy(inChosenFolder = false) }
+    override fun recordings(chosen: Set<RecordingsFolder>, earlier: Set<RecordingsFolder>) = files?.let { everywhere ->
+        everywhere.map { it.copy(chosenFolders = chosen) } +
+            chosen.flatMap { folder -> folders[folder].orEmpty().map { it.copy(chosenFolders = setOf(folder)) } } +
+            earlier.flatMap { folders[it].orEmpty() }.map { it.copy(chosenFolders = emptySet()) }
     }
     override fun size(uri: String) = sizeOf(uri).also { sizeReads++ }
     override fun head(uri: String): ByteArray? = heads[uri].also { headReads++ }

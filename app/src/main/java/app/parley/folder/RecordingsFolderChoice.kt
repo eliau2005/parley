@@ -12,7 +12,12 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTre
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -31,19 +36,28 @@ import java.io.File
 private const val STORAGE = "com.android.externalstorage.documents"
 private const val PRIMARY = "primary"
 
-class FolderActions(val choose: () -> Unit = {}, val useDefault: () -> Unit = {})
+/** [choose] opens the picker, for one more folder or for another one instead of the given one. */
+class FolderActions(
+    val choose: (instead: RecordingsFolder?) -> Unit = {}, val useDefault: () -> Unit = {}, val remove: (RecordingsFolder) -> Unit = {},
+)
 
-/** Choosing the folder calls are read from, and saying what was found there. [readFrom] saves the choice and looks. */
+private val FolderSaver = listSaver<RecordingsFolder?, String>(
+    save = { folder -> if (folder == null) emptyList() else listOf(folder.path, folder.volume.orEmpty()) },
+    restore = { (path, volume) -> RecordingsFolder(path, volume.ifEmpty { null }) },
+)
+
+/** Choosing the folders calls are read from, and saying what was found there. [readFrom] saves the choice and looks. */
 @Composable
 fun rememberFolderActions(
-    current: RecordingsFolder, snackbar: SnackbarHostState, readFrom: (RecordingsFolder) -> Deferred<ScanResult?>,
+    snackbar: SnackbarHostState, readFrom: (RecordingsFolder, instead: RecordingsFolder?) -> Deferred<ScanResult?>,
+    stopReading: (RecordingsFolder) -> Unit = {},
 ): FolderActions {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     fun say(text: Int) { scope.launch { snackbar.showSnackbar(resources.getString(text)) } }
-    fun change(folder: RecordingsFolder) {
-        val looked = readFrom(folder)
+    fun read(folder: RecordingsFolder, instead: RecordingsFolder? = null) {
+        val looked = readFrom(folder, instead)
         scope.launch {
             val result = looked.await()
             // Without access every folder looks empty, and the screen already asks for it.
@@ -63,20 +77,24 @@ fun rememberFolderActions(
             )
         }
     }
+    // Kept, because Android may close Parley behind the picker.
+    var instead by rememberSaveable(stateSaver = FolderSaver) { mutableStateOf(null) }
     val picker = rememberLauncherForActivityResult(OpenDocumentTree()) { tree ->
         if (tree == null) return@rememberLauncherForActivityResult
         val folder = folderOf(tree, MediaStore.getExternalVolumeNames(context))
-        if (folder == null) say(R.string.folder_refused) else change(folder)
+        if (folder == null) say(R.string.folder_refused) else read(folder, instead)
     }
     return FolderActions(
-        choose = {
+        choose = { current ->
+            instead = current
             try {
-                picker.launch(pickerStart(current))
+                picker.launch(pickerStart(current ?: RecordingsFolder.DEFAULT))
             } catch (_: ActivityNotFoundException) {
                 say(R.string.folder_no_picker)
             }
         },
-        useDefault = { change(RecordingsFolder.DEFAULT) },
+        useDefault = { read(RecordingsFolder.DEFAULT) },
+        remove = { stopReading(it); say(R.string.folder_removed) },
     )
 }
 
@@ -138,3 +156,6 @@ fun folderName(folder: RecordingsFolder): String {
     val onPhone = folder.volume == null || folder.volume == MediaStore.VOLUME_EXTERNAL_PRIMARY
     return if (onPhone) path else stringResource(R.string.folder_on_card, path)
 }
+
+@Composable
+fun folderNames(folders: Set<RecordingsFolder>): String = folders.sortedBy { it.path }.map { folderName(it) }.joinToString(" · ")

@@ -198,7 +198,7 @@ class ScreenshotTest(private val variant: Variant) {
         graph.updates.state.update { it.copy(update = newVersion, stage = UpdateStage.READY) }
         graph.updates.step = InstallStep.NeedsPermission(Intent())
         show { ParleyNav() }
-        shoot("update-card")
+        shoot("update-banner")
         compose.onNodeWithText(text(R.string.update_notes)).performClick()
         shoot("update-sheet-ready")
         compose.onAllNodesWithText(text(R.string.update_install)).onLast().performScrollTo().performClick()
@@ -253,6 +253,16 @@ class ScreenshotTest(private val variant: Variant) {
         graph.settings.settings.update { it.readingFrom(RecordingsFolder("Music/Calls", "1a2b-3c4d")) }
         show { ParleyNav() }
         shoot("library-empty")
+    }
+
+    @Test fun twoFolders() {
+        graph.settings.settings.update { it.readingFrom(RecordingsFolder("Recordings/Call", "external_primary")) }
+        val viewModel = SettingsViewModel(graph)
+        val updates = UpdateViewModel(graph)
+        show { SettingsRoute(viewModel, updates, {}, {}, {}, {}) }
+        compose.waitUntil(5_000) { !viewModel.state.value.loading }
+        compose.onNodeWithText(text(R.string.free_up_title)).performScrollTo()
+        shoot("settings-two-folders")
     }
 
     @Test fun activity() {

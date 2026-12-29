@@ -55,7 +55,7 @@ data class LibraryUiState(
     val days: List<DayGroup> = emptyList(),
     val people: List<Party> = emptyList(),
     val libraryIsEmpty: Boolean = false,
-    val folder: RecordingsFolder = RecordingsFolder.DEFAULT,
+    val folders: Set<RecordingsFolder> = setOf(RecordingsFolder.DEFAULT),
     /** Whether a call that is only on this phone is worth marking. */
     val backupOn: Boolean = false,
     /** Any look at the phone's recordings, also one nobody asked for. */
@@ -104,7 +104,7 @@ class LibraryViewModel(private val graph: AppGraph, private val saved: SavedStat
     ) { found, (parties, tab), filters, (stats, settings), (looking, refreshing) ->
         LibraryUiState(
             loading = false, tab = tab, query = found.query, filter = found.filter, filters = filters,
-            days = found.days, people = parties, libraryIsEmpty = stats.recordings == 0, folder = settings.recordingsFolder,
+            days = found.days, people = parties, libraryIsEmpty = stats.recordings == 0, folders = settings.recordingsFolders,
             backupOn = settings.backsUpRecordings,
             looking = looking, refreshing = refreshing,
         )
@@ -114,7 +114,7 @@ class LibraryViewModel(private val graph: AppGraph, private val saved: SavedStat
     fun filterBy(filter: LibraryFilter) { saved[FILTER] = filter }
     fun show(tab: LibraryTab) { saved[TAB] = tab }
 
-    fun readFrom(folder: RecordingsFolder) = graph.newCalls.readFrom(folder)
+    fun readFrom(folder: RecordingsFolder, instead: RecordingsFolder?) = graph.newCalls.readFrom(folder, instead)
 
     fun refresh() {
         viewModelScope.launch {

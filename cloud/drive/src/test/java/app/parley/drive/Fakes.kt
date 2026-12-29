@@ -33,7 +33,7 @@ internal class FakeRecordings(vararg initial: Recording) : RecordingRepository {
     override fun stats(): Flow<LibraryStats> = emptyFlow()
     override fun recording(id: String) = rows.map { it[id] }
     override suspend fun get(id: String) = rows.value[id]
-    override suspend fun scan() = ScanResult(emptyList(), rows.value.size).also { scans++ }
+    override suspend fun scan(about: RecordingsFolder?) = ScanResult(emptyList(), rows.value.size).also { scans++ }
     override suspend fun pinContact(id: String, name: String?, number: String?) = Unit
     override suspend fun unpinContact(id: String) = Unit
     override suspend fun pendingBackup() = rows.value.values.filter { it.localUri != null && it.remote == null }.sortedBy { it.startedAt }

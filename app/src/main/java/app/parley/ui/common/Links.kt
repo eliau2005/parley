@@ -10,6 +10,10 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import app.parley.R
 
+const val SOURCE_PAGE = "https://github.com/eliau2005/parley"
+/** Where every new version is announced. */
+const val NEWS_CHANNEL = "https://t.me/ParleyAndroid"
+
 /** Opens links, and does nothing on a phone without a browser, where the platform's own handler would throw. */
 class QuietUriHandler(private val platform: UriHandler) : UriHandler {
     override fun openUri(uri: String) {

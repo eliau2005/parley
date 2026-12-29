@@ -23,6 +23,7 @@ the recorder of Samsung or vivo phones; [their folders and file names](RECORDERS
    nothing. Calls go there without a tap for each only after the user has chosen which, and agreed again.
 7. An update is installed only by the user's tap, and Android asks again. Nothing is offered that is not newer, signed
    like the installed app and identical to what GitHub published. The check sends nothing about the user.
+   Turning it off, in Settings or in the banner that shows a new version, also ends the banner.
 8. English is the source language (`values/`), and every translation is complete. Hebrew (`values-iw/`) is right-to-left.
 
 ## Modules
@@ -83,10 +84,12 @@ Learned words are not applied to a restored transcript, and are not in Drive the
 is a promise to other apps. Each run compares the whole library with a ledger of what was written, so no change has to be reported
 to it exactly: a change only schedules a run, and a run that failed or was stopped is made up for by the next one.
 
-## The recordings folder
+## The recordings folders
+There can be several, one for each recorder, and all are read in the same scan. A file that is in two of them is one call.
+
 JemRec can save to any folder picked in Android's folder picker, also on a memory card. It creates the file there through
 Android's own storage provider, so the file is a normal one and reaches `MediaStore` like those in `Recordings/JemRec`.
-Parley therefore keeps the chosen folder as a path and a volume, and reads it through `MediaStore`:
+Parley therefore keeps each chosen folder as a path and a volume, and reads it through `MediaStore`:
 - The picker only names the folder. Its access is not kept, so there is no second permission that can be lost, and every
   recording has a `MediaStore` address, which the content trigger, playback, sharing and `createDeleteRequest` rely on.
 - What `MediaStore` does not hold is refused when picked: other apps' storage such as a cloud drive, USB drives and hidden
@@ -95,7 +98,7 @@ Parley therefore keeps the chosen folder as a path and a volume, and reads it th
 - Folders read before are remembered. Nothing new is taken from them, but calls in the library keep their audio there,
   and find it again after a card was out or `MediaStore` was rebuilt.
 - The folders inside it belong to it. SKVALEX has one for each direction.
-- SKVALEX's files are not in `MediaStore` until something asks for it, so a scan first has Android look at the chosen folder
+- SKVALEX's files are not in `MediaStore` until something asks for it, so a scan first has Android look at the chosen folders
   (`MediaScannerConnection`). Not at the top of the storage, where that would go through everything.
 - A folder that is not there, or whose card is out, has no files: its calls stay in the library without audio until it is
   back. A failed query or a missing permission changes nothing.
@@ -104,6 +107,7 @@ Parley therefore keeps the chosen folder as a path and a volume, and reads it th
 Prototype and measurements: `research/*.py` and `docs/SPEECH.md`.
 
 ## Known limits
+- Two recorders that record the same call make two calls of it: nothing in the files says that they are one.
 - A call's id is its file name. A recorder that renames its files, as SKVALEX does by default when a contact changes, makes a second
   call of it, and the first stays without audio.
 - Two phones backing up to one Drive can each have a recording with the same id (recorded in the same second, in the same

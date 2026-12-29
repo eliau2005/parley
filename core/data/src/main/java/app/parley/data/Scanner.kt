@@ -3,11 +3,14 @@ package app.parley.data
 import androidx.room.withTransaction
 import app.parley.core.CallApp
 import app.parley.core.Direction
+import app.parley.core.RecordingsFolder
 import app.parley.core.ScanResult
 import app.parley.core.Settings
 import app.parley.core.TranscriptStatus
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -37,12 +40,12 @@ internal class Scanner(
     private val dao = db.recordings()
     private val oneAtATime = Mutex()
 
-    suspend fun scan(): ScanResult = oneAtATime.withLock { withContext(io) { reconcile() } }
+    suspend fun scan(about: RecordingsFolder? = null): ScanResult = oneAtATime.withLock { withContext(io) { reconcile(about) } }
 
-    private suspend fun reconcile(): ScanResult {
+    private suspend fun reconcile(about: RecordingsFolder?): ScanResult {
         val folders = settings()
-        phone.refresh(folders.recordingsFolder)
-        val (recorded, others) = phone.recordings(folders.recordingsFolder, folders.earlierFolders)
+        coroutineScope { folders.recordingsFolders.forEach { launch { phone.refresh(it) } } }
+        val (recorded, others) = phone.recordings(folders.recordingsFolders, folders.earlierFolders)
             ?.partition { RecordingName.isCall(it.name, it.folder) } ?: return ScanResult(emptyList(), 0)
         val copies = recorded.groupBy { it.name }
         val known = dao.all()
@@ -92,9 +95,10 @@ internal class Scanner(
             if (country != knownHome) known.forEach { dao.reindexWho(it.id) }
             new.map { identified.getValue(it.id) }.filter { dao.insert(it) }.map { it.id }
         }
-        val total = copies.values.count { sameName -> sameName.any { it.inChosenFolder } }
+        fun counts(file: PhoneFile) = if (about == null) file.inChosenFolder else about in file.chosenFolders
+        val total = copies.values.count { it.any(::counts) }
         val unfinished = growing.isNotEmpty() || unsure.any { firstSizes[it.localUri] == null && mayBeWriting(it.modifiedAt, it.startedAt) }
-        return ScanResult(added, total, unfinished, unknown = others.count { it.inChosenFolder })
+        return ScanResult(added, total, unfinished, unknown = others.count(::counts))
     }
 
     /** A name can be in two folders or on two volumes. Staying with the file already in use keeps the choice from flipping. */

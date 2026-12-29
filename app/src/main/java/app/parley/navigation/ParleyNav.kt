@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.createSavedStateHandle
@@ -70,7 +71,7 @@ import app.parley.settings.bugDetails
 import app.parley.ui.common.LocalScreenScope
 import app.parley.ui.common.LocalSharedScope
 import app.parley.updates.UpdateActions
-import app.parley.updates.UpdateCard
+import app.parley.updates.UpdateBanner
 import app.parley.updates.UpdateSteps
 import app.parley.updates.UpdateViewModel
 import kotlinx.coroutines.launch
@@ -99,6 +100,12 @@ fun ParleyNav(nav: NavHostController = rememberNavController()) {
     // A new screen comes a short way from the side reading goes to, which in Hebrew is the left, and returns there.
     val move = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    // Of the whole app and not of one screen: coming back to the library is not opening Parley.
+    val updates = graphViewModel { app, _ -> UpdateViewModel(app) }
+    LifecycleStartEffect(updates) {
+        updates.opened()
+        onStopOrDispose { updates.left() }
+    }
     SharedTransitionLayout {
         CompositionLocalProvider(LocalSharedScope provides this) {
             NavHost(
@@ -107,13 +114,13 @@ fun ParleyNav(nav: NavHostController = rememberNavController()) {
                 exitTransition = { fadeOut(fade) },
                 popEnterTransition = { fadeIn(fade) },
                 popExitTransition = { slideOutOfContainer(SlideDirection.End, move) { it / 6 } + fadeOut(fade) },
-            ) { destinations(nav) }
+            ) { destinations(nav, updates) }
         }
     }
 }
 
-private fun NavGraphBuilder.destinations(nav: NavHostController) {
-    screen<LibraryDestination> { Library(nav) }
+private fun NavGraphBuilder.destinations(nav: NavHostController, updates: UpdateViewModel) {
+    screen<LibraryDestination> { Library(nav, updates) }
     screen<PersonDestination> { entry ->
         val key = entry.toRoute<PersonDestination>().key
         val state by graphViewModel { graph, _ -> PersonViewModel(graph, key) }.state.collectAsStateWithLifecycle()
@@ -148,7 +155,7 @@ private inline fun <reified T : Any> NavGraphBuilder.screen(crossinline content:
     composable<T> { entry -> CompositionLocalProvider(LocalScreenScope provides this) { content(entry) } }
 
 @Composable
-private fun Library(nav: NavHostController) {
+private fun Library(nav: NavHostController, updates: UpdateViewModel) {
     val graph = LocalAppGraph.current
     val viewModel = graphViewModel { app, saved -> LibraryViewModel(app, saved) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -160,7 +167,6 @@ private fun Library(nav: NavHostController) {
     val snackbar = remember { SnackbarHostState() }
     val connectProblem = connect.problem?.let { stringResource(it.attemptSentence) }
     LaunchedEffect(connect) { connectProblem?.let { snackbar.showSnackbar(it) } }
-    val updates = graphViewModel { app, _ -> UpdateViewModel(app) }
     val update by updates.state.collectAsStateWithLifecycle()
     var showNotes by rememberSaveable { mutableStateOf(false) }
     UpdateSteps(updates, update, snackbar, showNotes) { showNotes = false }
@@ -169,12 +175,13 @@ private fun Library(nav: NavHostController) {
         graph.hints.languagesSeen = true
         askLanguages = false
     }
-    val news: (@Composable () -> Unit)? = update.forCard?.let {
-        { UpdateCard(update, it, UpdateActions(updates::install, openNotes = { showNotes = true }, dismiss = updates::dismiss)) }
-    } ?: if (!askLanguages || activity.callLanguages.isEmpty()) null else {
+    val news: (@Composable () -> Unit)? = if (!askLanguages || activity.callLanguages.isEmpty()) null else {
         {
             LanguagesCard(activity.callLanguages, dropUnlessResumed { languagesSeen(); nav.navigate(SettingsDestination) }, ::languagesSeen)
         }
+    }
+    val banner: (@Composable () -> Unit)? = update.forBanner?.let {
+        { UpdateBanner(update, it, UpdateActions(updates::install, { showNotes = true }, updates::closeBanner, updates::mute)) }
     }
     val askFor = rememberPermissionRequest { if (context.isGranted(READ_MEDIA_AUDIO)) viewModel.refresh() }
     LibraryScreen(
@@ -188,9 +195,9 @@ private fun Library(nav: NavHostController) {
             openFreeUp = dropUnlessResumed { nav.navigate(FreeUpDestination) },
             openSettings = dropUnlessResumed { nav.navigate(SettingsDestination) },
             allowAudio = { askFor(listOf(READ_MEDIA_AUDIO)) }, openAppSettings = context::openAppSettings,
-            folder = rememberFolderActions(state.folder, snackbar, viewModel::readFrom),
+            folder = rememberFolderActions(snackbar, viewModel::readFrom),
         ),
-        snackbar, news, rememberBackgroundRestricted(),
+        snackbar, news, banner, rememberBackgroundRestricted(),
     ) { NowPlaying(nav) }
     if (showActivity) ActivitySheet(graphViewModel { app, _ -> ActivityViewModel(app) }) { showActivity = false }
 }

@@ -57,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -65,7 +66,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -83,7 +86,7 @@ import app.parley.core.LibraryItem
 import app.parley.core.Party
 import app.parley.core.RecordingsFolder
 import app.parley.folder.FolderActions
-import app.parley.folder.folderName
+import app.parley.folder.folderNames
 import app.parley.ui.common.Avatar
 import app.parley.ui.common.ChoiceButtons
 import app.parley.ui.common.ContentWidth
@@ -134,6 +137,8 @@ fun LibraryScreen(
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     /** News that can wait. Not shown while something needs the user, nor among the answers to a search. */
     news: (@Composable () -> Unit)? = null,
+    /** Floats over the calls. Not shown while something needs the user, nor over the answers to a search. */
+    banner: (@Composable () -> Unit)? = null,
     /** Android has been told not to let Parley work while it is closed. */
     backgroundRestricted: Boolean = false,
     bottomBar: @Composable () -> Unit = {},
@@ -151,6 +156,8 @@ fun LibraryScreen(
         containerColor = MaterialTheme.colorScheme.page,
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { insets ->
+        val shownBanner = banner.takeIf { !state.loading && activity.problem == null && state.query.isBlank() }
+        var bannerHeight by remember { mutableIntStateOf(0) }
         Column(Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = ContentWidth)) {
                 SearchField(state.query, actions)
@@ -163,7 +170,10 @@ fun LibraryScreen(
                     LibraryTab.entries, state.tab, actions.show, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 ) { stringResource(if (it == LibraryTab.CALLS) R.string.tab_calls else R.string.tab_people) }
             }
-            val padding = PaddingValues(bottom = insets.calculateBottomPadding() + 16.dp)
+            val padding = PaddingValues(
+                // So that the last call can be brought out from under the banner.
+                bottom = insets.calculateBottomPadding() + 16.dp + if (shownBanner == null) 0.dp else with(LocalDensity.current) { bannerHeight.toDp() },
+            )
             val pull = rememberPullToRefreshState()
             PullToRefreshBox(
                 state.refreshing, actions.refresh, Modifier.widthIn(max = ContentWidth).fillMaxSize(), pull,
@@ -177,11 +187,13 @@ fun LibraryScreen(
                     state.libraryIsEmpty && state.looking -> Loading()
                     state.libraryIsEmpty -> Message(
                         Icons.Outlined.PhoneInTalk, stringResource(R.string.empty_title),
-                        stringResource(R.string.empty_text, folderName(state.folder)),
+                        folderNames(state.folders).let {
+                            if (state.folders.size == 1) stringResource(R.string.empty_text, it) else stringResource(R.string.empty_text_folders, it)
+                        },
                     ) {
                         TonalButton(actions.refresh) { Text(stringResource(R.string.look_again)) }
-                        QuietButton(actions.folder.choose) { Text(stringResource(R.string.folder_choose)) }
-                        if (state.folder != RecordingsFolder.DEFAULT) QuietButton(actions.folder.useDefault) {
+                        QuietButton({ actions.folder.choose(null) }) { Text(stringResource(R.string.folder_add)) }
+                        if (RecordingsFolder.DEFAULT !in state.folders) QuietButton(actions.folder.useDefault) {
                             Text(stringResource(R.string.folder_default))
                         }
                     }
@@ -192,6 +204,9 @@ fun LibraryScreen(
                     )
                 }
             }
+        }
+        if (shownBanner != null) Box(Modifier.fillMaxSize().padding(insets), Alignment.BottomCenter) {
+            Box(Modifier.widthIn(max = ContentWidth).onSizeChanged { bannerHeight = it.height }) { shownBanner() }
         }
     }
 }

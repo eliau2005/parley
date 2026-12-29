@@ -31,12 +31,14 @@ suspend fun bugDetails(context: Context, graph: AppGraph, now: Instant = Instant
         "Parley" to BuildConfig.VERSION_NAME,
         "Phone" to "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
         "Transcribe" to "${settings.transcribeWhen}, Gemini ${if (graph.transcription.geminiKeySet.value) settings.geminiShare.name else "off"}",
-        // Only whether it was changed: the name of a folder can be private.
-        "Recordings folder" to when (settings.recordingsFolder.volume) {
-            null -> "usual"
-            MediaStore.VOLUME_EXTERNAL_PRIMARY -> "chosen, on the phone"
-            else -> "chosen, on a memory card"
-        },
+        // Only whether they were changed: the name of a folder can be private.
+        "Recordings folders" to settings.recordingsFolders.map {
+            when (it.volume) {
+                null -> "usual"
+                MediaStore.VOLUME_EXTERNAL_PRIMARY -> "chosen on the phone"
+                else -> "chosen on a memory card"
+            }
+        }.sorted().joinToString(),
         "Call languages" to settings.callLanguages.sorted().joinToString().ifEmpty { "none" },
         "Speech model" to graph.transcription.models.value.toString(),
         "Network" to if (!network.online) "offline" else if (network.metered) "metered" else "unmetered",

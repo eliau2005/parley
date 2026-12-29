@@ -23,11 +23,11 @@ import app.parley.languages.languageNames
 import app.parley.languages.screenLocale
 import app.parley.ui.common.ContentWidth
 import app.parley.ui.common.PageScaffold
+import app.parley.ui.common.SOURCE_PAGE
 import app.parley.ui.common.isolate
 import app.parley.ui.common.ltr
 
-private const val SOURCE = "https://github.com/eliau2005/parley"
-private const val NOTICES = "$SOURCE/blob/main/THIRD_PARTY_NOTICES.md"
+private const val NOTICES = "$SOURCE_PAGE/blob/main/THIRD_PARTY_NOTICES.md"
 private const val APACHE_2 = "https://www.apache.org/licenses/LICENSE-2.0"
 private const val CC_BY_4 = "https://creativecommons.org/licenses/by/4.0/"
 
@@ -53,7 +53,7 @@ fun AboutScreen(onCopyDetails: () -> Unit = {}, onBack: () -> Unit) {
                 }
                 SettingsGroup(null) {
                     row { SettingRow(stringResource(R.string.privacy_policy), onClick = { links.openUri(privacy) }) }
-                    row { SettingRow(stringResource(R.string.open_source), ltr("github.com/eliau2005/parley"), { links.openUri(SOURCE) }) }
+                    row { SettingRow(stringResource(R.string.open_source), ltr("github.com/eliau2005/parley"), { links.openUri(SOURCE_PAGE) }) }
                     row { SettingRow(stringResource(R.string.copy_details), stringResource(R.string.copy_details_detail), onCopyDetails) }
                 }
                 SettingsGroup(R.string.credits) {

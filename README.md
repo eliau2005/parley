@@ -14,8 +14,8 @@ An Android app for reading, searching and keeping your recorded calls.
 - The app itself is in English and Hebrew. Android 13 or later, 64-bit ARM.
 
 **Parley does not record calls.** It reads the recordings that JemRec makes in `Recordings/JemRec`,
-or those in another folder that you choose in Settings, made by JemRec, by [Call Recorder - SKVALEX](docs/RECORDERS.md#skvalex)
-or by the recorder built into [Samsung](docs/RECORDERS.md#samsung) and [vivo](docs/RECORDERS.md#vivo) phones.
+and those in other folders that you add in Settings, made by JemRec, by [Call Recorder - SKVALEX](docs/RECORDERS.md#skvalex)
+or by the recorder built into [Samsung](docs/RECORDERS.md#samsung) and [vivo](docs/RECORDERS.md#vivo) phones. [Two recorders](docs/RECORDERS.md#two-recorders) can be read at once.
 
 <p>
   <img src="site/screens/call-en-light.webp" width="230" alt="A call shown as a conversation, with the player below">
@@ -32,8 +32,8 @@ The calls in these pictures are invented.
 1. Download `parley-….apk` from the [latest release](https://github.com/eliau2005/parley/releases/latest) on the phone.
 2. Open it and allow the browser or file app to install it when Android asks.
 
-Parley then looks for a newer release once a day (this can be turned off) and installs one only after you tap and Android
-asks you. Your calls, transcripts and settings stay.
+Parley then looks for a newer release when it opens and once a day (this can be turned off), shows it in the library, and installs one only after you tap and Android
+asks you. New versions are also announced in the [Telegram channel](https://t.me/ParleyAndroid). Your calls, transcripts and settings stay.
 
 To check a download: `gh attestation verify parley-0.1.0.apk --repo eliau2005/parley` proves that it was built from this
 repository, and the release shows its SHA-256.
@@ -45,7 +45,7 @@ Everything stays on the phone except what you turn on:
 |---|---|---|
 | Recordings, transcripts or both, with name, number and time | Your own Google Drive | Backup is on (off at first). Only recordings, until you choose otherwise. Parley can see only files it made itself. |
 | The audio of calls | Google Gemini, with your own key | you send a call to it, or chose which calls it gets by itself (none at first). With a free key, Google may use it for training. Calls that are only in Drive need a second switch. |
-| Nothing about you; like any download, it shows your IP address | GitHub, Hugging Face | The speech models of your languages once, and a daily look for updates |
+| Nothing about you; like any download, it shows your IP address | GitHub, Hugging Face | The speech models of your languages once, and a look for updates when Parley opens, at most once an hour, and once a day |
 
 Transcripts can also be written as files to a folder you choose (off at first). They stay on the phone, but every app with
 access to that folder can read them.

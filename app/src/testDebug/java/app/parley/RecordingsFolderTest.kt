@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -17,6 +18,7 @@ import app.parley.folder.hiddenFolders
 import app.parley.navigation.LocalAppGraph
 import app.parley.settings.SettingsRoute
 import app.parley.settings.SettingsViewModel
+import app.parley.ui.common.ltr
 import app.parley.ui.theme.ParleyTheme
 import app.parley.updates.UpdateViewModel
 import kotlinx.coroutines.MainScope
@@ -66,12 +68,12 @@ class RecordingsFolderTest {
         assertEquals("1A2B-3C4D:Calls", start(RecordingsFolder("Calls", "1a2b-3c4d")))
     }
 
-    @Test fun `Settings leads back to the usual folder, looks there and says what it found`() {
+    @Test fun `Settings adds the usual folder, looks there and says what it found, and takes a folder out again`() {
         val app = RuntimeEnvironment.getApplication()
         shadowOf(app).grantPermissions(READ_MEDIA_AUDIO)
         val graph = FakeAppGraph(app, MainScope())
         val music = RecordingsFolder("Music/Calls", "external_primary")
-        graph.settings.settings.value = graph.settings.settings.value.readingFrom(music)
+        graph.settings.settings.value = graph.settings.settings.value.readingFrom(music, instead = RecordingsFolder.DEFAULT)
         val calls = graph.recordings.all.value
         val viewModel = SettingsViewModel(graph)
         val updates = UpdateViewModel(graph)
@@ -84,7 +86,7 @@ class RecordingsFolderTest {
         compose.waitForIdle()
 
         val settings = graph.settings.settings.value
-        assertEquals(RecordingsFolder.DEFAULT to setOf(music), settings.recordingsFolder to settings.earlierFolders)
+        assertEquals(setOf(music, RecordingsFolder.DEFAULT), settings.recordingsFolders)
         assertEquals(1, graph.recordings.scans)
         assertEquals(calls, graph.recordings.all.value)
         val found = calls.count { it.localUri != null }
@@ -92,6 +94,12 @@ class RecordingsFolderTest {
         val answer = app.resources.getQuantityString(R.plurals.folder_found, found, found)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(answer).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(back).assertDoesNotExist()
+
+        compose.onNodeWithContentDescription(app.getString(R.string.folder_remove, ltr(music.path))).performScrollTo().performClick()
+        compose.waitForIdle()
+        val left = graph.settings.settings.value
+        assertEquals(setOf(RecordingsFolder.DEFAULT) to setOf(music), left.recordingsFolders to left.earlierFolders)
+        compose.onNodeWithContentDescription(app.getString(R.string.folder_remove, ltr(RecordingsFolder.DEFAULT.path))).assertDoesNotExist()
     }
 
     @Test fun `nomedia files in the folder, above it and inside it hide calls`() {

@@ -58,7 +58,7 @@ class FakeAppGraph(
     override val workerFactories = emptyList<WorkerFactory>()
 }
 
-class FakeHints(override var correctingLinesSeen: Boolean = true, override var languagesSeen: Boolean = true, override var dismissedUpdate: String? = null) : Hints
+class FakeHints(override var correctingLinesSeen: Boolean = true, override var languagesSeen: Boolean = true) : Hints
 
 class FakeNetwork : NetworkMonitor { override val status = MutableStateFlow(NetworkStatus(online = true, metered = false)) }
 

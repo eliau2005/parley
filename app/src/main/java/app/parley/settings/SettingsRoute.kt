@@ -86,7 +86,7 @@ fun SettingsRoute(
             refreshGeminiModels = viewModel::refreshGeminiModels, setGeminiModel = viewModel::setGeminiModel,
             setTheme = viewModel::setTheme, setDynamicColor = viewModel::setDynamicColor,
             setLanguage = { context.appLanguage = it }, setCallLanguages = viewModel::setCallLanguages, about = onAbout, words = onWords,
-            allowPermissions = { askFor(missing) }, folder = rememberFolderActions(state.settings.recordingsFolder, snackbar, viewModel::readFrom),
+            allowPermissions = { askFor(missing) }, folder = rememberFolderActions(snackbar, viewModel::readFrom, viewModel::stopReading),
         ),
         missing, snackbar, update,
         UpdateActions(openNotes = { showNotes = true }, checkNow = updates::checkNow, setAutomatic = updates::setAutomatic),

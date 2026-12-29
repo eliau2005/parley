@@ -1,6 +1,6 @@
 # Call recorders
 
-Parley reads the calls in one folder, and in the folders inside it. Choose it in Settings, **Recordings folder**. A file is
+Parley reads the calls in the folders listed in Settings under **Storage**, and in the folders inside them. A file is
 taken for a call by its name, so a recorder's file names must keep their usual pattern.
 
 | Recorder | Usual folder | File name | Direction of the call |
@@ -13,6 +13,13 @@ taken for a call by its name, so a recorder's file names must keep their usual p
 JemRec makes OGG files. SKVALEX files can be OGG, Opus, M4A, MP3, WAV, FLAC, AAC or AMR, Samsung files M4A or AMR, and vivo files M4A, MP3 or WAV.
 When neither the recorder nor the call log tells the direction, the call is shown without one.
 
+## Two recorders
+Add a folder for each recorder with **Add a folder** in Settings. For example, `Recordings/Call` for the regular calls that a Samsung
+phone records, and `Recordings/JemRec` for the WhatsApp calls that JemRec records. All calls are in one library. The cross beside a
+folder takes it out again, and the calls already in Parley stay.
+
+Let each recorder record different calls. When both record the same call, it appears twice, because each makes a file of its own.
+
 ## SKVALEX
 Checked with version 3.8.2 on Android 16.
 
@@ -21,7 +28,7 @@ Checked with version 3.8.2 on Android 16.
    after later calls.
 2. In SKVALEX, under Settings, Folders and Files, leave **Pattern** as it is and turn off **Auto-rename files**. Parley knows a
    call by its file name: when the file is renamed, the call appears a second time, and the first one stays without audio.
-3. In Parley, choose the folder that holds `incoming` and `outgoing`, such as `Documents/voix`.
+3. In Parley, add the folder that holds `incoming` and `outgoing`, such as `Documents/voix`.
 
 SKVALEX does not tell Android of a new file, so Parley asks Android to look whenever it looks for calls itself: when it opens, on
 Look again, and about every 15 minutes. A new call can therefore take that long to appear.
@@ -29,10 +36,10 @@ Look again, and about every 15 minutes. A new call can therefore take that long 
 Messenger calls recorded by SKVALEX are shown as phone calls, since its usual file name does not say which app it was.
 
 ## Samsung
-Choose `Recordings/Call`. Allow Parley to read the call log: the file name has no direction. The names were not checked on
+Add `Recordings/Call`. Allow Parley to read the call log: the file name has no direction. The names were not checked on
 a Samsung phone. If your calls are not found, please open an issue with a file name, with the person's name and number changed.
 
 ## vivo
-Choose `Recordings/Record/Call`. Allow Parley to read the call log: the file name has no direction. Other apps name their files the
+Add `Recordings/Record/Call`. Allow Parley to read the call log: the file name has no direction. Other apps name their files the
 same way, so Parley takes such a file for a call only when it is directly in a folder named `Call`. Voice memos in
 `Recordings/Record` are left out.

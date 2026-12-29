@@ -49,22 +49,20 @@ internal class AndroidPhone(private val context: Context) : Phone {
      * Wherever the recorder saves, Android's index has the file, as long as its folder is not hidden. A folder that is
      * not there, or on a card that is out, simply has no files.
      */
-    override fun recordings(chosen: RecordingsFolder, earlier: Set<RecordingsFolder>): List<PhoneFile>? {
+    override fun recordings(chosen: Set<RecordingsFolder>, earlier: Set<RecordingsFolder>): List<PhoneFile>? {
         return recordings((earlier + chosen).map { it.path }.distinct()) { path, volume ->
-            when {
-                chosen.holds(path, volume) -> true
-                earlier.any { it.holds(path, volume) } -> false
-                else -> null
-            }
+            chosen.filter { it.holds(path, volume) }.toSet()
+                .takeIf { it.isNotEmpty() || earlier.any { folder -> folder.holds(path, volume) } }
         }
     }
 
     /**
-     * What is anywhere under [paths]. [isChosen] is null for a file in none of the folders: the same path on another volume.
+     * What is anywhere under [paths]. [chosenOf] tells which chosen folders a file is in, and is null when it is in no folder at all: the
+     * same path on another volume.
      * MediaStore writes a path with a slash at the end, so all paths under `a/b` are from `a/b/` up to `a/b0`, 0 being the
      * character after the slash. Unlike LIKE this needs no escaping and heeds upper and lower case.
      */
-    private fun recordings(paths: List<String>, isChosen: (path: String, volume: String?) -> Boolean?) = query(
+    private fun recordings(paths: List<String>, chosenOf: (path: String, volume: String?) -> Set<RecordingsFolder>?) = query(
         READ_MEDIA_AUDIO, Media.EXTERNAL_CONTENT_URI,
         arrayOf(Media._ID, Media.DISPLAY_NAME, Media.DURATION, Media.SIZE, Media.DATE_MODIFIED, Media.IS_PENDING,
             Media.VOLUME_NAME, Media.RELATIVE_PATH),
@@ -80,7 +78,7 @@ internal class AndroidPhone(private val context: Context) : Phone {
             modifiedAtMs = c.getLong(4) * 1000,
             isPending = c.getInt(5) != 0,
             onPrimaryVolume = c.getString(6) == MediaStore.VOLUME_EXTERNAL_PRIMARY,
-            inChosenFolder = isChosen(path, c.getString(6)) ?: return@query null,
+            chosenFolders = chosenOf(path, c.getString(6)) ?: return@query null,
             folder = path.trimEnd('/'),
         )
     }

@@ -132,7 +132,7 @@ class WhyNoTranscriptTest {
     @Test fun `details for a bug report hold nothing about anybody`() {
         graph.settings.settings.value = graph.settings.settings.value.readingFrom(RecordingsFolder("Dana/Calls", "1a2b-3c4d"))
         val text = runBlocking { bugDetails(app, graph) }
-        assertTrue(text, "Recordings folder: chosen, on a memory card" in text && "Dana/" !in text)
+        assertTrue(text, "Recordings folders: chosen on a memory card, usual" in text && "Dana/" !in text)
         assertTrue(text, "Speech model: Ready" in text && "DONE" in text)
         val private = SampleData.calls.flatMap { listOfNotNull(it.id, it.contactName, it.number, it.localUri, it.remote?.fileId) } +
             graph.backup.state.value.accountEmail!! + graph.transcripts.all.value.values.flatMap { t -> t.turns.map { it.text } }

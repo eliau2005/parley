@@ -10,6 +10,7 @@ import app.parley.core.LibraryStats
 import app.parley.core.Party
 import app.parley.core.Recording
 import app.parley.core.RecordingRepository
+import app.parley.core.RecordingsFolder
 import app.parley.core.RemoteCopy
 import app.parley.core.ScanResult
 import app.parley.core.Settings
@@ -60,7 +61,7 @@ class FakeLibrary(vararg initial: Recording) : RecordingRepository {
     override fun stats(): Flow<LibraryStats> = error("unused")
     override fun recording(id: String) = rows.map { it[id] }
     override suspend fun get(id: String): Recording? = rows.value[id]
-    override suspend fun scan(): ScanResult = error("unused")
+    override suspend fun scan(about: RecordingsFolder?): ScanResult = error("unused")
     override suspend fun pinContact(id: String, name: String?, number: String?) = error("unused")
     override suspend fun unpinContact(id: String) = error("unused")
     override suspend fun pendingBackup(): List<Recording> = error("unused")

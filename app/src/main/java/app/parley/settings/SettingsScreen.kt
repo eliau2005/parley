@@ -18,6 +18,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.DarkMode
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SignalCellularAlt
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -161,11 +164,15 @@ fun SettingsScreen(
                     }
                 }
                 SettingsGroup(R.string.section_storage) {
-                    val folder = state.settings.recordingsFolder
-                    row {
-                        SettingRow(stringResource(R.string.folder_title), folderName(folder), actions.folder.choose, Icons.Outlined.Folder)
+                    val folders = state.settings.recordingsFolders
+                    folders.sortedBy { it.path }.forEach { folder ->
+                        row { FolderRow(folder, canRemove = folders.size > 1, actions.folder) }
                     }
-                    if (folder != RecordingsFolder.DEFAULT) row {
+                    row {
+                        SettingRow(stringResource(R.string.folder_add), stringResource(R.string.folder_add_detail), { actions.folder.choose(null) },
+                            Icons.Outlined.CreateNewFolder)
+                    }
+                    if (RecordingsFolder.DEFAULT !in folders) row {
                         SettingRow(stringResource(R.string.folder_default), folderName(RecordingsFolder.DEFAULT), actions.folder.useDefault,
                             Icons.Outlined.RestartAlt)
                     }
@@ -200,6 +207,18 @@ fun SettingsScreen(
 
     Dialogs(dialog, state, language, actions) { dialog = null }
     (state.geminiDialog as? GeminiDialog.Open)?.let { GeminiKeyDialog(it, actions.acceptGemini, actions.closeGemini) }
+}
+
+/** Tapping it chooses another folder in its place. */
+@Composable
+private fun FolderRow(folder: RecordingsFolder, canRemove: Boolean, actions: FolderActions) {
+    val name = folderName(folder)
+    SettingRow(
+        stringResource(R.string.folder_title), name, { actions.choose(folder) }, Icons.Outlined.Folder,
+        end = if (!canRemove) null else ({
+            IconButton({ actions.remove(folder) }) { Icon(Icons.Outlined.Close, stringResource(R.string.folder_remove, name)) }
+        }),
+    )
 }
 
 @Composable
