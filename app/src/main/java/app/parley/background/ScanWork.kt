@@ -65,7 +65,7 @@ class NewCalls(
         try {
             val found = recordings.scan()
             transcription.queueWaiting()
-            if (choices.backupEnabled && recordings.pendingBackup().isNotEmpty()) backup.backUpNow()
+            if (choices.backsUpRecordings && recordings.pendingBackup().isNotEmpty()) backup.backUpNow()
             found
         } catch (e: CancellationException) {
             throw e
@@ -77,8 +77,8 @@ class NewCalls(
     }
 
     /**
-     * Calls the account already holds, from another phone or before a reinstall, join the library. This can wait behind
-     * a running backup, and when it fails the daily backup run does it again.
+     * Calls and transcripts the account already holds, from another phone or before a reinstall, join the library. This can
+     * wait behind a running backup, and when it fails the next backup run goes on with it.
      */
     fun startReadingDrive(): Job = appScope.launch {
         backup.reconcile()

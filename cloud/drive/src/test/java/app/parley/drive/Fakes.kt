@@ -53,6 +53,55 @@ internal class FakeSettings(initial: Settings = Settings(backupEnabled = true)) 
     override suspend fun update(change: (Settings) -> Settings) { settings.value = change(settings.value) }
 }
 
+internal fun transcript(id: String, text: String, original: String? = null, at: Instant = START, engine: Engine = Engine.ON_DEVICE) =
+    Transcript(id, listOf(Turn(0, 1000, Speaker.ME, text, original)), engine, "model", at)
+
+/** The parts of the real format that matter here, one to a line. The first says whose call it is and what was said. */
+internal object FakeFormat : TranscriptFormat {
+    override fun write(call: Recording, transcript: Transcript) = with(transcript) {
+        val turn = turns.single()
+        listOf("${call.contactName}: ${turn.text}", recordingId, turn.speaker, turn.original.orEmpty(), engine, createdAt).joinToString("\n").toByteArray()
+    }
+    override fun read(bytes: ByteArray): ReadTranscript {
+        val lines = bytes.decodeToString().lines()
+        if (lines[0] == "version 2") return ReadTranscript.TooNew
+        if (lines.size != 6) return ReadTranscript.Damaged
+        val (who, text) = lines[0].split(": ")
+        val turn = Turn(0, 1000, Speaker.valueOf(lines[2]), text, lines[3].ifEmpty { null })
+        return ReadTranscript.Whole(
+            recording(lines[1], local = null, name = who), Transcript(lines[1], listOf(turn), Engine.valueOf(lines[4]), "model", Instant.parse(lines[5])),
+        )
+    }
+}
+
+internal class FakeTranscripts(private val recordings: FakeRecordings) : TranscriptRepository {
+    var beforeRestore: (String) -> Unit = {}
+    val all = MutableStateFlow(emptyMap<String, Transcript>())
+
+    fun say(id: String, text: String) {
+        all.value += id to transcript(id, text)
+    }
+    fun text(id: String) = all.value[id]?.turns?.joinToString(" / ") { it.text }
+
+    override fun transcript(recordingId: String) = all.map { it[recordingId] }
+    override suspend fun get(recordingId: String) = all.value[recordingId]
+    override fun withWords() = all.map { it.keys.toList() }
+    override suspend fun save(transcript: Transcript, mayReplace: (Transcript?) -> Boolean): Boolean {
+        if (!mayReplace(all.value[transcript.recordingId])) return false
+        all.value += transcript.recordingId to transcript
+        return true
+    }
+    override suspend fun restore(call: Recording, transcript: Transcript, replacing: Transcript?): Boolean {
+        beforeRestore(call.id)
+        if (all.value[call.id] != replacing) return false
+        if (recordings.get(call.id) == null) recordings.put(call)
+        all.value += call.id to transcript
+        return true
+    }
+    override suspend fun relabel(recordingId: String, change: Map<Speaker, Speaker>) = Unit
+    override suspend fun editTurn(recordingId: String, startMs: Long, expected: String, text: String): List<WordChange>? = null
+}
+
 internal class FakeAuthorizer(vararg tokens: String) : Authorizer {
     private val left = ArrayDeque(tokens.toList())
     var asked = 0
@@ -95,6 +144,7 @@ internal class Bench(dir: File, vararg rows: Recording, authorizer: FakeAuthoriz
     val storeFile = File(dir, "drive.json")
     val store = DriveStore(storeFile).also { s -> s.update { it.copy(connected = true, accountEmail = "me@example.com", copiesAccount = "me@example.com") } }
     val recordings = FakeRecordings(*rows)
+    val transcripts = FakeTranscripts(recordings)
     val settings = FakeSettings()
     val phone = FakePhone()
     val auth = authorizer
@@ -104,8 +154,10 @@ internal class Bench(dir: File, vararg rows: Recording, authorizer: FakeAuthoriz
     val client = DriveClient(DriveHttp(OkHttpClient(), tokens, noWait), drive.server.url("/"))
     val uploader = Uploader(client, store, phone, noWait)
     val status = BackupStatus(store)
-    val reconciler = Reconciler(recordings, client, store)
-    val runner = BackupRunner(recordings, settings, client, store, status, uploader, reconciler)
+    val files = TranscriptFiles(recordings, transcripts, client, store, FakeFormat)
+    val reconciler = Reconciler(recordings, client, store, TranscriptRestore(files, status))
+    val runner = BackupRunner(recordings, settings, client, store, status, uploader, reconciler,
+        TranscriptBackup(transcripts, files, client, status))
 
     suspend fun run(reconcile: Boolean = false) = runner.run(reconcile) { false }
 

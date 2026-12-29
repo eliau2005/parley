@@ -6,6 +6,7 @@ import app.parley.call.SavedFile
 import app.parley.core.CallApp
 import app.parley.core.Direction
 import app.parley.core.Engine
+import app.parley.core.ReadTranscript
 import app.parley.core.Recording
 import app.parley.core.RecordingsFolder
 import app.parley.core.Speaker
@@ -105,7 +106,8 @@ class ExportTest {
                     "speaker": "me",
                     "startMs": 2900,
                     "endMs": 4000,
-                    "text": "Good"
+                    "text": "Good",
+                    "original": "Could"
                   }
                 ]
               }
@@ -113,6 +115,63 @@ class ExportTest {
             """.trimIndent(),
             file.bytes.decodeToString(),
         )
+    }
+
+    private val restored = TranscriptFile.Format
+    private fun read(text: String) = restored.read(text.toByteArray())
+    private val written get() = TranscriptFile.of(recording, transcript).bytes.decodeToString()
+
+    @Test fun `a file gives back everything that was in the transcript`() {
+        val calls = CallApp.entries.map { recording.copy(app = it) } + Direction.entries.map { recording.copy(direction = it) } +
+            recording.copy(contactName = null, number = "+14155550123") + recording.copy(id = "call.ogg", startedAt = Instant.ofEpochMilli(1_766_000_000_123))
+        val texts = listOf(
+            transcript, transcript.copy(engine = Engine.GEMINI, model = "g", createdAt = Instant.ofEpochMilli(1_766_000_000_987)),
+            transcript.copy(turns = Speaker.entries.mapIndexed { i, s -> Turn(i * 10L, i * 10L + 5, s, "line $i\n\"\u200f") }),
+        )
+        for (call in calls) for (text in texts) {
+            val own = text.copy(recordingId = call.id)
+            assertEquals(
+                ReadTranscript.Whole(call.copy(sizeBytes = 0, transcriptStatus = TranscriptStatus.NONE), own),
+                restored.read(restored.write(call, own)),
+            )
+        }
+    }
+
+    @Test fun `only corrected lines say what they were before`() {
+        assertEquals(1, Regex("\"original\"").findAll(written).count())
+        assertFalse("original" in TranscriptFile.of(recording, transcript.copy(turns = transcript.turns.take(1))).bytes.decodeToString())
+    }
+
+    @Test fun `corrections in a file from before lines had an original are still corrections`() {
+        val old = written.replace(Regex(""",\s*"original": "Could""""), "")
+        val turns = (read(old) as ReadTranscript.Whole).transcript.turns
+        assertEquals(transcript.turns.map { it.text }, turns.map { it.text })
+        assertTrue(turns.all { it.original == it.text })
+    }
+
+    @Test fun `fields and values added later are accepted, a higher version and an unknown engine are not`() {
+        val whole = read(written) as ReadTranscript.Whole
+        assertEquals(whole, read(written.replace("\"edited\"", "\"mood\": {\"a\": [1]}, \"edited\"")))
+        val later = read(written.replace("\"other\"", "\"voice_3\"").replace("\"whatsapp\"", "\"pigeon\"").replace("\"incoming\"", "\"conference\"")) as ReadTranscript.Whole
+        assertEquals(CallApp.OTHER to Direction.UNKNOWN, later.call.app to later.call.direction)
+        assertEquals(listOf(Speaker.UNKNOWN, Speaker.ME), later.transcript.turns.map { it.speaker })
+        assertEquals(ReadTranscript.TooNew, read(written.replace("on_device", "cloud_9")))
+        assertEquals(ReadTranscript.TooNew, read("""{"format": "parley-transcript", "version": 2, "call": 7}"""))
+    }
+
+    @Test fun `what is not a whole file of ours is damaged, and never an exception`() {
+        val broken = listOf(
+            "", " ", "null", "[]", "{}", "not json", """{"format": "other", "version": 1}""", """{"format": "parley-transcript"}""",
+            """{"format": "parley-transcript", "version": 0}""", """{"format": "parley-transcript", "version": 99999999999}""",
+            written.replace("2026-12-24T12:40:00Z", "yesterday"), written.replace("2026-12-24T12:40:00Z", "+999999999-01-01T00:00:00Z"),
+            written.replace("2026-12-24T14:32:05+02:00", "2026-12-24T14:32:05"), written.replace("\"startMs\": 800", "\"startMs\": -1"),
+            written.replace("\"durationMs\": 94000", "\"durationMs\": \"long\""), written.replace("\"model\"", "\"modal\""),
+            written.replace("\"id\": \"20261224_143205_in_whatsapp.ogg\"", "\"id\": \"\""),
+            written.replace(Regex("\"segments\": \\[.*]", RegexOption.DOT_MATCHES_ALL), "\"segments\": []"),
+        ) + (1 until written.length step 7).map { written.take(it) }
+        broken.forEach { assertEquals(it, ReadTranscript.Damaged, read(it)) }
+        assertEquals(ReadTranscript.Damaged, restored.read(written.toByteArray(Charsets.UTF_16)))
+        assertEquals(ReadTranscript.Damaged, restored.read(ByteArray(50) { 0xC3.toByte() }))
     }
 
     @Test fun `every word of the format is documented`() {

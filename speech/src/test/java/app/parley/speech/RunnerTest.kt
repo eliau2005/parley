@@ -595,6 +595,48 @@ class RunnerTest {
         assertTrue(runner.state.value.failures.isEmpty())
     }
 
+    /** As the restore from Drive does it. */
+    private suspend fun restore(id: String, corrected: Boolean) {
+        val from = transcript(id, Speaker.OTHER, engine = Engine.GEMINI).let { t ->
+            t.copy(turns = t.turns.map { it.copy(text = "from Drive", original = "heard".takeIf { corrected }) }, createdAt = NOW - Duration.ofDays(9))
+        }
+        assertTrue(library.asTranscripts.restore(library.rows.value.getValue(id), from, library.transcripts.value[id]))
+    }
+
+    @Test fun whatWasRestoredWhileItWaitedIsNotTranscribed() = runBlocking {
+        for (priority in Priority.entries) for (corrected in listOf(true, false)) {
+            library.transcripts.value = emptyMap()
+            library.setTranscriptStatus("mid", NONE)
+            add("mid", null, priority)
+            library.setTranscriptStatus("mid", QUEUED)
+            restore("mid", corrected)
+            assertEquals(fine, runner.run(backlog = false))
+            assertEquals("from Drive", text("mid"))
+            assertEquals(DONE, library.status("mid"))
+            assertEquals(0, queue.size())
+        }
+        assertTrue(served.isEmpty())
+    }
+
+    @Test fun whatWasRestoredDuringTheWorkWins() = runBlocking {
+        val ends: List<suspend (Recording) -> Transcribed> = listOf(
+            { said(it) }, { throw UnreachableAudio(IOException()) }, { throw UnreadableAudio(IOException()) }, { throw IOException() },
+        )
+        for (end in ends) for (corrected in listOf(true, false)) for (backlog in listOf(true, false)) {
+            library.transcripts.value = emptyMap()
+            for (id in listOf("new", "old")) library.setTranscriptStatus(id, DONE)
+            library.setTranscriptStatus("mid", NONE)
+            if (!backlog) add("mid")
+            work = { r, _, _ -> restore(r.id, corrected); end(r) }
+            served.clear()
+            assertEquals(fine, runner.run(backlog))
+            assertEquals("once, and not over and over", listOf("mid"), served)
+            assertEquals("from Drive", text("mid"))
+            assertEquals(DONE, library.status("mid"))
+            assertEquals(0, queue.size())
+        }
+    }
+
     @Test fun askingByHandReplacesTheEditsMadeBefore() = runBlocking {
         library.asTranscripts.save(transcript("mid", Speaker.OTHER))
         edit("mid", "by hand")

@@ -3,21 +3,28 @@ package app.parley.data
 import app.cash.turbine.test
 import app.parley.core.CallApp
 import app.parley.core.Direction
+import app.parley.core.Engine
 import app.parley.core.LibraryFilter
 import app.parley.core.LibraryStats
+import app.parley.core.Recording
 import app.parley.core.Speaker
+import app.parley.core.Transcript
 import app.parley.core.TranscriptStatus
+import app.parley.core.Turn
+import app.parley.core.WordChange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 class LibraryTest {
@@ -198,6 +205,41 @@ class LibraryTest {
         library.say("a", "hello")
         library.db.transcripts().updateTurns(library.db.transcripts().turns("a").map { it.copy(speaker = "VOICE_9") })
         assertEquals(listOf(Speaker.UNKNOWN), speakers())
+    }
+
+    private val old = Transcript(
+        "gone", listOf(Turn(0, 900, Speaker.VOICE_2, "קופת גמל", original = "קופת גמד"), Turn(900, 1_500, Speaker.ME, "גמל", null)),
+        Engine.GEMINI, "g", Instant.ofEpochMilli(7),
+    )
+    private fun callOf(id: String) = Recording(
+        id, Instant.ofEpochMilli(5), Direction.OUTGOING, CallApp.SIGNAL, "דנה", "0521234567", 1_500, 0, null, null, TranscriptStatus.NONE,
+    )
+
+    @Test fun `a restored transcript is what it was, and its call comes with it`() = runTest {
+        library.words.learn(WordChange("גמל", "גב״ל"))
+        assertTrue(transcripts.restore(callOf("gone"), old, replacing = null))
+        assertEquals("learned words are not applied to it", old, transcripts.get("gone"))
+        assertEquals(callOf("gone").copy(transcriptStatus = TranscriptStatus.DONE), recordings.get("gone"))
+        assertEquals(listOf("gone"), find("קופת"))
+        assertEquals(listOf("gone"), find("דנה"))
+        assertEquals(emptyList<Recording>(), recordings.pendingTranscription())
+
+        assertEquals("the correction can be taken back", "קופת גמל", transcripts.get("gone")!!.turns[0].text)
+        transcripts.editTurn("gone", 0, "קופת גמל", "קופת גמד")
+        assertFalse(transcripts.get("gone")!!.edited)
+    }
+
+    @Test fun `restoring and saving stop at a transcript they did not expect`() = runTest {
+        add("gone", "Noa")
+        library.say("gone", "here first")
+        val now = transcripts.get("gone")!!
+        assertFalse(transcripts.restore(callOf("gone"), old, replacing = null))
+        assertFalse(transcripts.save(old) { it == null })
+        assertEquals(now, transcripts.get("gone"))
+        assertTrue(transcripts.restore(callOf("gone"), old, replacing = now))
+        assertEquals(old, transcripts.get("gone"))
+        assertEquals("the call in the library stays as it was", "Noa", recordings.get("gone")!!.contactName)
+        assertEquals(emptyList<String>(), find("first"))
     }
 
     @Test fun `an empty transcript never replaces text`() = runTest {

@@ -237,7 +237,7 @@ private fun Player(state: CallUiState, call: Recording, player: () -> PlayerStat
     PlayerBar(
         now, state.transcript?.turns.orEmpty(), now.durationMs.takeIf { it > 0 } ?: call.durationMs,
         audioTrouble(state, now), transcriptKept = state.transcript != null,
-        location = stringResource(call.location.label(state.activity.backupEnabled)), actions,
+        location = stringResource(call.location.label(state.activity.backsUpRecordings)), actions,
     )
 }
 

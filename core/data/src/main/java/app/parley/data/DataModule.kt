@@ -36,6 +36,6 @@ class DataModule(context: Context) {
 
     val settings: SettingsRepository = DataStoreSettingsRepository(app.settingsStore)
     val recordings: RecordingRepository = RoomRecordingRepository(db.recordings(), Scanner(db, AndroidPhone(app), settings::current, home), home)
-    val transcripts: TranscriptRepository = RoomTranscriptRepository(db)
+    val transcripts: TranscriptRepository = RoomTranscriptRepository(db, home)
     val words: WordRepository = RoomWordRepository(db)
 }

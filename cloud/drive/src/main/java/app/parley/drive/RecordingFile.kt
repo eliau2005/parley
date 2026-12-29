@@ -17,6 +17,10 @@ internal object RecordingFile {
     const val ID = "parley_id"
     const val TYPE = "parley_type"
     const val TYPE_RECORDING = "recording"
+    const val TYPE_TRANSCRIPT = "transcript"
+    /** Not [ID], so that no search for a recording, by any version of Parley, finds its transcript. */
+    private const val TRANSCRIPT_OF = "parley_transcript_of"
+    const val TRANSCRIPT_MIME = "application/json"
     private const val START = "parley_start"
     private const val DIRECTION = "parley_dir"
     private const val APP = "parley_app"
@@ -47,6 +51,19 @@ internal object RecordingFile {
         r.contactName?.let { putText(NAME, it) }
         r.number?.let { putText(NUMBER, it) }
     }
+
+    /** The transcript of [r], next to its recording and named after it. The format is in docs/TRANSCRIPT-FILES.md. */
+    fun ofTranscript(r: Recording, folderId: String, zone: ZoneId = ZoneId.systemDefault()) = NewFile(
+        name = fileName(r, zone) + ".parley.json",
+        mimeType = TRANSCRIPT_MIME,
+        parents = listOf(folderId),
+        appProperties = buildMap {
+            put(TYPE, TYPE_TRANSCRIPT)
+            putText(TRANSCRIPT_OF, r.id)
+        },
+    )
+
+    fun transcriptOf(file: DriveFile): String? = file.appProperties.text(TRANSCRIPT_OF)
 
     /** Finds the files of one recording. A long id is cut here, so the caller must still compare [recordingId]. */
     fun queryFor(id: String) = "${DriveClient.hasProperty(ID, pieces(ID, id).first())} and trashed=false"

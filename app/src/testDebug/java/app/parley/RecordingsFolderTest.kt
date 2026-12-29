@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -87,7 +88,9 @@ class RecordingsFolderTest {
         assertEquals(1, graph.recordings.scans)
         assertEquals(calls, graph.recordings.all.value)
         val found = calls.count { it.localUri != null }
-        compose.onNodeWithText(app.resources.getQuantityString(R.plurals.folder_found, found, found)).assertExists()
+        // Hidden folders are looked for on another thread, which waitForIdle knows nothing of.
+        val answer = app.resources.getQuantityString(R.plurals.folder_found, found, found)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(answer).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(back).assertDoesNotExist()
     }
 

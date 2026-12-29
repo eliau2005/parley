@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import app.parley.languages.languageName
 import app.parley.fake.SampleData
+import app.parley.core.RestoreState
 import app.parley.core.Settings
 import app.parley.activity.ActivitySheet
 import app.parley.activity.ActivityViewModel
@@ -42,6 +43,7 @@ import app.parley.call.CallRoute
 import app.parley.call.CallViewModel
 import app.parley.core.RecordingsFolder
 import app.parley.core.AppUpdate
+import app.parley.core.BackupContent
 import app.parley.core.BackupProblem
 import app.parley.core.BackupState
 import app.parley.core.GeminiKeyCheck
@@ -533,6 +535,24 @@ class ScreenshotTest(private val variant: Variant) {
         val refused = GeminiDialog.Open(problem = GeminiKeyCheck.INVALID)
         show { Surface(Modifier.fillMaxSize()) { Box(Modifier.padding(24.dp)) { GeminiKeyForm(refused, false, "secret") {} } } }
         shoot("settings-gemini-key")
+    }
+
+    @Test fun settingsBackupContent() {
+        graph.settings.settings.update { it.copy(backupContent = BackupContent.TRANSCRIPTS) }
+        val viewModel = SettingsViewModel(graph)
+        val updates = UpdateViewModel(graph)
+        show { SettingsRoute(viewModel, updates, {}, {}, {}, {}) }
+        shoot("settings-backup-transcripts")
+        compose.onNodeWithText(text(R.string.backup_content)).performClick()
+        shoot("settings-backup-content")
+    }
+
+    @Test fun settingsRestored() {
+        graph.backup.state.update { it.copy(restore = RestoreState(done = 214, total = 214, restored = 211, damaged = 1, tooNew = 2, complete = true)) }
+        val viewModel = SettingsViewModel(graph)
+        val updates = UpdateViewModel(graph)
+        show { SettingsRoute(viewModel, updates, {}, {}, {}, {}) }
+        shoot("settings-restored")
     }
 
     @Test fun settingsBackupOff() {

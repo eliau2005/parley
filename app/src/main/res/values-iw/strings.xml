@@ -66,6 +66,7 @@
     <string name="status_transcribing">תמלול שיחה %1$d מתוך %2$d</string>
     <string name="status_transcribing_one">תמלול של שיחה אחת</string>
     <string name="status_backing_up">גיבוי בתהליך, %1$d%%</string>
+    <string name="status_restoring">שחזור מ־Drive בתהליך, %1$d%%</string>
     <string name="status_model">הורדת מודל התמלול, %1$d%%</string>
     <string name="status_backup_waits">הגיבוי ממתין ל־Wi-Fi לא מוגבל</string>
     <string name="status_needs_model">כדי לקרוא את השיחות צריך להוריד את מודל התמלול</string>
@@ -165,9 +166,40 @@
     <string name="settings_title">הגדרות</string>
     <string name="backup_switch">גיבוי ל־Google Drive</string>
     <string name="backup_why">ההקלטות נשמרות גם אם הטלפון אובד או מתקלקל, ואפשר לפנות בו מקום ולהמשיך להאזין להן מ־Drive.</string>
+    <string name="backup_why_transcripts">התמלולים נשמרים גם אם הטלפון אובד או מתקלקל. ההקלטות עצמן לא מגובות.</string>
+    <string name="backup_why_both">ההקלטות והתמלולים נשמרים גם אם הטלפון אובד או מתקלקל, ואפשר לפנות בו מקום ולהמשיך להאזין להקלטות מ־Drive.</string>
+    <string name="backup_content">מה לגבות</string>
+    <string name="backup_recordings">הקלטות בלבד</string>
+    <string name="backup_recordings_detail">האודיו של השיחות. התמלולים נשארים בטלפון.</string>
+    <string name="backup_transcripts">תמלולים בלבד</string>
+    <string name="backup_transcripts_detail">מה שנאמר בשיחות, בקובצי JSON קטנים עם השם והמספר של איש הקשר. האודיו לא נשלח ל־Drive.</string>
+    <string name="backup_both">הקלטות ותמלולים</string>
+    <string name="backup_both_detail">כל תמלול נשמר ליד ההקלטה שלו, ומתעדכן כשמתקנים אותו.</string>
+    <string name="backup_transcripts_only">רק התמלולים מגובים</string>
     <string name="connecting">התחברות ל־Google</string>
     <string name="metered">גיבוי בנתונים סלולריים</string>
     <string name="metered_detail">כשהאפשרות כבויה, הגיבוי ממתין ל־Wi-Fi. נקודה חמה של טלפון נחשבת לנתונים סלולריים.</string>
+    <string name="restore_title">שחזור מ־Drive</string>
+    <string name="restore_detail">מחזיר הקלטות ותמלולים שנמצאים ב־Drive שלך ולא בטלפון הזה. התיקונים שעשית כאן נשמרים.</string>
+    <string name="restore_looking">בודקת מה יש ב־Drive</string>
+    <string name="restoring">שחזור תמלולים, %1$d מתוך %2$d</string>
+    <string name="restore_unfinished">השחזור לא הושלם. אפשר להקיש כדי להמשיך.</string>
+    <string name="restore_nothing">כל מה שנמצא ב־Drive כבר כאן.</string>
+    <plurals name="restored">
+        <item quantity="one">תמלול אחד שוחזר.</item>
+        <item quantity="two">שני תמלולים שוחזרו.</item>
+        <item quantity="other">%1$d תמלולים שוחזרו.</item>
+    </plurals>
+    <plurals name="restore_damaged">
+        <item quantity="one">אי אפשר לקרוא קובץ אחד ב־Drive. הוא נשאר כמו שהוא.</item>
+        <item quantity="two">אי אפשר לקרוא שני קבצים ב־Drive. הם נשארו כמו שהם.</item>
+        <item quantity="other">אי אפשר לקרוא %1$d קבצים ב־Drive. הם נשארו כמו שהם.</item>
+    </plurals>
+    <plurals name="restore_too_new">
+        <item quantity="one">לתמלול אחד נדרשת גרסה חדשה יותר של Parley. צריך לעדכן את האפליקציה ולשחזר שוב.</item>
+        <item quantity="two">לשני תמלולים נדרשת גרסה חדשה יותר של Parley. צריך לעדכן את האפליקציה ולשחזר שוב.</item>
+        <item quantity="other">ל־%1$d תמלולים נדרשת גרסה חדשה יותר של Parley. צריך לעדכן את האפליקציה ולשחזר שוב.</item>
+    </plurals>
     <string name="open_folder">פתיחת תיקיית הגיבוי</string>
     <string name="no_folder_yet">התיקייה נוצרת בגיבוי הראשון.</string>
     <string name="disconnect">ניתוק</string>
@@ -331,7 +363,7 @@
     <string name="model_continues">אפשר להמשיך. ההורדה תימשך ברקע.</string>
     <string name="backup_title">גיבוי ב־Drive שלך</string>
     <string name="backup_text">לא חובה. אפשר להפעיל או לכבות בכל רגע בהגדרות.</string>
-    <string name="backup_point_safe">ההקלטות נשמרות גם אם הטלפון אובד או מתקלקל. התמלולים לא מגובים, ואפשר ליצור אותם מחדש.</string>
+    <string name="backup_point_safe">ההקלטות נשמרות גם אם הטלפון אובד או מתקלקל. בהגדרות אפשר לבחור לגבות גם את התמלולים, או רק אותם.</string>
     <string name="backup_point_space">אפשר לפנות מקום בטלפון ולהמשיך להאזין.</string>
     <string name="backup_point_private">הקבצים נשמרים בחשבון שלך, ושם הקובץ כולל את שם איש הקשר והמספר. Parley משתמשת רק בקבצים שהיא יצרה.</string>
     <string name="connect_drive">חיבור ל־Google Drive</string>
@@ -381,7 +413,7 @@
     <string name="i_am">אני %1$s</string>
     <string name="voices_unclear">לא היה אפשר לזהות מי מדבר בשיחה הזאת.</string>
     <string name="sides_not_certain">הזיהוי של מי אמר מה לא תמיד מדויק.</string>
-    <string name="audio_missing_transcript_kept">ההקלטה של השיחה לא נמצאה. ייתכן שנמחקה, או שהיא בכרטיס זיכרון שלא נמצא בטלפון. התמלול נשמר.</string>
+    <string name="audio_missing_transcript_kept">ההקלטה של השיחה לא נמצאה. ייתכן שנמחקה, שהיא בכרטיס זיכרון שלא נמצא בטלפון או שלא גובתה מטלפון אחר. התמלול נשמר.</string>
     <string name="failure_quota">המכסה היומית של Gemini נוצלה. אפשר לנסות שוב מחר, או לתמלל בטלפון.</string>
     <string name="failure_key">Google לא קיבלה את המפתח של Gemini. אפשר לבדוק אותו בהגדרות.</string>
     <string name="failure_model">Google לא מאפשרת את המודל של Gemini שבחרת עם המפתח שלך. אפשר לבחור מודל אחר בהגדרות.</string>

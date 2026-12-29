@@ -37,7 +37,9 @@ import app.parley.backup.ConnectState
 import app.parley.backup.ConsentLauncher
 import app.parley.backup.attemptSentence
 import app.parley.core.BackupProblem
+import app.parley.core.BackupState
 import app.parley.core.ModelState
+import app.parley.core.RestoreState
 import app.parley.core.TranscriptionPhase
 import app.parley.core.WaitingFor
 import app.parley.ui.common.QuietButton
@@ -174,9 +176,10 @@ private fun BackupSection(state: ActivityUiState, connect: ConnectState, actions
             Text(stringResource(it.attemptSentence), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
         }
         BackupCount(activity)
+        if (activity.restoring) Secondary(restoreText(backup.restore))
         if (backup.running)
             state.uploads.forEach { ItemProgress(it.call.partyName(), formats.dateTime(it.call.startedAt, today), it.percent) }
-        else if (activity.backupEnabled && problem == null && activity.notBackedUp > 0)
+        else if (activity.backsUpRecordings && problem == null && activity.notBackedUp > 0)
             InlineAction(stringResource(R.string.back_up_now), actions.backUpNow)
     }
 }
@@ -186,11 +189,12 @@ private fun BackupSection(state: ActivityUiState, connect: ConnectState, actions
 fun BackupCount(activity: ActivityState, detailColor: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     val total = activity.backedUp + activity.notBackedUp
     if (total == 0) return Secondary(stringResource(R.string.nothing_to_back_up))
+    if (activity.backupEnabled && !activity.backsUpRecordings) return TranscriptsOnly(activity.backup, detailColor)
     Text(stringResource(R.string.backed_up_of, activity.backedUp, total), style = MaterialTheme.typography.titleMediumEmphasized)
     Text(
         when {
             !activity.backupEnabled -> stringResource(R.string.backup_is_off)
-            activity.notBackedUp == 0 -> stringResource(R.string.all_backed_up)
+            activity.notBackedUp == 0 && !(activity.backup.running && activity.backup.done < activity.backup.total) -> stringResource(R.string.all_backed_up)
             activity.backup.running -> stringResource(R.string.backing_up_now, activity.backup.done, activity.backup.total)
             else -> {
                 val waiting = pluralStringResource(R.plurals.waiting_for_backup, activity.notBackedUp, activity.notBackedUp)
@@ -202,6 +206,37 @@ fun BackupCount(activity: ActivityState, detailColor: Color = MaterialTheme.colo
                 }
                 if (reason == null) waiting else stringResource(reason, waiting)
             }
+        },
+        style = MaterialTheme.typography.bodyMedium, color = detailColor,
+    )
+}
+
+/** What came, or did not come, of looking for what is in Drive and not here. */
+@Composable
+fun restoreText(restore: RestoreState?): String = when {
+    restore == null -> stringResource(R.string.restore_detail)
+    restore.running && restore.total == 0 -> stringResource(R.string.restore_looking)
+    restore.running -> stringResource(R.string.restoring, restore.done, restore.total)
+    !restore.complete -> stringResource(R.string.restore_unfinished)
+    else -> buildList {
+        if (restore.restored > 0) add(pluralStringResource(R.plurals.restored, restore.restored, restore.restored))
+        if (restore.damaged > 0) add(pluralStringResource(R.plurals.restore_damaged, restore.damaged, restore.damaged))
+        if (restore.tooNew > 0) add(pluralStringResource(R.plurals.restore_too_new, restore.tooNew, restore.tooNew))
+        if (isEmpty()) add(stringResource(R.string.restore_nothing))
+    }.joinToString(" ")
+}
+
+/** How many calls have their audio in Drive says nothing here. */
+@Composable
+private fun TranscriptsOnly(backup: BackupState, detailColor: Color) {
+    val formats = rememberFormats()
+    val today = rememberToday()
+    Text(stringResource(R.string.backup_transcripts_only), style = MaterialTheme.typography.titleMediumEmphasized)
+    Text(
+        when {
+            backup.running && backup.total > 0 -> stringResource(R.string.backing_up_now, backup.done, backup.total)
+            else -> backup.lastSuccessAt?.let { stringResource(R.string.last_backup, formats.dateTime(it, today)) }
+                ?: stringResource(R.string.never_backed_up)
         },
         style = MaterialTheme.typography.bodyMedium, color = detailColor,
     )

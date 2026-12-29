@@ -66,29 +66,7 @@ internal class RoomRecordingRepository(
     override suspend fun setRemote(id: String, remote: RemoteCopy?) = dao.setRemote(id, remote?.toEntity())
 
     override suspend fun addFromCloud(recording: Recording) {
-        val name = PhoneNumbers.nameOrNull(recording.contactName)
-        // Written by any version of Parley, on any phone.
-        val number = recording.number?.let { PhoneNumbers(home.get()).renew(it) }
-        val added = dao.insert(
-            RecordingEntity(
-                id = recording.id,
-                startedAt = recording.startedAt.toEpochMilli(),
-                direction = recording.direction,
-                app = recording.app,
-                contactName = name,
-                number = number,
-                partyKey = number ?: name,
-                contactPinned = recording.contactPinned,
-                // The call log here may still tell a direction that was not known at the backup.
-                identified = (name != null || number != null) && recording.direction != Direction.UNKNOWN,
-                durationMs = recording.durationMs,
-                sizeBytes = recording.sizeBytes,
-                // Only the scan knows what is on this phone, and only a saved transcript makes a call transcribed.
-                localUri = null,
-                remote = recording.remote?.toEntity(),
-            ),
-        )
-        if (added) return
+        if (dao.insert(recording.toNewRow(home))) return
         recording.remote?.toEntity()?.let { dao.setRemoteIfNotLocal(recording.id, it.fileId, it.md5, it.sizeBytes, it.backedUpAt) }
     }
 
@@ -97,4 +75,28 @@ internal class RoomRecordingRepository(
     override suspend fun setTranscriptStatus(id: String, status: TranscriptStatus) = dao.setTranscriptStatus(id, status)
 
     override suspend fun resetInterrupted() = dao.resetInterrupted()
+}
+
+/** The row for a call that this phone knows only from Drive. */
+internal suspend fun Recording.toNewRow(home: HomeCountry): RecordingEntity {
+    val name = PhoneNumbers.nameOrNull(contactName)
+    // Written by any version of Parley, on any phone.
+    val number = number?.let { PhoneNumbers(home.get()).renew(it) }
+    return RecordingEntity(
+        id = id,
+        startedAt = startedAt.toEpochMilli(),
+        direction = direction,
+        app = app,
+        contactName = name,
+        number = number,
+        partyKey = number ?: name,
+        contactPinned = contactPinned,
+        // The call log here may still tell a direction that was not known at the backup.
+        identified = (name != null || number != null) && direction != Direction.UNKNOWN,
+        durationMs = durationMs,
+        sizeBytes = sizeBytes,
+        // Only the scan knows what is on this phone, and only a saved transcript makes a call transcribed.
+        localUri = null,
+        remote = remote?.toEntity(),
+    )
 }

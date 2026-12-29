@@ -10,9 +10,19 @@ import app.parley.core.ConnectStep
 import app.parley.core.RecordingRepository
 import app.parley.core.Settings
 import app.parley.core.SettingsRepository
+import app.parley.core.TranscriptRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -25,6 +35,7 @@ internal class DriveBackupController(
     private val store: DriveStore,
     private val status: BackupStatus,
     private val recordings: RecordingRepository,
+    private val transcripts: TranscriptRepository,
     private val settings: SettingsRepository,
     private val runner: BackupRunner,
     private val reconciler: Reconciler,
@@ -105,6 +116,20 @@ internal class DriveBackupController(
         }
     }
 
+    /** What the process ended too soon to schedule is found by the daily run. */
+    override suspend fun watchTranscripts() = settings.settings.map { it.backsUpTranscripts }.distinctUntilChanged().collectLatest { on ->
+        if (!on) return@collectLatest
+        // The file also says who the call was with.
+        val calls = recordings.library().map { items -> items.map { it.recording.run { listOf(id, contactName, number, durationMs, startedAt) } } }
+            .distinctUntilChanged().flowOn(Dispatchers.Default)
+        // What there is at first is not a change.
+        merge(transcripts.withWords().drop(1), calls.drop(1)).conflate().collect {
+            backUpNow()
+            // Several corrections in a row need not each have a run of their own.
+            delay(PAUSE_MS)
+        }
+    }
+
     private suspend fun stopWork() {
         schedule.cancel()
         store.update { it.copy(scheduledNetwork = null) }
@@ -115,13 +140,21 @@ internal class DriveBackupController(
     }
 
     override suspend fun reconcile(): Result<Unit> = try {
-        runner.alone { reconciler.reconcile() }
+        val problem = runner.alone {
+            // Remembered, so that the next run does what this one may not get to.
+            store.update { it.copy(restorePending = true) }
+            reconciler.reconcile()
+        }
         status.accountWorks()
+        if (problem != null) backUpNow()
         Result.success(Unit)
     } catch (e: IOException) {
         if (e is DriveException) status.report(e.problem)
+        backUpNow()
         Result.failure(e)
     }
 
     private fun Settings.network() = if (backupOnMeteredNetwork) NetworkType.CONNECTED else NetworkType.UNMETERED
+
+    private companion object { const val PAUSE_MS = 30_000L }
 }

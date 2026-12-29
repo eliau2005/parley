@@ -3,9 +3,11 @@ package app.parley
 import app.parley.activity.ActivityState
 import app.parley.activity.Batch
 import app.parley.background.NetworkStatus
+import app.parley.core.BackupContent
 import app.parley.core.BackupProblem
 import app.parley.core.BackupState
 import app.parley.core.ModelState
+import app.parley.core.RestoreState
 import app.parley.core.TranscriptionJob
 import app.parley.core.TranscriptionPhase
 import app.parley.core.TranscriptionState
@@ -44,7 +46,8 @@ class ActivityTest {
         )
         assertTrue(metered.backupWaits && metered.worthShowing)
         listOf(
-            metered.copy(notBackedUp = 0), metered.copy(backupEnabled = false), metered.copy(backupOnMetered = true),
+            metered.copy(notBackedUp = 0), metered.copy(backupEnabled = false), metered.copy(backupContent = BackupContent.TRANSCRIPTS),
+            metered.copy(backupOnMetered = true),
             metered.copy(network = NetworkStatus(online = true, metered = false)),
             metered.copy(network = NetworkStatus(online = false, metered = true)),
             metered.copy(batch = Batch().next(working("a", 0))), metered.copy(backup = BackupState(connected = true, running = true)),
@@ -56,6 +59,14 @@ class ActivityTest {
         assertFalse(ActivityState(model = ModelState.Missing).needsModel)
         assertTrue(ActivityState(model = ModelState.Missing, waitingForTranscript = 1).needsModel)
         assertFalse(ActivityState(model = ModelState.Missing, waitingForTranscript = 1, automatic = false).needsModel)
+    }
+
+    @Test fun `a restore is shown once there is something to restore`() {
+        fun during(restore: RestoreState?) = ActivityState(backupEnabled = true, backup = BackupState(connected = true, restore = restore))
+        listOf(null, RestoreState(running = true), RestoreState(done = 3, total = 3, complete = true)).forEach { assertFalse(during(it).worthShowing) }
+        val now = during(RestoreState(running = true, done = 1, total = 4))
+        assertTrue(now.worthShowing)
+        assertEquals(25, now.restorePercent)
     }
 
     @Test fun `backup percent includes files that are part-way`() {

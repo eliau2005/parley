@@ -9,6 +9,7 @@ import app.parley.core.RecordingRepository
 import app.parley.core.SettingsRepository
 import app.parley.core.Speaker
 import app.parley.core.TranscribeWhen
+import app.parley.core.Transcript
 import app.parley.core.TranscriptRepository
 import app.parley.core.TranscriptStatus
 import app.parley.core.TranscriptionFailure
@@ -290,9 +291,10 @@ internal class TranscriptionRunner(
     /** Has the user made corrections that this work was not told it may replace? */
     private suspend fun editsWin(id: String) = edits.now(id).let { it != null && it != queue.replaceableEdits(id) }
 
-    /** The call keeps the transcript that the user corrected. */
-    private suspend fun leaveAsEdited(request: Request): Outcome {
-        setStatus(request.recordingId, request.before)
+    /** The call keeps the transcript it has: the user corrected it, or it came from Drive. */
+    private suspend fun leaveAsIs(request: Request): Outcome {
+        edits.onSaved(request.recordingId)
+        setStatusBack(request)
         finished(request)
         return Outcome.Done
     }
@@ -345,7 +347,9 @@ internal class TranscriptionRunner(
             finished(request)
             return Outcome.Done
         }
-        if (editsWin(id)) return leaveAsEdited(request)
+        if (editsWin(id)) return leaveAsIs(request)
+        // Nothing here has saved a transcript since this was asked for, so one came from Drive.
+        if (recording.transcriptStatus == TranscriptStatus.DONE && !request.replaces) return leaveAsIs(request)
         if (recording.location == AudioLocation.MISSING) return giveUp(request, TranscriptionFailure.AUDIO)
 
         // What can be seen beforehand to lead nowhere is not begun, let alone downloaded.
@@ -383,6 +387,7 @@ internal class TranscriptionRunner(
         // Counted before it starts, so that a recording that kills the process is not tried for ever.
         queue.setAttempts(id, queue.attempts(id) + 1)
         _state.update { it.copy(failures = it.failures - id) }
+        val before = transcripts.get(id)
         setStatus(id, TranscriptStatus.RUNNING)
         try {
             // A saved part is progress: a long call may be interrupted any number of times.
@@ -396,7 +401,7 @@ internal class TranscriptionRunner(
             }
             unreachable -= id
             val job = currentCoroutineContext().job
-            if (!withContext(NonCancellable) { save(request, result, job) }) return leaveAsEdited(request)
+            if (!withContext(NonCancellable) { save(request, result, before, job) }) return leaveAsIs(request)
             // The phone has stepped in because nobody agreed to send this call from Drive. Waiting would not change that.
             if (request.engine == Engine.GEMINI && !mayAsk || refusedFromDrive(request)) {
                 fail(id, TranscriptionFailure.GEMINI_OTHER)
@@ -405,6 +410,12 @@ internal class TranscriptionRunner(
             }
             return afterSave(request, result.geminiFailure?.kind ?: Kind.MODEL_REFUSED.takeIf { refused } ?: Kind.DAY_QUOTA.takeIf { blocked != null })
         } catch (e: Throwable) {
+            // However this ended, the call has a transcript now that must not be made again.
+            if (withContext(NonCancellable) { runCatching { transcripts.get(id).isAnotherThan(before) }.getOrDefault(false) }) {
+                withContext(NonCancellable) { leaveAsIs(request) }
+                currentCoroutineContext().ensureActive()
+                return Outcome.Done
+            }
             currentCoroutineContext().job.let { if (it.isCancelled) withContext(NonCancellable) { putBack(request) } }
             currentCoroutineContext().ensureActive()
             // Only the kind of failure: messages may quote file names, which hold callers' names.
@@ -483,13 +494,16 @@ internal class TranscriptionRunner(
     /** The transcript could not be stored. */
     private class NotSaved(cause: Exception) : Exception(cause.javaClass.simpleName)
 
-    /** Returns false, and changes nothing, if the user has edited the old transcript since. */
-    private suspend fun save(request: Request, result: Transcribed, job: Job): Boolean = saves.withLock {
+    /** Returns false, and changes nothing, if the user has edited the old transcript since, or there is another than [before]. */
+    private suspend fun save(request: Request, result: Transcribed, before: Transcript?, job: Job): Boolean = saves.withLock {
         // The user has corrected this very call, or stopped it, since the work was done: it must not win over that.
         job.ensureActive()
         try {
-            if (editsWin(request.recordingId)) return false
-            transcripts.save(result.transcript)
+            val replaceable = queue.replaceableEdits(request.recordingId)
+            val saved = transcripts.save(result.transcript) { now ->
+                now.edits().let { it == null || it == replaceable } && !now.isAnotherThan(before)
+            }
+            if (!saved) return false
             edits.onSaved(request.recordingId)
             unwritten -= request.recordingId
             recordings.get(request.recordingId)?.let { queue.onSaved(it.id, it.transcriptStatus) }
@@ -535,7 +549,7 @@ internal class TranscriptionRunner(
     /** An up-to-date transcript stays as it was; without one the recording is marked as failed. */
     private suspend fun giveUp(request: Request, failure: TranscriptionFailure): Outcome {
         fail(request.recordingId, failure)
-        setStatus(request.recordingId, if (request.replaces) request.before else TranscriptStatus.FAILED)
+        setStatusBack(request, if (request.replaces) request.before else TranscriptStatus.FAILED)
         finished(request)
         return Outcome.Done
     }
@@ -544,6 +558,15 @@ internal class TranscriptionRunner(
         queue.remove(request)
         queue.clearAttempts(request.recordingId)
         scratch.clear(request.recordingId)
+    }
+
+    /**
+     * Nothing came of [request]. A call that has a transcript all the same, because it came from Drive meanwhile, stays DONE:
+     * otherwise it would be transcribed again.
+     */
+    suspend fun setStatusBack(request: Request, status: TranscriptStatus = request.before) {
+        val isDone = recordings.get(request.recordingId)?.transcriptStatus == TranscriptStatus.DONE
+        if (!isDone || request.replaces) setStatus(request.recordingId, status)
     }
 
     /** A status that cannot be written now is written later, so that no call is left looking as if it were being worked on. */

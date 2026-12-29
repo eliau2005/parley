@@ -55,8 +55,16 @@ interface TranscriptRepository {
     /**
      * Replaces any earlier transcript, updates the search index and marks the recording DONE (or NO_SPEECH when empty).
      * An empty transcript never replaces one that has text: the old one stays and the recording is DONE.
+     * [mayReplace] sees the present transcript in the same step as the change; when it says no, nothing is changed and the
+     * answer is false.
      */
-    suspend fun save(transcript: Transcript)
+    suspend fun save(transcript: Transcript, mayReplace: (Transcript?) -> Boolean = { true }): Boolean
+    /**
+     * Puts back a transcript made earlier, word for word: corrections stay corrections, and learned words are not applied to it
+     * again. [call] is added in the same step when the library does not have it, so that nothing can find it without its
+     * transcript. Changes nothing and returns false when the present transcript is not [replacing] any more.
+     */
+    suspend fun restore(call: Recording, transcript: Transcript, replacing: Transcript?): Boolean
     /** Renames speakers in one step; those not in [change] stay. Swapping is {ME: OTHER, OTHER: ME}. */
     suspend fun relabel(recordingId: String, change: Map<Speaker, Speaker>)
 
@@ -92,6 +100,10 @@ data class Occurrences(val places: Int, val calls: Int)
 
 enum class AppLanguage(val tag: String?) { SYSTEM(null), ENGLISH("en"), HEBREW("iw") }
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+/** What the backup to Drive puts there. */
+enum class BackupContent(val recordings: Boolean, val transcripts: Boolean) {
+    RECORDINGS(true, false), TRANSCRIPTS(false, true), BOTH(true, true)
+}
 enum class TranscribeWhen { AFTER_CALL, WHILE_CHARGING, MANUAL }
 
 /**
@@ -113,6 +125,8 @@ data class Settings(
     /** Off until the user turns it on; recommended in onboarding and settings. */
     val backupEnabled: Boolean = false,
     val backupOnMeteredNetwork: Boolean = false,
+    /** Transcripts go to Drive only once the user asks for it. */
+    val backupContent: BackupContent = BackupContent.RECORDINGS,
     /** Applies to new calls. Older recordings always wait for charging, unless asked for by hand. */
     val transcribeWhen: TranscribeWhen = TranscribeWhen.AFTER_CALL,
     /** Learn voices on this phone to tell who is speaking. Voiceprints never leave the phone. */
@@ -137,6 +151,9 @@ data class Settings(
     /** Read before. Nothing new is taken from them, but calls already in the library still have their audio there. */
     val earlierFolders: Set<RecordingsFolder> = emptySet(),
 ) {
+    val backsUpRecordings: Boolean get() = backupEnabled && backupContent.recordings
+    val backsUpTranscripts: Boolean get() = backupEnabled && backupContent.transcripts
+
     fun readingFrom(folder: RecordingsFolder) =
         copy(recordingsFolder = folder, earlierFolders = earlierFolders + recordingsFolder - folder)
 }

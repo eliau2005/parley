@@ -5,8 +5,10 @@ An Android app for reading, searching and keeping your recorded calls.
 - **Transcribes calls on the phone** in the languages you choose, today Hebrew, English or both, and shows who said what. No server,
   no account.
 - **Search** names, numbers and everything that was said. Tap a line to hear it.
-- **Backs up to your own Google Drive**, if you want, and can then free space on the phone: the call stays in the library
-  and plays from Drive. Nothing is ever deleted from the phone unless you ask for it in the Free up space screen.
+- **Backs up to your own Google Drive**, if you want: recordings, transcripts or both. It can then free space on the phone: a call
+  whose recording is backed up stays in the library and plays from Drive. Nothing is ever deleted from the phone unless you ask for it in the Free up space screen.
+- **Restores on a new or a second phone**: connect the same Google account, and the recordings and transcripts in Drive join the
+  library, with your corrections and who said what.
 - **Exports transcripts as JSON files**, if you want, to a folder on the phone where [other apps can use
   them](docs/TRANSCRIPT-FILES.md).
 - The app itself is in English and Hebrew. Android 13 or later, 64-bit ARM.
@@ -41,7 +43,7 @@ Everything stays on the phone except what you turn on:
 
 | What | Sent to | When |
 |---|---|---|
-| Recordings, with name, number and time | Your own Google Drive | Backup is on (off at first). Parley can see only files it made itself. |
+| Recordings, transcripts or both, with name, number and time | Your own Google Drive | Backup is on (off at first). Only recordings, until you choose otherwise. Parley can see only files it made itself. |
 | The audio of calls | Google Gemini, with your own key | Gemini is on (off at first). With a free key, Google may use it for training. Calls that are only in Drive need a second switch. |
 | Nothing about you; like any download, it shows your IP address | GitHub, Hugging Face | The speech models of your languages once, and a daily look for updates |
 

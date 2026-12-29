@@ -68,7 +68,7 @@ internal class Library(io: CoroutineContext) {
         override suspend fun set(country: String) { homeCountry = country }
     }
     val recordings = RoomRecordingRepository(db.recordings(), Scanner(db, phone, { settings }, home, { now }, io), home)
-    val transcripts = RoomTranscriptRepository(db)
+    val transcripts = RoomTranscriptRepository(db, home)
     val words = RoomWordRepository(db)
 
     suspend fun say(id: String, vararg lines: String) = transcripts.save(transcript(id, *lines))

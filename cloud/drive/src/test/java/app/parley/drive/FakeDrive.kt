@@ -44,6 +44,7 @@ internal class FakeDrive : Dispatcher() {
     @Volatile var validToken = "token-1"
 
     val recordings get() = files.filter { "parley_id" in it.props && !it.trashed }
+    val transcripts get() = files.filter { it.props["parley_type"] == "transcript" && !it.trashed }
     val folders get() = files.filter { it.type == DriveClient.FOLDER_TYPE }
     fun count(prefix: String) = requests.count { it.startsWith(prefix) }
 
@@ -60,6 +61,7 @@ internal class FakeDrive : Dispatcher() {
         return when {
             path == "/drive/v3/about" -> ok("""{"user":{"emailAddress":"$email"}}""")
             path == "/upload/drive/v3/files" -> start(request)
+            path.startsWith("/upload/drive/v3/files/") -> replace(request, files.firstOrNull { it.id == path.substringAfterLast('/') })
             path == "/drive/v3/files" && request.method == "GET" -> search(request)
             path == "/drive/v3/files" -> {
                 val meta = json.decodeFromString(NewFile.serializer(), request.body!!.utf8())
@@ -75,6 +77,14 @@ internal class FakeDrive : Dispatcher() {
         request.url.queryParameter("alt") == "media" -> media(request, file)
         checksumDelay > 0 -> { checksumDelay--; ok(describe(file).replace("md5Checksum", "notYet")) }
         else -> ok(describe(file))
+    }
+
+    private fun replace(request: RecordedRequest, file: Stored?): MockResponse {
+        if (file == null) return error(404, "notFound")
+        file.bytes = request.body!!.toByteArray()
+        file.size = file.bytes.size.toLong()
+        file.md5 = md5(file.bytes)
+        return ok("""{"id":"${file.id}"}""")
     }
 
     private fun media(request: RecordedRequest, file: Stored): MockResponse {
@@ -121,7 +131,7 @@ internal class FakeDrive : Dispatcher() {
     }
 
     private fun store(meta: NewFile, bytes: ByteArray) =
-        Stored("f${++nextId}", meta.name, meta.mimeType, bytes, meta.appProperties, meta.parents).also { files += it }
+        Stored("f${++nextId}", meta.name, meta.mimeType, bytes, meta.appProperties, meta.parents, created = START.plusSeconds(nextId.toLong()).toString()).also { files += it }
 
     private fun describe(f: Stored): String {
         val props = f.props.entries.joinToString(",") { (k, v) -> "${Json.encodeToString(k)}:${Json.encodeToString(v)}" }

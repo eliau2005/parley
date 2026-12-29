@@ -44,6 +44,7 @@ class FakeBackup : BackupController {
     override suspend fun disconnect() { state.value = BackupState() }
     override fun backUpNow() { runs++ }
     override suspend fun reschedule() = Unit
+    override suspend fun watchTranscripts() = Unit
     override suspend fun folderIntent(): Intent? = null
     override suspend fun reconcile(): Result<Unit> {
         reconciled++

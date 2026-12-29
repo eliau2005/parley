@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.parley.core.BackupContent
 import app.parley.core.RecordingsFolder
 import app.parley.core.Settings
 import app.parley.core.SettingsRepository
@@ -25,6 +26,7 @@ private val THEME = stringPreferencesKey("theme")
 private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
 private val BACKUP_ENABLED = booleanPreferencesKey("backup_enabled")
 private val BACKUP_ON_METERED = booleanPreferencesKey("backup_on_metered")
+private val BACKUP_CONTENT = stringPreferencesKey("backup_content")
 private val TRANSCRIBE_WHEN = stringPreferencesKey("transcribe_when")
 private val VOICE_RECOGNITION = booleanPreferencesKey("voice_recognition")
 private val GEMINI_ENABLED = booleanPreferencesKey("gemini_enabled")
@@ -61,6 +63,7 @@ private fun read(p: Preferences): Settings {
         dynamicColor = p[DYNAMIC_COLOR] ?: default.dynamicColor,
         backupEnabled = p[BACKUP_ENABLED] ?: default.backupEnabled,
         backupOnMeteredNetwork = p[BACKUP_ON_METERED] ?: default.backupOnMeteredNetwork,
+        backupContent = BackupContent.entries.find { it.name == p[BACKUP_CONTENT] } ?: default.backupContent,
         transcribeWhen = TranscribeWhen.entries.find { it.name == p[TRANSCRIBE_WHEN] } ?: default.transcribeWhen,
         voiceRecognition = p[VOICE_RECOGNITION] ?: default.voiceRecognition,
         callLanguages = p[CALL_LANGUAGES] ?: if (p[ONBOARDING_DONE] == true) BEFORE_THE_CHOICE else default.callLanguages,
@@ -80,6 +83,7 @@ private fun MutablePreferences.write(s: Settings) {
     this[DYNAMIC_COLOR] = s.dynamicColor
     this[BACKUP_ENABLED] = s.backupEnabled
     this[BACKUP_ON_METERED] = s.backupOnMeteredNetwork
+    this[BACKUP_CONTENT] = s.backupContent.name
     this[TRANSCRIBE_WHEN] = s.transcribeWhen.name
     this[VOICE_RECOGNITION] = s.voiceRecognition
     if (s.callLanguages.isEmpty()) remove(CALL_LANGUAGES) else this[CALL_LANGUAGES] = s.callLanguages

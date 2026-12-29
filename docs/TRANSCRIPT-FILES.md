@@ -4,6 +4,10 @@ Parley can write a transcript as a JSON file: by hand from the menu of a call (*
 every transcription, into a folder the user chooses (Settings, **Export transcripts automatically**, off at first). This
 page describes the files, so that another app can rely on them.
 
+The backup to Google Drive writes the same format when the user chose to back up transcripts. There the name is that of the
+recording's copy in Drive, followed by `.parley.json`. Parley reads those files back on another phone, or after it was installed
+again: [Restoring from Drive](#restoring-from-drive).
+
 ## Example
 `20261224_143205_in_whatsapp.ogg.parley.json`, UTF-8:
 ```json
@@ -29,14 +33,15 @@ page describes the files, so that another app can rely on them.
     "edited": true,
     "segments": [
       { "speaker": "other", "startMs": 800, "endMs": 2410, "text": "היי, מה נשמע?" },
-      { "speaker": "me", "startMs": 2900, "endMs": 4000, "text": "הכול טוב." }
+      { "speaker": "me", "startMs": 2900, "endMs": 4000, "text": "הכול טוב.", "original": "הכול טור." }
     ]
   }
 }
 ```
 
 ## Fields
-Every field is always there. Only `name` and `number` can be `null`: the other party is not known, or only in part.
+Every field is always there, except `original`. Only `name` and `number` can be `null`: the other party is not known, or only in
+part.
 
 | Field | Meaning |
 |---|---|
@@ -57,6 +62,7 @@ Every field is always there. Only `name` and `number` can be `null`: the other p
 | `segments[].speaker` | See below |
 | `segments[].startMs`, `endMs` | Milliseconds from the start of the recording. Segments can overlap when both sides speak |
 | `segments[].text` | The text as Parley shows it, with the user's corrections |
+| `segments[].original` | Only in a line that the user corrected: what the engine wrote there. Files written before this field was added do not have it, also where `edited` is `true` |
 
 Speakers:
 - `me`: the owner of the phone. `other`: the other party.
@@ -72,9 +78,20 @@ Speakers:
   there can be no file. In the rare folder whose app cannot rename, the file is written in place; if it is not valid
   JSON, read it again a little later.
 - A call in which nothing was said gets no file.
-- Parley does not read the files back, and changes made to them are lost when it writes them again.
+- Parley does not read the files in this folder back, and changes made to them are lost when it writes them again.
 - Parley never removes a file, except to put a newer one in its place. A file that you delete comes back only when its
   transcript changes, when the folder itself was gone for a while, or when export is turned off and on again.
+
+## Restoring from Drive
+Only the files that Parley's own backup made in Drive are read, and they are held to the rules for every reader:
+- A higher `version`, or an `engine` that this Parley does not know, needs a newer Parley. The file is left exactly as it is, and
+  no other is made beside it.
+- A file that is not whole, or is about another call than Drive says, is left as it is too. If the phone has a transcript of that
+  call, it goes into a new file.
+- Unknown fields are ignored. An unknown `app` or `direction` reads as `other` or `unknown`, an unknown `speaker` as `unknown`.
+- Where `edited` is `true` and no line has `original`, every line counts as corrected, so that nothing automatic replaces the text.
+
+Which version stays when the phone and Drive have different ones is in [the architecture](ARCHITECTURE.md#transcripts-in-drive).
 
 ## What may change
 Within one `version`, fields are only added, and `direction`, `app`, `engine` and `speaker` can get new values. **Ignore fields you do not

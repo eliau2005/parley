@@ -8,6 +8,9 @@ import java.util.concurrent.ConcurrentHashMap
 internal fun Transcript?.edits(): String? = this?.turns?.filter { it.original != null }?.ifEmpty { null }
     ?.joinToString("\u0000") { "${it.startMs} ${it.text}" }?.let { sha256(it.toByteArray()) }
 
+/** Was it made at another time? Correcting a transcript or naming its speakers leaves it the same one. */
+internal fun Transcript?.isAnotherThan(other: Transcript?): Boolean = this?.createdAt != other?.createdAt || this?.engine != other?.engine
+
 /** Which calls the user has corrected by hand. Nothing automatic may replace those. */
 internal class HandEdits(private val transcripts: TranscriptRepository) {
     /** Where there is no transcript there is nothing to correct, and looking again at each of a long backlog would be slow. */

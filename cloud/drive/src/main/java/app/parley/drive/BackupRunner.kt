@@ -2,13 +2,14 @@ package app.parley.drive
 
 import app.parley.core.BackupProblem
 import app.parley.core.RecordingRepository
+import app.parley.core.Settings
 import app.parley.core.SettingsRepository
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.time.Instant
 
-/** One backup run: uploads what is waiting, one recording at a time. */
+/** One backup run: uploads what is waiting of what the user chose, one file at a time. */
 internal class BackupRunner(
     private val recordings: RecordingRepository,
     private val settings: SettingsRepository,
@@ -17,6 +18,7 @@ internal class BackupRunner(
     private val status: BackupStatus,
     private val uploader: Uploader,
     private val reconciler: Reconciler,
+    private val transcripts: TranscriptBackup,
     private val now: () -> Instant = Instant::now,
 ) {
     enum class Outcome { FINISHED, TRY_AGAIN }
@@ -31,11 +33,15 @@ internal class BackupRunner(
         if (!mayRun()) return Outcome.FINISHED
         status.update { it.copy(running = true, uploads = emptyMap(), done = 0, total = 0) }
         try {
-            if (reconcileFirst) {
-                reconciler.reconcile()
+            var ofRestore: BackupProblem? = null
+            if (reconcileFirst || store.memory.restorePending) {
+                ofRestore = reconciler.reconcile { !isStopped() && mayRun() }
                 status.accountWorks()
             }
-            val problem = uploadAll(isStopped)
+            val folders = DriveFolders(client, store)
+            // First, because they are small: recordings can take hours, or fill the Drive.
+            val ofTranscripts = transcripts.run(folders) { !isStopped() && mayRun { it.backsUpTranscripts } }
+            val problem = uploadRecordings(folders, isStopped) ?: ofTranscripts ?: ofRestore
             if (problem != null) {
                 status.report(problem)
             } else if (!isStopped() && !status.needsAccount) {
@@ -53,17 +59,17 @@ internal class BackupRunner(
     }
 
     /** Returns the last problem that concerned a single recording. One that concerns them all is thrown. */
-    private suspend fun uploadAll(isStopped: () -> Boolean): BackupProblem? {
-        val folders = DriveFolders(client, store)
+    private suspend fun uploadRecordings(folders: DriveFolders, isStopped: () -> Boolean): BackupProblem? {
+        val before = status.state.value.total
         val tried = mutableSetOf<String>()
         var problem: BackupProblem? = null
-        while (true) {
+        while (mayRun { it.backsUpRecordings }) {
             // Read again after each round, for calls recorded meanwhile.
             val waiting = recordings.pendingBackup().filter { it.id !in tried }
             if (waiting.isEmpty()) return problem
-            status.update { it.copy(total = tried.size + waiting.size) }
+            status.update { it.copy(total = before + tried.size + waiting.size) }
             for (r in waiting) {
-                if (isStopped() || !mayRun()) return problem
+                if (isStopped() || !mayRun { it.backsUpRecordings }) return problem
                 tried += r.id
                 try {
                     status.update { it.copy(uploads = mapOf(r.id to 0)) }
@@ -80,9 +86,11 @@ internal class BackupRunner(
                 }
             }
         }
+        return problem
     }
 
-    private suspend fun mayRun() = store.memory.connected && settings.current().backupEnabled
+    private suspend fun mayRun(wanted: (Settings) -> Boolean = { it.backupEnabled }) =
+        store.memory.connected && wanted(settings.current())
 
     // Trying again by itself helps only where nothing is asked of the user.
     private fun outcome(problem: BackupProblem?) = when (problem) {

@@ -12,6 +12,13 @@ import java.io.FileNotFoundException
 @Serializable
 internal data class UploadSession(val uri: String, val md5: String, val size: Long)
 
+/**
+ * The version of a transcript's file that this phone last read or wrote, and what the phone would have written at that
+ * moment. The two can differ: each phone has its own name for a contact.
+ */
+@Serializable
+internal data class KnownTranscript(val fileId: String, val driveMd5: String, val phoneMd5: String)
+
 @Serializable
 internal data class DriveMemory(
     val connected: Boolean = false,
@@ -23,6 +30,10 @@ internal data class DriveMemory(
     val folders: Map<String, String> = emptyMap(),
     /** Recording id -> its unfinished upload. */
     val sessions: Map<String, UploadSession> = emptyMap(),
+    /** Recording id -> the file of its transcript in the Drive of [copiesAccount]. Outlives disconnecting. */
+    val transcripts: Map<String, KnownTranscript> = emptyMap(),
+    /** Since the account was connected, not everything in Drive has been brought here yet. */
+    val restorePending: Boolean = false,
     /** Whose Drive the catalogue's copies are in, except those in [otherCopies]. Outlives disconnecting. */
     val copiesAccount: String? = null,
     /** Copies in the Drives of accounts used before: e-mail -> file ids. The present account cannot see these. */
@@ -33,15 +44,17 @@ internal data class DriveMemory(
     /** False for a copy in another account's Drive, about which the present account can say nothing. */
     fun canJudge(fileId: String) = otherCopies.values.none { fileId in it }
 
-    fun disconnected() = DriveMemory(copiesAccount = copiesAccount, otherCopies = otherCopies)
+    fun disconnected() = DriveMemory(copiesAccount = copiesAccount, otherCopies = otherCopies, transcripts = transcripts)
 
     /** [known] are the file ids of all copies in the catalogue. */
     fun connectedTo(email: String, known: Set<String>): DriveMemory {
         val before = copiesAccount
-        if (before == null || before == email) return copy(connected = true, accountEmail = email, copiesAccount = email)
-        // Folders and unfinished uploads belong to the account they were made in.
+        if (before == null || before == email) {
+            return copy(connected = true, accountEmail = email, copiesAccount = email, restorePending = true)
+        }
+        // Folders, transcripts and unfinished uploads belong to the account they were made in.
         return DriveMemory(
-            connected = true, accountEmail = email, copiesAccount = email,
+            connected = true, accountEmail = email, copiesAccount = email, restorePending = true,
             otherCopies = otherCopies - email + (before to known.filterTo(mutableSetOf(), ::canJudge)),
         )
     }
