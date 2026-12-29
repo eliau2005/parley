@@ -166,6 +166,19 @@ class TranscriptRestoreTest {
         assertEquals("and they do not fight over the file", 0, drive.count("PATCH"))
     }
 
+    @Test fun `made again on both phones, the later one counts`() = runBlocking {
+        for ((here, there) in listOf(1L to 2L, 2L to 1L)) {
+            val id = "call-$here.ogg"
+            val file = inDrive(transcript(id, "heard"))
+            bench.reconciler.reconcile()
+            save(transcript(id, "ours", at = later.plusSeconds(here)))
+            file.become(transcript(id, "theirs", at = later.plusSeconds(there)))
+            bench.run()
+            val expected = if (here > there) "ours" else "theirs"
+            assertEquals(expected to expected, phone.text(id) to file.text())
+        }
+    }
+
     @Test fun `a file changed since the list was made is read before it is replaced`() = runBlocking {
         val file = inDrive(transcript("a.ogg", "heard"))
         bench.reconciler.reconcile()
