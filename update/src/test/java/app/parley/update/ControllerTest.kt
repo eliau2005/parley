@@ -113,6 +113,19 @@ class ControllerTest {
         assertEquals(1, server.requestCount)
     }
 
+    @Test fun `opening Parley asks at most once an hour, and not when that is turned off`() = runBlocking {
+        settings.update { it.copy(checkForUpdates = false) }
+        controller.opened()
+        assertEquals(0, server.requestCount)
+        settings.update { it.copy(checkForUpdates = true) }
+        release()
+        controller.opened()
+        controller.opened()
+        assertEquals(1, server.requestCount)
+        assertEquals("0.2.0", controller.state.value.update?.version)
+        assertEquals(NetworkType.UNMETERED, work(UpdateSchedule.DOWNLOAD)?.constraints?.requiredNetworkType)
+    }
+
     @Test fun `mobile data only when asked for`() = runBlocking {
         release()
         controller.checkNow()
@@ -156,6 +169,7 @@ class ControllerTest {
     @Test fun `does nothing when a store updates Parley`() = runBlocking {
         make(supported = false)
         controller.checkNow()
+        controller.opened()
         controller.reschedule()
         controller.download(true)
         assertEquals(InstallStep.Failed, controller.install())

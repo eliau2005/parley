@@ -1,5 +1,6 @@
 package app.parley.updates
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,11 +11,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,8 +35,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -49,7 +55,9 @@ import app.parley.ui.common.GroupScope
 import app.parley.ui.common.HeroIcon
 import app.parley.ui.common.HeroShapes
 import app.parley.ui.common.MainButton
+import app.parley.ui.common.NEWS_CHANNEL
 import app.parley.ui.common.QuietButton
+import app.parley.ui.common.SOURCE_PAGE
 import app.parley.ui.common.TonalButton
 import app.parley.ui.common.WaveBar
 import app.parley.ui.common.ltr
@@ -58,31 +66,60 @@ import app.parley.ui.common.rememberToday
 import app.parley.ui.theme.group
 
 data class UpdateActions(
-    val install: () -> Unit = {}, val openNotes: () -> Unit = {}, val dismiss: () -> Unit = {},
+    val install: () -> Unit = {}, val openNotes: () -> Unit = {}, val close: () -> Unit = {},
+    val mute: (Boolean) -> Unit = {},
     val checkNow: () -> Unit = {}, val setAutomatic: (Boolean) -> Unit = {},
 )
 
-/** One quiet card above the calls. It scrolls away with them, and closing it is final for this version. */
+/**
+ * Floats over the library while there is a newer version: how to get it, where new versions are announced, and a request for a
+ * star. Scrolls where the screen is too low for it.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun UpdateCard(state: UpdateUiState, update: AppUpdate, actions: UpdateActions) = Surface(
-    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-    shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.group,
-) {
-    Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            HeroIcon(Icons.Outlined.SystemUpdate, HeroShapes.softCookie, size = 40.dp)
-            Text(stringResource(R.string.update_ready, ltr(update.version)), Modifier.weight(1f).padding(vertical = 8.dp),
-                style = MaterialTheme.typography.titleMediumEmphasized)
-            IconButton(actions.dismiss, IconButtonDefaults.shapes()) {
-                Icon(Icons.Outlined.Close, stringResource(R.string.update_dismiss))
+fun UpdateBanner(state: UpdateUiState, update: AppUpdate, actions: UpdateActions) {
+    val links = LocalUriHandler.current
+    Surface(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp,
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
+            Row(Modifier.padding(start = 16.dp, end = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                HeroIcon(Icons.Outlined.SystemUpdate, HeroShapes.softCookie, size = 40.dp)
+                Text(
+                    stringResource(R.string.update_out, ltr(update.version)),
+                    Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading(); liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                )
+                IconButton(actions.close, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.Outlined.Close, stringResource(R.string.update_dismiss))
+                }
             }
-        }
-        FlowRow(Modifier.padding(end = 12.dp), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            InstallButton(state, actions.install) { click, enabled, label -> TonalButton(click, enabled = enabled) { Text(label) } }
-            QuietButton(actions.openNotes) { Text(stringResource(R.string.update_notes)) }
+            FlowRow(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                // What is not downloaded yet is downloaded from the sheet, which also says how large it is.
+                if (state.ready) {
+                    InstallButton(state, actions.install) { click, enabled, label -> TonalButton(click, enabled = enabled) { Text(label) } }
+                    QuietButton(actions.openNotes) { Text(stringResource(R.string.update_notes)) }
+                } else TonalButton(actions.openNotes) { Text(stringResource(R.string.update_install)) }
+                QuietButton({ links.openUri(NEWS_CHANNEL) }) { Text(stringResource(R.string.update_channel)) }
+            }
+            BannerLine(
+                Modifier.clickable(role = Role.Button) { links.openUri(SOURCE_PAGE) }, stringResource(R.string.update_star),
+            ) { Icon(Icons.Outlined.StarOutline, null, tint = MaterialTheme.colorScheme.primary) }
+            BannerLine(
+                Modifier.toggleable(state.muted, role = Role.Checkbox, onValueChange = actions.mute), stringResource(R.string.update_mute),
+            ) { Checkbox(state.muted, onCheckedChange = null) }
         }
     }
+}
+
+@Composable
+private fun BannerLine(action: Modifier, text: String, start: @Composable () -> Unit) = Row(
+    Modifier.fillMaxWidth().then(action).heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 8.dp),
+    Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+) {
+    start()
+    Text(text, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable

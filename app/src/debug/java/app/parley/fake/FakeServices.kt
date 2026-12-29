@@ -148,6 +148,7 @@ class FakeUpdates : UpdateController {
     /** Set to hold [install] or [checkNow] while it "works". */
     var gate: CompletableDeferred<Unit>? = null
     var checks = 0
+    var opens = 0
     var installs = 0
     var reschedules = 0
     val downloads = mutableListOf<Boolean>()
@@ -158,6 +159,7 @@ class FakeUpdates : UpdateController {
         gate?.await()
         state.update { it.copy(checking = false, lastCheckedAt = Instant.now()) }
     }
+    override suspend fun opened() { opens++ }
     override fun download(allowMetered: Boolean) { downloads += allowMetered }
     override suspend fun install(): InstallStep {
         installs++

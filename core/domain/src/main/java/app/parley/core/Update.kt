@@ -46,6 +46,8 @@ interface UpdateController {
     val state: StateFlow<UpdateState>
     /** Asked for by hand: looks now, whatever the settings say. */
     suspend fun checkNow()
+    /** Parley was opened: looks too, unless the settings say not to or the last look was within the hour. */
+    suspend fun opened()
     /** Downloads the known update now, or once there is an unmetered network. */
     fun download(allowMetered: Boolean)
     suspend fun install(): InstallStep

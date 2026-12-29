@@ -170,7 +170,7 @@ data class Settings(
     val geminiFromDrive: Boolean = false,
     /** The one Gemini model to use, or null for Parley's own choice among those it was tested with. */
     val geminiModel: String? = null,
-    /** Ask GitHub once a day for a newer Parley. */
+    /** Ask GitHub for a newer Parley, when Parley opens and once a day, and say so when there is one. */
     val checkForUpdates: Boolean = true,
     /** The folder, as a content:// tree URI, where every transcript is also kept as a JSON file. Null: off, as it is at first. */
     val exportFolder: String? = null,

@@ -1,5 +1,6 @@
 package app.parley.updates
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.parley.AppGraph
@@ -8,10 +9,12 @@ import app.parley.core.InstallStep
 import app.parley.core.UpdateProblem
 import app.parley.core.UpdateStage
 import app.parley.core.UpdateState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -19,7 +22,10 @@ import kotlinx.coroutines.launch
 data class UpdateUiState(
     val now: UpdateState = UpdateState(),
     val automatic: Boolean = true,
-    val dismissed: String? = null,
+    /** The banner was closed, until Parley is opened again. */
+    val closed: Boolean = false,
+    /** "Don't show this again" was ticked in the banner that is still open, so that it can be taken back. */
+    val muted: Boolean = false,
     /** Between the user's tap and Android's question; copying the file takes a moment. */
     val installing: Boolean = false,
     /** "Download now" was tapped, and nothing has happened since: there may be no connection. */
@@ -32,25 +38,30 @@ data class UpdateUiState(
     val supported get() = now.supported
     val ready get() = now.stage == UpdateStage.READY
 
-    /** The update that the library should mention, if any. */
-    val forCard: AppUpdate? get() = now.update?.takeIf { supported && ready && it.version != dismissed }
+    /** The update that the banner in the library is about, if any. */
+    val forBanner: AppUpdate? get() = now.update?.takeIf { supported && !closed && (automatic || muted) }
 
     /** True only when the file really will come without another tap. */
     val downloadsByItself get() = automatic && now.stage == UpdateStage.AVAILABLE && now.problem == null
 }
 
+/** Away for less than this, such as in Telegram or in Android's settings, is not opening Parley again. */
+private const val STILL_OPEN_MS = 10 * 60_000L
+
 /** [UpdateController.install][app.parley.core.UpdateController.install] is reached only from [install], a tap on "Update". */
-class UpdateViewModel(private val graph: AppGraph) : ViewModel() {
+class UpdateViewModel(private val graph: AppGraph, private val clock: () -> Long = SystemClock::elapsedRealtime) : ViewModel() {
     private data class Local(
-        val dismissed: String?, val installing: Boolean = false, val askedAt: UpdateState? = null,
+        val closed: Boolean = false, val muted: Boolean = false, val installing: Boolean = false, val askedAt: UpdateState? = null,
         val step: InstallStep? = null, val failure: UpdateProblem? = null,
     )
 
     private val updates = graph.updates
-    private val local = MutableStateFlow(Local(graph.hints.dismissedUpdate))
+    private val local = MutableStateFlow(Local())
+    private var looking: Job? = null
+    private var leftAt: Long? = null
 
     val state: StateFlow<UpdateUiState> = combine(updates.state, graph.settings.settings, local) { now, settings, local ->
-        UpdateUiState(now, settings.checkForUpdates, local.dismissed, local.installing, local.askedAt == now, local.step, local.failure)
+        UpdateUiState(now, settings.checkForUpdates, local.closed, local.muted, local.installing, local.askedAt == now, local.step, local.failure)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UpdateUiState())
 
     fun checkNow() { viewModelScope.launch { updates.checkNow() } }
@@ -86,10 +97,27 @@ class UpdateViewModel(private val graph: AppGraph) : ViewModel() {
     fun failureSaid() = local.update { it.copy(failure = null) }
     fun couldNotOpen() = local.update { it.copy(failure = UpdateProblem.OTHER) }
 
-    /** For this version only. */
-    fun dismiss() {
-        val version = updates.state.value.update?.version ?: return
-        graph.hints.dismissedUpdate = version
-        local.update { it.copy(dismissed = version) }
+    /** Parley came to the front. The banner may show itself again, and GitHub is asked as soon as there is a connection. */
+    fun opened() {
+        if (leftAt?.let { clock() - it < STILL_OPEN_MS } != true) local.update { it.copy(closed = false, muted = false) }
+        looking?.cancel()
+        looking = viewModelScope.launch {
+            graph.network.status.first { it.online }
+            updates.opened()
+        }
+    }
+
+    fun left() {
+        leftAt = clock()
+        looking?.cancel()
+    }
+
+    /** Until Parley is opened the next time. */
+    fun closeBanner() = local.update { it.copy(closed = true) }
+
+    /** The same as the switch in Settings, which is where it can be turned on again. */
+    fun mute(on: Boolean) {
+        local.update { it.copy(muted = on) }
+        setAutomatic(!on)
     }
 }

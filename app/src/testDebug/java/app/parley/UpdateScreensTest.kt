@@ -36,7 +36,7 @@ class UpdateScreensTest {
     private val started get() = shadowOf(compose.activity).nextStartedActivityForResult?.intent
 
     private fun text(id: Int, vararg arguments: Any) = compose.activity.getString(id, *arguments)
-    private val ready get() = text(R.string.update_ready, ltr("0.2.0"))
+    private val ready get() = text(R.string.update_out, ltr("0.2.0"))
     private fun shown(text: String) =
         compose.onAllNodes(hasText(text) or hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty()
     private fun waitFor(text: String) = compose.waitUntil(5_000) { shown(text) }
@@ -58,7 +58,7 @@ class UpdateScreensTest {
         compose.onNodeWithText(text(R.string.about_title)).performScrollTo()
     }
 
-    @Test fun `the card asks Android's question only after a tap`() {
+    @Test fun `the banner asks Android's question only after a tap`() {
         graph.updates.step = InstallStep.Confirm(Intent("confirm"))
         offer()
         waitFor(ready)
@@ -89,7 +89,7 @@ class UpdateScreensTest {
         assertEquals("confirm", started?.action)
     }
 
-    @Test fun `a problem that needs the user comes first, and a closed card is gone`() {
+    @Test fun `a problem that needs the user comes first, and a closed banner is gone`() {
         graph.backup.state.update { it.copy(problem = BackupProblem.NEEDS_SIGN_IN) }
         offer()
         waitFor(text(R.string.sign_in))
@@ -98,7 +98,23 @@ class UpdateScreensTest {
         waitFor(ready)
         compose.onNodeWithContentDescription(text(R.string.update_dismiss)).performClick()
         compose.waitUntil(5_000) { !shown(ready) }
-        assertEquals("0.2.0", graph.hints.dismissedUpdate)
+    }
+
+    @Test fun `the banner leads to the channel and to GitHub, and its checkbox to no banner`() {
+        offer(UpdateStage.AVAILABLE)
+        waitFor(ready)
+        fun opened() = shadowOf(compose.activity).nextStartedActivity?.dataString
+        tap(R.string.update_channel)
+        assertEquals("https://t.me/ParleyAndroid", opened())
+        tap(R.string.update_star)
+        assertEquals("https://github.com/eliau2005/parley", opened())
+        tap(R.string.update_mute)
+        compose.waitForIdle()
+        assertEquals(false, graph.settings.settings.value.checkForUpdates)
+        assertEquals("it can still be taken back", true, shown(ready))
+        tap(R.string.update_install)
+        waitFor(text(R.string.update_download_now))
+        assertEquals("not without another tap", emptyList<Boolean>(), graph.updates.downloads)
     }
 
     @Test fun `settings check now and show what came of it`() {

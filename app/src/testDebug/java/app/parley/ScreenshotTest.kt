@@ -198,7 +198,7 @@ class ScreenshotTest(private val variant: Variant) {
         graph.updates.state.update { it.copy(update = newVersion, stage = UpdateStage.READY) }
         graph.updates.step = InstallStep.NeedsPermission(Intent())
         show { ParleyNav() }
-        shoot("update-card")
+        shoot("update-banner")
         compose.onNodeWithText(text(R.string.update_notes)).performClick()
         shoot("update-sheet-ready")
         compose.onAllNodesWithText(text(R.string.update_install)).onLast().performScrollTo().performClick()

@@ -26,6 +26,10 @@ internal class GitHubUpdateController(
         if (updater.wantsDownload) schedule.download(NetworkType.UNMETERED, ExistingWorkPolicy.KEEP)
     }
 
+    override suspend fun opened() {
+        if (settings.current().checkForUpdates && !updater.checkedWithin(FRESH)) checkNow()
+    }
+
     override fun download(allowMetered: Boolean) {
         if (!state.value.supported || state.value.update == null) return
         schedule.download(if (allowMetered) NetworkType.CONNECTED else NetworkType.UNMETERED, ExistingWorkPolicy.REPLACE)

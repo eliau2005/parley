@@ -14,6 +14,7 @@ class StoreUpdates(private val context: Context, @Suppress("UNUSED_PARAMETER") s
     val controller: UpdateController = object : UpdateController {
         override val state = MutableStateFlow(UpdateState(supported = false))
         override suspend fun checkNow() = Unit
+        override suspend fun opened() = Unit
         override fun download(allowMetered: Boolean) = Unit
         override suspend fun install() = InstallStep.Failed
         /** Runs at app start. The names are those of `UpdateSchedule`, left behind when this replaced the GitHub build. */

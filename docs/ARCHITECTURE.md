@@ -23,6 +23,7 @@ the recorder of Samsung or vivo phones; [their folders and file names](RECORDERS
    nothing. Calls go there without a tap for each only after the user has chosen which, and agreed again.
 7. An update is installed only by the user's tap, and Android asks again. Nothing is offered that is not newer, signed
    like the installed app and identical to what GitHub published. The check sends nothing about the user.
+   Turning it off, in Settings or in the banner that shows a new version, also ends the banner.
 8. English is the source language (`values/`), and every translation is complete. Hebrew (`values-iw/`) is right-to-left.
 
 ## Modules
