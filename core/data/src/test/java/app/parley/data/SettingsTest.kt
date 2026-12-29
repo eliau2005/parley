@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.parley.core.BackupContent
 import app.parley.core.RecordingsFolder
 import app.parley.core.Settings
 import app.parley.core.ThemeMode
@@ -25,7 +26,7 @@ class SettingsTest {
         assertEquals(Settings(), settings.current())
         val changed = Settings(
             onboardingDone = true, theme = ThemeMode.DARK, dynamicColor = true, backupEnabled = true,
-            backupOnMeteredNetwork = true, transcribeWhen = TranscribeWhen.MANUAL, voiceRecognition = false,
+            backupOnMeteredNetwork = true, backupContent = BackupContent.BOTH, transcribeWhen = TranscribeWhen.MANUAL, voiceRecognition = false,
             geminiEnabled = true, geminiFromDrive = true, geminiModel = "gemini-9-flash", checkForUpdates = false,
             exportFolder = "content://tree/primary%3AParley",
             recordingsFolder = RecordingsFolder("Music/Calls: mine", "1a2b-3c4d"),

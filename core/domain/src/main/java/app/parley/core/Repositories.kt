@@ -92,6 +92,10 @@ data class Occurrences(val places: Int, val calls: Int)
 
 enum class AppLanguage(val tag: String?) { SYSTEM(null), ENGLISH("en"), HEBREW("iw") }
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+/** What the backup to Drive puts there. */
+enum class BackupContent(val recordings: Boolean, val transcripts: Boolean) {
+    RECORDINGS(true, false), TRANSCRIPTS(false, true), BOTH(true, true)
+}
 enum class TranscribeWhen { AFTER_CALL, WHILE_CHARGING, MANUAL }
 
 /**
@@ -113,6 +117,8 @@ data class Settings(
     /** Off until the user turns it on; recommended in onboarding and settings. */
     val backupEnabled: Boolean = false,
     val backupOnMeteredNetwork: Boolean = false,
+    /** Transcripts go to Drive only once the user asks for it. */
+    val backupContent: BackupContent = BackupContent.RECORDINGS,
     /** Applies to new calls. Older recordings always wait for charging, unless asked for by hand. */
     val transcribeWhen: TranscribeWhen = TranscribeWhen.AFTER_CALL,
     /** Learn voices on this phone to tell who is speaking. Voiceprints never leave the phone. */
@@ -137,6 +143,9 @@ data class Settings(
     /** Read before. Nothing new is taken from them, but calls already in the library still have their audio there. */
     val earlierFolders: Set<RecordingsFolder> = emptySet(),
 ) {
+    val backsUpRecordings: Boolean get() = backupEnabled && backupContent.recordings
+    val backsUpTranscripts: Boolean get() = backupEnabled && backupContent.transcripts
+
     fun readingFrom(folder: RecordingsFolder) =
         copy(recordingsFolder = folder, earlierFolders = earlierFolders + recordingsFolder - folder)
 }
