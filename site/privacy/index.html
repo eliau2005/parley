@@ -39,7 +39,7 @@
 <main id="content" class="wrap policy">
   <header>
     <h1>Parley privacy policy</h1>
-    <p class="date">In effect from <time datetime="2026-12-28">28 December 2026</time></p>
+    <p class="date">In effect from <time datetime="2026-12-29">29 December 2026</time></p>
   </header>
   <div class="short">
     <h2>In short</h2>
@@ -93,7 +93,7 @@
         <h3>Transcripts</h3>
         <p>Calls are transcribed on the phone, by speech models for the languages you choose, which you download once. Calls are not sent anywhere for this, unless you choose <a href="#gemini">Gemini</a>.</p>
         <h3>Transcripts as files</h3>
-        <p>You can export one transcript as a JSON file, or turn on “Export transcripts automatically” in Settings and choose a folder. It is off by default. Parley then writes a file for every new transcript, and for the ones you already have if you ask for that, and updates the file when the transcript changes. A file holds the text and who said it, the other person’s name and number, the date, length and direction of the call, the app it was made with and the name of the recording.</p>
+        <p>You can export one transcript as a JSON file, or turn on “Export transcripts automatically” in Settings and choose a folder. It is off by default. Parley then writes a file for every new transcript, and for the ones you already have if you ask for that, and updates the file when the transcript changes. A file holds the text and who said it, what a line said before you corrected it, the other person’s name and number, the date, length and direction of the call, the app it was made with and the name of the recording.</p>
         <p>These files are outside Parley’s private storage. Any app with access to the folder can read them, and an app that syncs the folder may send them to its own service. Parley itself sends them nowhere.</p>
         <h3>Voices</h3>
         <p>To mark who said what, Parley learns to recognise your voice and the voices of people you talk to. It keeps a numeric description of the voices in a call, a voiceprint, which it uses only to tell the speakers apart. In some countries the law treats this as biometric data.</p>
@@ -113,10 +113,12 @@
         </ul>
         <h3>What Parley puts there</h3>
         <p>Parley creates a folder named “Parley”, with a folder for each contact or number, and uploads your call recordings. The name, description and hidden properties of the files hold the contact’s name and number, the date and time, the direction and length of the call, the app it was made with and the original file name. Anyone you give access to these files can hear the call and see most of these details.</p>
-        <p>In Settings, under “What to back up”, you choose only recordings, only transcripts, or both. At first it is only recordings. If you include transcripts, Parley uploads a file for every transcript it has and for each new one, and updates the file when the transcript changes. The file holds the text and who said it, the other person’s name and number, the date, length and direction of the call, the app it was made with and the name of the recording. Drive may keep earlier versions of a file for a while. If you later choose only recordings, transcripts already in Drive stay there until you delete them.</p>
+        <p>In Settings, under “What to back up”, you choose only recordings, only transcripts, or both. At first it is only recordings. If you include transcripts, Parley uploads a file for every transcript it has and for each new one, and updates the file when the transcript changes. The file holds the text and who said it, what a line said before you corrected it, the other person’s name and number, the date, length and direction of the call, the app it was made with and the name of the recording. Drive may keep earlier versions of a file for a while. If you later choose only recordings, transcripts already in Drive stay there until you delete them.</p>
+        <h3>What Parley brings back from there</h3>
+        <p>When you connect an account, once a day while backup is on, and when you choose “Restore from Drive” in Settings, Parley looks in its own files for calls and transcripts that are not on the phone. It adds the calls to the library and downloads the transcripts, also if you back up only recordings. So every phone on which you connect the same Google account shows the calls and transcripts of the others. If the phone and Drive have different versions of a transcript, one can replace the other, but a version that you corrected is not replaced by one without corrections. If you corrected both, both stay in Drive.</p>
         <p>Voiceprints and keys are not uploaded to Drive.</p>
         <h3>What it is used for</h3>
-        <p>Only for what you see in the app: backing up recordings and transcripts, checking that the copies are whole, playing calls whose audio is in Drive and transcribing them on the phone, showing backed-up calls on a new phone, and freeing up space on the phone. If you ask for it separately, also transcribing those calls with Gemini, as explained below.</p>
+        <p>Only for what you see in the app: backing up recordings and transcripts, checking that the copies are whole, playing calls whose audio is in Drive and transcribing them on the phone, restoring backed-up calls and transcripts on another phone, and freeing up space on the phone. If you ask for it separately, also transcribing those calls with Gemini, as explained below.</p>
         <h3>Where it is stored</h3>
         <p>The files are in your own Google account, under <a href="https://policies.google.com/privacy">Google’s privacy policy</a>. On the phone, Parley keeps the account’s e-mail address, the addresses of the files and folders, and the details of the calls. The temporary key that Google gives Parley is held in memory and is not saved by Parley. When audio is downloaded to be transcribed, the copy is temporary, and Parley deletes it when it has finished.</p>
         <h3>Who it is shared with</h3>

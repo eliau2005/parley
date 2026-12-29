@@ -7,6 +7,8 @@ An Android app for reading, searching and keeping your recorded calls.
 - **Search** names, numbers and everything that was said. Tap a line to hear it.
 - **Backs up to your own Google Drive**, if you want: recordings, transcripts or both. It can then free space on the phone: a call
   whose recording is backed up stays in the library and plays from Drive. Nothing is ever deleted from the phone unless you ask for it in the Free up space screen.
+- **Restores on a new or a second phone**: connect the same Google account, and the recordings and transcripts in Drive join the
+  library, with your corrections and who said what.
 - **Exports transcripts as JSON files**, if you want, to a folder on the phone where [other apps can use
   them](docs/TRANSCRIPT-FILES.md).
 - The app itself is in English and Hebrew. Android 13 or later, 64-bit ARM.

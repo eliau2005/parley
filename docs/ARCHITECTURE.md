@@ -18,7 +18,7 @@ the recorder of Samsung or vivo phones; [their folders and file names](RECORDERS
 5. Voiceprints and API keys never leave the phone, are excluded from Android backup, and are never logged.
    Names, numbers and transcript text are never logged either. Transcripts are written outside the app's private storage only
    where the user says so: automatic export first says that other apps can read them there, and backup sends them to Drive only
-   after the user chose that. The choice is recordings alone at first.
+   after the user chose that. The choice is recordings alone at first. Reading them back from Drive needs no such choice.
 6. Gemini is off by default. Turning it on says plainly that call audio is sent to Google and may be used for training.
 7. An update is installed only by the user's tap, and Android asks again. Nothing is offered that is not newer, signed
    like the installed app and identical to what GitHub published. The check sends nothing about the user.
@@ -49,9 +49,33 @@ Each module exposes one entry point (`DataModule`, `DriveModule`, `SpeechModule`
 
 ## Transcripts in Drive
 `TranscriptBackup` in `:cloud:drive` keeps one file per transcript, in [the format of the export](TRANSCRIPT-FILES.md), next to the
-recording. Each run compares the whole library with the MD5s that Drive lists, so there is no ledger to go wrong; only files too
-new for Drive's search are remembered. A changed transcript replaces the content of its file. Parley does not read these files
-back: on a new phone, calls that come from Drive are transcribed again.
+recording. `TranscriptRestore` brings files back: when an account is connected, once a day, and when the user asks in Settings.
+
+**A file is replaced only by a phone that has seen the very version it replaces.** Several phones can share a Drive, so an MD5 that
+differs does not say who is right. For each transcript Parley remembers the version in Drive that it last read or wrote
+(`DriveMemory.transcripts`). While Drive still has it, a difference is a change made on this phone, and is sent. Any other version is
+read first, and `TranscriptFiles.whoWins` decides. Should that memory be lost, the files are only read again.
+
+| The phone's transcript | Drive's | What happens |
+|---|---|---|
+| None | Any | Restored |
+| Not changed since the phone last saw Drive | Changed by another phone | Drive's is taken, unless that would replace corrections by a version without any: then each side keeps its own |
+| Corrected | Not corrected | The phone's stays, and replaces the file |
+| Not corrected | Corrected | Drive's is taken |
+| Corrected | Corrected in another way | The phone keeps its own and puts it in a new file. The other file stays in Drive |
+| Not corrected, and never compared with Drive | Not corrected | Drive's is taken: what is here was made without knowing of it |
+| Made again since | Also made again | The later one |
+
+A new phone therefore cannot put a transcript of its own over a corrected one, whatever runs first. Three more things keep the
+work from being done twice:
+- The restore comes before anything else in a run, and before calls that are only in Drive join the library. Such a call is added
+  in one database step with its transcript, so nothing can queue it in between. A transcript without a recording becomes a call
+  without audio, and gets the audio if its recording turns up later.
+- `TranscriptRepository.restore` and `save` name the transcript they expect to replace. A correction made during the restore, and a
+  transcript restored while the same call is being transcribed, both stay.
+- `DriveMemory.restorePending` stays set until everything has been read, so that any later run finishes what was cut short.
+
+Learned words are not applied to a restored transcript, and are not in Drive themselves. Neither are voiceprints.
 
 ## Transcript export
 `TranscriptExport` in `:app` keeps a JSON file of every transcript in a folder the user chose; [the format](TRANSCRIPT-FILES.md)
