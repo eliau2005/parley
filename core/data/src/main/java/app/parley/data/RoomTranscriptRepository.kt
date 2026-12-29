@@ -1,6 +1,7 @@
 package app.parley.data
 
 import androidx.room.withTransaction
+import app.parley.core.Recording
 import app.parley.core.Speaker
 import app.parley.core.Transcript
 import app.parley.core.TranscriptRepository
@@ -11,7 +12,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
-internal class RoomTranscriptRepository(private val db: LibraryDatabase) : TranscriptRepository {
+internal class RoomTranscriptRepository(private val db: LibraryDatabase, private val home: HomeCountry) : TranscriptRepository {
     private val dao = db.transcripts()
 
     override fun transcript(recordingId: String): Flow<Transcript?> =
@@ -21,9 +22,10 @@ internal class RoomTranscriptRepository(private val db: LibraryDatabase) : Trans
 
     override fun withWords(): Flow<List<String>> = dao.withWords()
 
-    override suspend fun save(transcript: Transcript) = withContext(Dispatchers.Default) {
+    override suspend fun save(transcript: Transcript, mayReplace: (Transcript?) -> Boolean): Boolean = withContext(Dispatchers.Default) {
         val id = transcript.recordingId
         db.withTransaction {
+            if (!mayReplace(get(id))) return@withTransaction false
             val words = db.words().all()
             val rules = WordRules(words.map { it.toChange() })
             val uses = IntArray(words.size)
@@ -34,6 +36,22 @@ internal class RoomTranscriptRepository(private val db: LibraryDatabase) : Trans
             }
             dao.save(TranscriptEntity(id, transcript.engine, transcript.model, transcript.createdAt.toEpochMilli()), turns)
             words.forEachIndexed { i, word -> if (uses[i] > 0) db.words().addUses(word.id, uses[i]) }
+            true
+        }
+    }
+
+    override suspend fun restore(call: Recording, transcript: Transcript, replacing: Transcript?): Boolean = withContext(Dispatchers.Default) {
+        val id = transcript.recordingId
+        require(call.id == id)
+        val row = call.toNewRow(home)
+        db.withTransaction {
+            if (get(id) != replacing) return@withTransaction false
+            db.recordings().insert(row)
+            dao.save(
+                TranscriptEntity(id, transcript.engine, transcript.model, transcript.createdAt.toEpochMilli()),
+                transcript.turns.mapIndexed { i, t -> TurnEntity(id, i, t.startMs, t.endMs, t.speaker.name, t.text, t.original) },
+            )
+            true
         }
     }
 

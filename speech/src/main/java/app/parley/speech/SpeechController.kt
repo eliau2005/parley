@@ -149,7 +149,7 @@ internal class SpeechController(
         queue.cancelledAt = now()
         work.cancelTranscription()
         runner.alone {
-            for (request in waiting) runner.setStatus(request.recordingId, request.before)
+            for (request in waiting) runner.setStatusBack(request)
             for (left in recordings.pendingTranscription().filter { it.transcriptStatus == TranscriptStatus.QUEUED }) {
                 runner.setStatus(left.id, TranscriptStatus.NONE)
             }
@@ -165,7 +165,7 @@ internal class SpeechController(
             work.cancelBacklog()
             for (request in queue.all().filter { it.priority == Priority.NEW_CALL }) {
                 queue.remove(request)
-                runner.setStatus(request.recordingId, request.before)
+                runner.setStatusBack(request)
             }
         }
         // Requests may have been waiting for the models, a key or a setting.

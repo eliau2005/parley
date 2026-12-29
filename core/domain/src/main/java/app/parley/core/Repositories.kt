@@ -55,8 +55,16 @@ interface TranscriptRepository {
     /**
      * Replaces any earlier transcript, updates the search index and marks the recording DONE (or NO_SPEECH when empty).
      * An empty transcript never replaces one that has text: the old one stays and the recording is DONE.
+     * [mayReplace] sees the present transcript in the same step as the change; when it says no, nothing is changed and the
+     * answer is false.
      */
-    suspend fun save(transcript: Transcript)
+    suspend fun save(transcript: Transcript, mayReplace: (Transcript?) -> Boolean = { true }): Boolean
+    /**
+     * Puts back a transcript made earlier, word for word: corrections stay corrections, and learned words are not applied to it
+     * again. [call] is added in the same step when the library does not have it, so that nothing can find it without its
+     * transcript. Changes nothing and returns false when the present transcript is not [replacing] any more.
+     */
+    suspend fun restore(call: Recording, transcript: Transcript, replacing: Transcript?): Boolean
     /** Renames speakers in one step; those not in [change] stay. Swapping is {ME: OTHER, OTHER: ME}. */
     suspend fun relabel(recordingId: String, change: Map<Speaker, Speaker>)
 

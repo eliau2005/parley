@@ -230,6 +230,27 @@ class DriveBackupControllerTest {
         assertEquals(0, work(BackupSchedule.NOW).single().runAttemptCount)
     }
 
+    @Test fun `a restore that fails after connecting is finished by the next run`() = runBlocking {
+        val old = transcript("b.ogg", "corrected", original = "heard")
+        bench.drive.add("t", FakeFormat.write(recording("b.ogg"), old), RecordingFile.ofTranscript(recording("b.ogg"), "").appProperties)
+        controller.connect()
+        bench.drive.intercept = { r -> FakeDrive.drop().takeIf { r.url.queryParameter("alt") == "media" } }
+        assertTrue(controller.reconcile().isFailure)
+        assertTrue(DriveStore(bench.storeFile).memory.restorePending)
+        waitFor { work(BackupSchedule.NOW).isNotEmpty() }
+
+        bench.drive.intercept = { null }
+        bench.run()
+        assertEquals(old, bench.transcripts.all.value["b.ogg"])
+    }
+
+    @Test fun `what was seen in Drive is remembered for its account only`() {
+        val known = mapOf("a.ogg" to KnownTranscript("f", "1", "2"))
+        val memory = DriveMemory(copiesAccount = "me@example.com", transcripts = known).disconnected()
+        assertEquals(known, memory.connectedTo("me@example.com", emptySet()).transcripts)
+        assertTrue(memory.connectedTo("other@example.com", emptySet()).transcripts.isEmpty())
+    }
+
     @Test fun `a failed reconcile is a failure and not an exception`() = runBlocking {
         bench.drive.intercept = { FakeDrive.drop() }
         assertTrue(controller.reconcile().isFailure)

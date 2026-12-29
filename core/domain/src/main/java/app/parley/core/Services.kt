@@ -12,6 +12,21 @@ import java.time.Instant
 
 enum class BackupProblem { NEEDS_SIGN_IN, NO_NETWORK, DRIVE_FULL, NOT_CONFIGURED, OTHER }
 
+/** The transcripts in Drive that this phone does not know, at the last look. */
+data class RestoreState(
+    val running: Boolean = false,
+    /** Files read so far, out of [total]. */
+    val done: Int = 0,
+    val total: Int = 0,
+    /** Transcripts that are now on the phone. */
+    val restored: Int = 0,
+    /** Files that cannot be read, and files that need a newer Parley. They stay in Drive as they are. */
+    val damaged: Int = 0,
+    val tooNew: Int = 0,
+    /** All of them were looked at. False after a failure or a stop: then the next run goes on. */
+    val complete: Boolean = false,
+)
+
 data class BackupState(
     val connected: Boolean = false,
     val accountEmail: String? = null,
@@ -23,6 +38,8 @@ data class BackupState(
     val total: Int = 0,
     val lastSuccessAt: Instant? = null,
     val problem: BackupProblem? = null,
+    /** Null until Drive has been looked at, in this run of the app. */
+    val restore: RestoreState? = null,
 )
 
 sealed interface ConnectStep {
@@ -47,8 +64,9 @@ interface BackupController {
     /** Opens the backup folder in Drive, or null before the first backup. */
     suspend fun folderIntent(): Intent?
     /**
-     * Re-reads which recordings are in Drive, so a copy the user deleted there stops counting as a backup, and calls
-     * whose audio is only in Drive (another phone, a reinstall) join the library.
+     * Re-reads what is in Drive, so a copy the user deleted there stops counting as a backup, and calls of another phone or
+     * from before a reinstall join the library: recordings, and transcripts with or without one. What is cut short is
+     * finished by the next backup run. Sends nothing.
      */
     suspend fun reconcile(): Result<Unit>
 }

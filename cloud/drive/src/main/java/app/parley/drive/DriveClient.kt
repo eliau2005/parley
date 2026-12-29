@@ -135,6 +135,16 @@ internal class DriveClient(
         }
     }
 
+    /** A small file as a whole. Null when it is gone. One of more than [limit] bytes comes back empty: it is none of ours. */
+    suspend fun content(id: String, limit: Long): ByteArray? = http.send(media(id), accept = setOf(404)) { r ->
+        val source = r.body.source()
+        when {
+            r.code == 404 -> null
+            source.request(limit + 1) -> ByteArray(0)
+            else -> source.readByteArray()
+        }
+    }
+
     /** The bytes from [position], at most [length] when given. 416 comes back as a response. */
     fun stream(id: String, position: Long, length: Long?): Response {
         val range = "bytes=$position-" + (length?.let { position + it - 1 } ?: "")

@@ -20,7 +20,7 @@ internal object RecordingFile {
     const val TYPE_TRANSCRIPT = "transcript"
     /** Not [ID], so that no search for a recording, by any version of Parley, finds its transcript. */
     private const val TRANSCRIPT_OF = "parley_transcript_of"
-    private const val TRANSCRIPT_MIME = "application/json"
+    const val TRANSCRIPT_MIME = "application/json"
     private const val START = "parley_start"
     private const val DIRECTION = "parley_dir"
     private const val APP = "parley_app"

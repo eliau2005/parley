@@ -1,46 +1,41 @@
 package app.parley.drive
 
 import app.parley.core.BackupProblem
-import app.parley.core.Recording
-import app.parley.core.RecordingRepository
-import app.parley.core.Transcript
 import app.parley.core.TranscriptRepository
+import app.parley.drive.TranscriptFiles.InDrive
+import app.parley.drive.TranscriptFiles.OnPhone
+import app.parley.drive.TranscriptFiles.Winner
 import kotlinx.coroutines.flow.first
-import java.security.MessageDigest
 
 /**
- * Keeps one file in Drive for each transcript that has words. It compares the whole library with the checksums Drive gives,
- * so a correction, a file deleted in Drive and a run cut short are all put right by the next run. It never removes a file.
+ * Keeps a file in Drive for each transcript that has words. It compares the whole library with what Drive has, so a
+ * correction, a file deleted in Drive and a run cut short are all put right by the next run. It never removes a file, and
+ * replaces one only when this phone has seen exactly the version that it replaces.
  */
 internal class TranscriptBackup(
-    private val recordings: RecordingRepository,
     private val transcripts: TranscriptRepository,
+    private val files: TranscriptFiles,
     private val client: DriveClient,
-    private val store: DriveStore,
     private val status: BackupStatus,
-    /** The content of the file for a transcript. */
-    private val write: (Recording, Transcript) -> ByteArray,
 ) {
     /** Returns the last problem that concerned a single transcript. One that concerns them all is thrown. */
     suspend fun run(folders: DriveFolders, goOn: suspend () -> Boolean): BackupProblem? {
         val ids = transcripts.withWords().first()
         if (ids.isEmpty() || !goOn()) return null
-        val inDrive = inDrive()
+        val inDrive = files.list()
         status.accountWorks()
-        val waiting = ids.filter { id -> contentOf(id)?.let { (_, bytes) -> !inDrive[id].holds(bytes) } ?: false }
+        val waiting = ids.filter { id ->
+            val phone = files.onPhone(id)
+            phone != null && (!files.knows(phone, inDrive[id].orEmpty()) || files.changedSinceKnown(phone))
+        }
         status.update { it.copy(total = it.done + waiting.size) }
 
-        val made = mutableMapOf<String, String>()
         var problem: BackupProblem? = null
         try {
             for (id in waiting) {
                 if (!goOn()) break
-                // Read again: it may have been corrected while the others were sent.
-                val (call, bytes) = contentOf(id) ?: continue
                 try {
-                    val old = inDrive[id]?.maxByOrNull(RecordingFile::createdAt)
-                    val file = RecordingFile.ofTranscript(call, folders.folderFor(call))
-                    if (old == null) made[id] = create(file, bytes) else client.replaceContent(old.id, file.mimeType, bytes)
+                    settle(id, inDrive[id].orEmpty(), folders)
                     status.update { it.copy(done = it.done + 1) }
                 } catch (e: DriveException) {
                     if (e.problem != BackupProblem.OTHER) throw e
@@ -48,40 +43,46 @@ internal class TranscriptBackup(
                 }
             }
         } finally {
-            // Together and not one by one, because each change writes the whole store.
-            if (made.isNotEmpty()) store.update { it.copy(newTranscripts = it.newTranscripts + made) }
+            files.save()
         }
         return problem
     }
 
-    private suspend fun inDrive(): Map<String, List<DriveFile>> {
-        val listed = client.list("${DriveClient.hasProperty(RecordingFile.TYPE, RecordingFile.TYPE_TRANSCRIPT)} and trashed=false")
-            .filter { it.trashed == false }
-            .mapNotNull { file -> RecordingFile.transcriptOf(file)?.let { it to file } }
-            .groupBy({ it.first }, { it.second })
-        // Files made moments ago may not show up in the search yet, and must not be made twice.
-        val unlisted = store.memory.newTranscripts.filterKeys { it !in listed }
-            .mapNotNull { (id, fileId) -> client.get(fileId)?.takeIf { it.trashed == false }?.let { id to listOf(it) } }.toMap()
-        store.update { it.copy(newTranscripts = unlisted.mapValues { (_, files) -> files.single().id }) }
-        return listed + unlisted
+    private suspend fun settle(id: String, found: List<DriveFile>, folders: DriveFolders, triesLeft: Int = 2) {
+        // Read again: it may have been corrected while the others were sent.
+        val phone = files.onPhone(id) ?: return
+        val (file, md5) = when (val drive = files.look(id, phone, found)) {
+            // A file that cannot be read stays as it is. Perhaps the user can still make something of it.
+            InDrive.Nothing, InDrive.Damaged -> return create(phone, folders)
+            // The newer Parley that made it knows better.
+            InDrive.TooNew -> return
+            is InDrive.Known -> if (files.changedSinceKnown(phone)) drive.file to drive.md5 else return
+            is InDrive.Other -> when (files.whoWins(phone, drive)) {
+                Winner.PHONE -> drive.file to drive.md5
+                Winner.BOTH -> return create(phone, folders)
+                Winner.DRIVE -> { files.take(phone, drive, phone.call); return }
+                Winner.SAME, Winner.EACH_ITS_OWN -> return files.remember(phone, drive.file.id, drive.md5)
+            }
+        }
+        // Another phone may have changed it since the list was made.
+        val now = client.get(file.id)?.takeIf { it.trashed != true }
+        when {
+            now == null -> create(phone, folders)
+            now.md5Checksum == md5 -> {
+                client.replaceContent(file.id, RecordingFile.TRANSCRIPT_MIME, phone.bytes)
+                files.remember(phone, file.id, phone.md5)
+            }
+            triesLeft > 0 -> settle(id, listOf(now) + found.filter { it.id != now.id }, folders, triesLeft - 1)
+            else -> throw DriveException(BackupProblem.OTHER, "A file in Drive keeps changing", transient = true)
+        }
     }
 
-    private suspend fun contentOf(id: String): Pair<Recording, ByteArray>? {
-        val call = recordings.get(id) ?: return null
-        val transcript = transcripts.get(id)?.takeIf { it.turns.isNotEmpty() } ?: return null
-        return call to write(call, transcript)
-    }
-
-    private suspend fun create(file: NewFile, bytes: ByteArray): String {
-        val size = bytes.size.toLong()
-        val sent = client.sendBytes(client.startUpload(file, size), { bytes.inputStream() }, 0, size) { }
-        return (sent as? UploadStatus.Complete)?.fileId
+    private suspend fun create(phone: OnPhone, folders: DriveFolders) {
+        val file = RecordingFile.ofTranscript(phone.call, folders.folderFor(phone.call))
+        val size = phone.bytes.size.toLong()
+        val sent = client.sendBytes(client.startUpload(file, size), { phone.bytes.inputStream() }, 0, size) { }
+        val fileId = (sent as? UploadStatus.Complete)?.fileId
             ?: throw DriveException(BackupProblem.OTHER, "Drive did not finish the upload", transient = true)
-    }
-
-    private fun List<DriveFile>?.holds(bytes: ByteArray): Boolean {
-        if (this == null) return false
-        val md5 = MessageDigest.getInstance("MD5").digest(bytes).toHex()
-        return maxByOrNull(RecordingFile::createdAt)?.md5Checksum == md5
+        files.remember(phone, fileId, phone.md5)
     }
 }

@@ -29,9 +29,7 @@ class RealAppGraph(context: Context, override val appScope: CoroutineScope) : Ap
     override val words = data.words
     override val hints = StoredHints(context)
 
-    private val drive = DriveModule(context, recordings, transcripts, settings, appScope) { call, transcript ->
-        TranscriptFile.of(call, transcript).bytes
-    }
+    private val drive = DriveModule(context, recordings, transcripts, settings, appScope, TranscriptFile.Format)
     override val backup = drive.backup
     override val space = drive.space
     override val audio = drive.audio

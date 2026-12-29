@@ -140,11 +140,17 @@ internal class DriveBackupController(
     }
 
     override suspend fun reconcile(): Result<Unit> = try {
-        runner.alone { reconciler.reconcile() }
+        val problem = runner.alone {
+            // Remembered, so that the next run does what this one may not get to.
+            store.update { it.copy(restorePending = true) }
+            reconciler.reconcile()
+        }
         status.accountWorks()
+        if (problem != null) backUpNow()
         Result.success(Unit)
     } catch (e: IOException) {
         if (e is DriveException) status.report(e.problem)
+        backUpNow()
         Result.failure(e)
     }
 

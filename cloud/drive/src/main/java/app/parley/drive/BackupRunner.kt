@@ -33,14 +33,15 @@ internal class BackupRunner(
         if (!mayRun()) return Outcome.FINISHED
         status.update { it.copy(running = true, uploads = emptyMap(), done = 0, total = 0) }
         try {
-            if (reconcileFirst) {
-                reconciler.reconcile()
+            var ofRestore: BackupProblem? = null
+            if (reconcileFirst || store.memory.restorePending) {
+                ofRestore = reconciler.reconcile { !isStopped() && mayRun() }
                 status.accountWorks()
             }
             val folders = DriveFolders(client, store)
             // First, because they are small: recordings can take hours, or fill the Drive.
             val ofTranscripts = transcripts.run(folders) { !isStopped() && mayRun { it.backsUpTranscripts } }
-            val problem = uploadRecordings(folders, isStopped) ?: ofTranscripts
+            val problem = uploadRecordings(folders, isStopped) ?: ofTranscripts ?: ofRestore
             if (problem != null) {
                 status.report(problem)
             } else if (!isStopped() && !status.needsAccount) {

@@ -82,10 +82,19 @@ class FakeLibrary(vararg initial: Recording) : RecordingRepository {
         override fun transcript(recordingId: String) = transcripts.map { it[recordingId] }
         override suspend fun get(recordingId: String) = transcripts.value[recordingId]
         override fun withWords() = transcripts.map { all -> all.values.filter { it.turns.isNotEmpty() }.map { it.recordingId } }
-        override suspend fun save(transcript: Transcript) {
+        override suspend fun save(transcript: Transcript, mayReplace: (Transcript?) -> Boolean): Boolean {
             if (savesFail) throw IOException("private")
+            if (!mayReplace(transcripts.value[transcript.recordingId])) return false
             transcripts.update { it + (transcript.recordingId to transcript) }
             setTranscriptStatus(transcript.recordingId, if (transcript.turns.isEmpty()) TranscriptStatus.NO_SPEECH else TranscriptStatus.DONE)
+            return true
+        }
+        override suspend fun restore(call: Recording, transcript: Transcript, replacing: Transcript?): Boolean {
+            if (transcripts.value[call.id] != replacing) return false
+            rows.update { mapOf(call.id to call) + it }
+            transcripts.update { it + (call.id to transcript) }
+            setTranscriptStatus(call.id, TranscriptStatus.DONE)
+            return true
         }
         /** Like the real one, but without looking for words to learn. */
         override suspend fun editTurn(recordingId: String, startMs: Long, expected: String, text: String): List<WordChange>? {

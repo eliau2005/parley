@@ -8,11 +8,10 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.work.WorkerFactory
 import app.parley.core.AudioAccess
 import app.parley.core.BackupController
-import app.parley.core.Recording
 import app.parley.core.RecordingRepository
 import app.parley.core.SettingsRepository
 import app.parley.core.SpaceManager
-import app.parley.core.Transcript
+import app.parley.core.TranscriptFormat
 import app.parley.core.TranscriptRepository
 import kotlinx.coroutines.CoroutineScope
 import okhttp3.OkHttpClient
@@ -26,8 +25,7 @@ class DriveModule(
     transcripts: TranscriptRepository,
     settings: SettingsRepository,
     appScope: CoroutineScope,
-    /** The content of the file for a transcript, as docs/TRANSCRIPT-FILES.md describes it. */
-    transcriptFile: (Recording, Transcript) -> ByteArray,
+    transcriptFormat: TranscriptFormat,
 ) {
     private val app = context.applicationContext
     private val store = DriveStore(File(app.noBackupFilesDir, "drive.json"))
@@ -39,11 +37,12 @@ class DriveModule(
     private val client = DriveClient(DriveHttp(http, tokens))
     private val phone = MediaStoreAudio(app)
     private val status = BackupStatus(store)
-    private val reconciler = Reconciler(recordings, client, store)
+    private val transcriptFiles = TranscriptFiles(recordings, transcripts, client, store, transcriptFormat)
+    private val reconciler = Reconciler(recordings, client, store, TranscriptRestore(transcriptFiles, status))
     private val runner =
         BackupRunner(
             recordings, settings, client, store, status, Uploader(client, store, phone), reconciler,
-            TranscriptBackup(recordings, transcripts, client, store, status, transcriptFile),
+            TranscriptBackup(transcripts, transcriptFiles, client, status),
         )
 
     val backup: BackupController = DriveBackupController(

@@ -131,7 +131,7 @@ internal class FakeDrive : Dispatcher() {
     }
 
     private fun store(meta: NewFile, bytes: ByteArray) =
-        Stored("f${++nextId}", meta.name, meta.mimeType, bytes, meta.appProperties, meta.parents).also { files += it }
+        Stored("f${++nextId}", meta.name, meta.mimeType, bytes, meta.appProperties, meta.parents, created = START.plusSeconds(nextId.toLong()).toString()).also { files += it }
 
     private fun describe(f: Stored): String {
         val props = f.props.entries.joinToString(",") { (k, v) -> "${Json.encodeToString(k)}:${Json.encodeToString(v)}" }
