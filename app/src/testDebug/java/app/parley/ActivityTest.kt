@@ -3,6 +3,7 @@ package app.parley
 import app.parley.activity.ActivityState
 import app.parley.activity.Batch
 import app.parley.background.NetworkStatus
+import app.parley.core.BackupContent
 import app.parley.core.BackupProblem
 import app.parley.core.BackupState
 import app.parley.core.ModelState
@@ -44,7 +45,8 @@ class ActivityTest {
         )
         assertTrue(metered.backupWaits && metered.worthShowing)
         listOf(
-            metered.copy(notBackedUp = 0), metered.copy(backupEnabled = false), metered.copy(backupOnMetered = true),
+            metered.copy(notBackedUp = 0), metered.copy(backupEnabled = false), metered.copy(backupContent = BackupContent.TRANSCRIPTS),
+            metered.copy(backupOnMetered = true),
             metered.copy(network = NetworkStatus(online = true, metered = false)),
             metered.copy(network = NetworkStatus(online = false, metered = true)),
             metered.copy(batch = Batch().next(working("a", 0))), metered.copy(backup = BackupState(connected = true, running = true)),

@@ -165,6 +165,16 @@
     <string name="settings_title">הגדרות</string>
     <string name="backup_switch">גיבוי ל־Google Drive</string>
     <string name="backup_why">ההקלטות נשמרות גם אם הטלפון אובד או מתקלקל, ואפשר לפנות בו מקום ולהמשיך להאזין להן מ־Drive.</string>
+    <string name="backup_why_transcripts">התמלולים נשמרים גם אם הטלפון אובד או מתקלקל. ההקלטות עצמן לא מגובות.</string>
+    <string name="backup_why_both">ההקלטות והתמלולים נשמרים גם אם הטלפון אובד או מתקלקל, ואפשר לפנות בו מקום ולהמשיך להאזין להקלטות מ־Drive.</string>
+    <string name="backup_content">מה לגבות</string>
+    <string name="backup_recordings">הקלטות בלבד</string>
+    <string name="backup_recordings_detail">האודיו של השיחות. התמלולים נשארים בטלפון.</string>
+    <string name="backup_transcripts">תמלולים בלבד</string>
+    <string name="backup_transcripts_detail">מה שנאמר בשיחות, בקובצי JSON קטנים עם השם והמספר של איש הקשר. האודיו לא נשלח ל־Drive.</string>
+    <string name="backup_both">הקלטות ותמלולים</string>
+    <string name="backup_both_detail">כל תמלול נשמר ליד ההקלטה שלו, ומתעדכן כשמתקנים אותו.</string>
+    <string name="backup_transcripts_only">רק התמלולים מגובים</string>
     <string name="connecting">התחברות ל־Google</string>
     <string name="metered">גיבוי בנתונים סלולריים</string>
     <string name="metered_detail">כשהאפשרות כבויה, הגיבוי ממתין ל־Wi-Fi. נקודה חמה של טלפון נחשבת לנתונים סלולריים.</string>
@@ -331,7 +341,7 @@
     <string name="model_continues">אפשר להמשיך. ההורדה תימשך ברקע.</string>
     <string name="backup_title">גיבוי ב־Drive שלך</string>
     <string name="backup_text">לא חובה. אפשר להפעיל או לכבות בכל רגע בהגדרות.</string>
-    <string name="backup_point_safe">ההקלטות נשמרות גם אם הטלפון אובד או מתקלקל. התמלולים לא מגובים, ואפשר ליצור אותם מחדש.</string>
+    <string name="backup_point_safe">ההקלטות נשמרות גם אם הטלפון אובד או מתקלקל. בהגדרות אפשר לבחור לגבות גם את התמלולים, או רק אותם.</string>
     <string name="backup_point_space">אפשר לפנות מקום בטלפון ולהמשיך להאזין.</string>
     <string name="backup_point_private">הקבצים נשמרים בחשבון שלך, ושם הקובץ כולל את שם איש הקשר והמספר. Parley משתמשת רק בקבצים שהיא יצרה.</string>
     <string name="connect_drive">חיבור ל־Google Drive</string>

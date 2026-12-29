@@ -61,7 +61,7 @@ fun SettingsRoute(
         SettingsActions(
             back = onBack,
             setBackup = viewModel::setBackup, signIn = viewModel.connector::connect, backUpNow = viewModel::backUpNow,
-            setMetered = viewModel::setMetered,
+            setMetered = viewModel::setMetered, setBackupContent = viewModel::setBackupContent,
             openFolder = {
                 scope.launch {
                     val opened = viewModel.folderIntent()?.let { runCatching { context.startActivity(it) }.isSuccess } ?: false

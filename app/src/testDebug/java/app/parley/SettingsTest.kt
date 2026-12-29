@@ -3,6 +3,7 @@ package app.parley
 import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.SavedStateHandle
 import app.parley.core.AppLanguage
+import app.parley.core.BackupContent
 import app.parley.core.BackupProblem
 import app.parley.core.BackupState
 import app.parley.core.ConnectStep
@@ -51,6 +52,14 @@ class SettingsTest {
         assertTrue(settings.backupEnabled)
         assertEquals(1 to 1, graph.backup.runs to graph.backup.reconciled)
         assertEquals("calls found in Drive are queued", 1, graph.transcription.queueings)
+    }
+
+    @Test fun `what to back up is recordings until the user chooses, and a choice starts a run`() {
+        val viewModel = SettingsViewModel(graph)
+        assertEquals(BackupContent.RECORDINGS, settings.backupContent)
+        viewModel.setBackupContent(BackupContent.BOTH)
+        assertEquals(BackupContent.BOTH to 1, settings.backupContent to graph.backup.runs)
+        assertFalse("choosing does not turn backup on", settings.backupEnabled)
     }
 
     @Test fun `closing Google's screen leaves everything as it was`() {

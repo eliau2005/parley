@@ -76,7 +76,7 @@ class LibraryViewModel(private val graph: AppGraph, private val saved: SavedStat
     private val filters = combine(graph.recordings.stats(), graph.settings.settings) { stats, settings ->
         LibraryFilter.entries.filter {
             when (it) {
-                LibraryFilter.NOT_BACKED_UP -> settings.backupEnabled
+                LibraryFilter.NOT_BACKED_UP -> settings.backsUpRecordings
                 LibraryFilter.CLOUD_ONLY -> stats.cloudOnly > 0
                 else -> true
             }
@@ -105,7 +105,7 @@ class LibraryViewModel(private val graph: AppGraph, private val saved: SavedStat
         LibraryUiState(
             loading = false, tab = tab, query = found.query, filter = found.filter, filters = filters,
             days = found.days, people = parties, libraryIsEmpty = stats.recordings == 0, folder = settings.recordingsFolder,
-            backupOn = settings.backupEnabled,
+            backupOn = settings.backsUpRecordings,
             looking = looking, refreshing = refreshing,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
@@ -140,6 +140,6 @@ class PersonViewModel(graph: AppGraph, partyKey: String) : ViewModel() {
     val state: StateFlow<PersonUiState> = combine(
         graph.recordings.parties(), graph.recordings.library(partyKey = partyKey), graph.settings.settings,
     ) { parties, calls, settings ->
-        PersonUiState(false, parties.find { it.key == partyKey }, groupByDay(calls, ZoneId.systemDefault()), settings.backupEnabled)
+        PersonUiState(false, parties.find { it.key == partyKey }, groupByDay(calls, ZoneId.systemDefault()), settings.backsUpRecordings)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PersonUiState())
 }

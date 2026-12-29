@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.CloudUpload
@@ -64,6 +65,7 @@ import app.parley.activity.sentence
 import app.parley.backup.ConnectState
 import app.parley.backup.attemptSentence
 import app.parley.core.AppLanguage
+import app.parley.core.BackupContent
 import app.parley.core.BackupProblem
 import app.parley.core.ModelState
 import app.parley.core.RecordingsFolder
@@ -98,6 +100,7 @@ data class SettingsActions(
     val signIn: () -> Unit = {},
     val backUpNow: () -> Unit = {},
     val setMetered: (Boolean) -> Unit = {},
+    val setBackupContent: (BackupContent) -> Unit = {},
     val openFolder: () -> Unit = {},
     val disconnect: () -> Unit = {},
     val freeUp: () -> Unit = {},
@@ -124,7 +127,7 @@ data class SettingsActions(
     val folder: FolderActions = FolderActions(),
 )
 
-private enum class Dialog { DISCONNECT, WHEN, DELETE_MODEL, FORGET_VOICES, REMOVE_KEY, GEMINI_MODEL, GEMINI_FROM_DRIVE, THEME, LANGUAGE, CALL_LANGUAGES }
+private enum class Dialog { DISCONNECT, BACKUP_CONTENT, WHEN, DELETE_MODEL, FORGET_VOICES, REMOVE_KEY, GEMINI_MODEL, GEMINI_FROM_DRIVE, THEME, LANGUAGE, CALL_LANGUAGES }
 
 @Composable
 fun SettingsScreen(
@@ -205,6 +208,11 @@ private fun Backup(state: SettingsUiState, connect: ConnectState, actions: Setti
     BackupCard(state.activity, on, connect, actions.setBackup)
     if (!backup.connected) PrivacyLink(Modifier.padding(horizontal = 24.dp))
     SettingsGroup(null) {
+        // Also while backup is off: the first run starts as soon as it is turned on.
+        row {
+            SettingRow(stringResource(R.string.backup_content), stringResource(state.settings.backupContent.label), { ask(Dialog.BACKUP_CONTENT) },
+                Icons.Outlined.Checklist)
+        }
         if (on) {
             if (backup.problem == BackupProblem.NEEDS_SIGN_IN) row {
                 SettingRow(
@@ -263,14 +271,14 @@ private fun BackupCard(activity: ActivityState, on: Boolean, connect: ConnectSta
                 ThumbSwitch(on, enabled = !connect.busy)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (total > 0) Box(contentAlignment = Alignment.Center) {
+                if (total > 0 && (!on || activity.backsUpRecordings)) Box(contentAlignment = Alignment.Center) {
                     WaveRing(activity.backedUp / total.toFloat(), activity.backup.running, size = 64.dp,
                         track = if (on) scheme.onPrimaryContainer.copy(alpha = 0.2f) else scheme.outlineVariant)
                     Icon(if (activity.notBackedUp == 0) Icons.Filled.Check else Icons.Outlined.CloudUpload, null, tint = scheme.primary)
                 }
                 Column(Modifier.weight(1f)) { BackupCount(activity, detailColor = LocalContentColor.current) }
             }
-            Text(stringResource(if (connect.busy) R.string.connecting else R.string.backup_why), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(if (connect.busy) R.string.connecting else activity.backupContent.why), style = MaterialTheme.typography.bodyMedium)
             connect.problem?.let {
                 Text(stringResource(it.attemptSentence), style = MaterialTheme.typography.bodyMedium, color = scheme.error)
             }
@@ -367,6 +375,11 @@ private fun Dialogs(dialog: Dialog?, state: SettingsUiState, language: AppLangua
             ).joinToString("\n\n"),
             stringResource(R.string.disconnect), actions.disconnect, close,
         )
+        Dialog.BACKUP_CONTENT -> ChoiceDialog(
+            stringResource(R.string.backup_content),
+            BackupContent.entries.map { Choice(it, stringResource(it.label), stringResource(it.detail)) },
+            state.settings.backupContent, actions.setBackupContent, close,
+        )
         Dialog.DELETE_MODEL -> ConfirmDialog(stringResource(R.string.delete_model_title), stringResource(R.string.delete_model_text),
             stringResource(R.string.delete), actions.deleteModel, close)
         Dialog.FORGET_VOICES -> ConfirmDialog(stringResource(R.string.forget_title), stringResource(R.string.forget_text),
@@ -389,6 +402,27 @@ private fun Dialogs(dialog: Dialog?, state: SettingsUiState, language: AppLangua
         Dialog.CALL_LANGUAGES -> LanguagesDialog(state.settings.callLanguages, state.activity.model == ModelState.Ready, actions.setCallLanguages, close)
     }
 }
+
+private val BackupContent.label: Int
+    get() = when (this) {
+        BackupContent.RECORDINGS -> R.string.backup_recordings
+        BackupContent.TRANSCRIPTS -> R.string.backup_transcripts
+        BackupContent.BOTH -> R.string.backup_both
+    }
+
+private val BackupContent.detail: Int
+    get() = when (this) {
+        BackupContent.RECORDINGS -> R.string.backup_recordings_detail
+        BackupContent.TRANSCRIPTS -> R.string.backup_transcripts_detail
+        BackupContent.BOTH -> R.string.backup_both_detail
+    }
+
+private val BackupContent.why: Int
+    get() = when (this) {
+        BackupContent.RECORDINGS -> R.string.backup_why
+        BackupContent.TRANSCRIPTS -> R.string.backup_why_transcripts
+        BackupContent.BOTH -> R.string.backup_why_both
+    }
 
 private val ThemeMode.label: Int
     get() = when (this) {

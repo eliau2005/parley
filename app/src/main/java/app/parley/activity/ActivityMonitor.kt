@@ -2,6 +2,7 @@ package app.parley.activity
 
 import app.parley.background.NetworkMonitor
 import app.parley.background.NetworkStatus
+import app.parley.core.BackupContent
 import app.parley.core.BackupController
 import app.parley.core.BackupProblem
 import app.parley.core.BackupState
@@ -45,6 +46,7 @@ data class ActivityState(
     val batch: Batch = Batch(),
     val backup: BackupState = BackupState(),
     val backupEnabled: Boolean = false,
+    val backupContent: BackupContent = BackupContent.RECORDINGS,
     val model: ModelState = ModelState.Ready,
     val callLanguages: Set<String> = emptySet(),
     val modelBytes: Long = 0,
@@ -61,6 +63,8 @@ data class ActivityState(
     val waitingForTranscript: Int = 0,
     val automatic: Boolean = true,
 ) {
+    val backsUpRecordings: Boolean get() = backupEnabled && backupContent.recordings
+
     /** 0..100 over the whole backup run, counting the files that are part-way. */
     val backupPercent: Int
         get() = if (backup.total == 0) 0
@@ -73,7 +77,7 @@ data class ActivityState(
      * only when nothing else is going on; otherwise it would look as if Parley did nothing.
      */
     val backupWaits: Boolean
-        get() = backupEnabled && backup.connected && notBackedUp > 0 && backupWaitsForWifi && problem == null &&
+        get() = backsUpRecordings && backup.connected && notBackedUp > 0 && backupWaitsForWifi && problem == null &&
             batch.current == null && !backup.running && model !is ModelState.Downloading
 
     /** What the user has to fix, if anything. Being offline is not a problem to report: backup waits by itself. */
@@ -129,6 +133,7 @@ class ActivityMonitor(
             val bytes = CallLanguages.bytes(around.settings.callLanguages)
             ActivityState(
                 batch = batch, backup = backupState, backupEnabled = around.settings.backupEnabled,
+                backupContent = around.settings.backupContent,
                 model = download.model, modelBytes = bytes, modelBytesMissing = (bytes - download.onPhone).coerceAtLeast(0),
                 modelStalled = download.stalled, callLanguages = around.settings.callLanguages,
                 network = around.network, backedUp = around.stats.backedUp, notBackedUp = around.stats.notBackedUp,

@@ -168,6 +168,16 @@
     <string name="settings_title">Settings</string>
     <string name="backup_switch">Back up to Google Drive</string>
     <string name="backup_why">Your recordings survive a lost or broken phone, and you can free space here while they keep playing from Drive.</string>
+    <string name="backup_why_transcripts">Your transcripts survive a lost or broken phone. The recordings themselves are not backed up.</string>
+    <string name="backup_why_both">Your recordings and transcripts survive a lost or broken phone, and you can free space here while the recordings keep playing from Drive.</string>
+    <string name="backup_content">What to back up</string>
+    <string name="backup_recordings">Only recordings</string>
+    <string name="backup_recordings_detail">The audio of your calls. Transcripts stay on this phone.</string>
+    <string name="backup_transcripts">Only transcripts</string>
+    <string name="backup_transcripts_detail">What was said, as small JSON files with the contact\'s name and number. No audio is sent to Drive.</string>
+    <string name="backup_both">Recordings and transcripts</string>
+    <string name="backup_both_detail">Each transcript is saved next to its recording and updated when you correct it.</string>
+    <string name="backup_transcripts_only">Only transcripts are backed up</string>
     <string name="connecting">Connecting to Google</string>
     <string name="metered">Back up over mobile data</string>
     <string name="metered_detail">When off, backup waits for Wi-Fi. A phone hotspot counts as mobile data.</string>
@@ -332,7 +342,7 @@
     <string name="model_continues">You can go on. The download continues in the background.</string>
     <string name="backup_title">Keep a copy in your Drive</string>
     <string name="backup_text">Optional. You can turn it on or off at any time in Settings.</string>
-    <string name="backup_point_safe">Your recordings survive a lost or broken phone. Transcripts aren\'t backed up, but can be made again.</string>
+    <string name="backup_point_safe">Your recordings survive a lost or broken phone. In Settings you can choose to back up transcripts too, or only them.</string>
     <string name="backup_point_space">You can free space on the phone and still listen.</string>
     <string name="backup_point_private">The files are in your own account, and their names include the contact and number. Parley uses only the files it made.</string>
     <string name="connect_drive">Connect Google Drive</string>

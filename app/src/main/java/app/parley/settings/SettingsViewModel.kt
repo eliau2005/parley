@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.parley.AppGraph
 import app.parley.activity.ActivityState
 import app.parley.backup.BackupConnector
+import app.parley.core.BackupContent
 import app.parley.core.GeminiKeyCheck
 import app.parley.core.GeminiModels
 import app.parley.core.RecordingsFolder
@@ -69,6 +70,14 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     fun setMetered(allowed: Boolean) = changeBackup { it.copy(backupOnMeteredNetwork = allowed) }
+    fun setBackupContent(content: BackupContent) {
+        viewModelScope.launch {
+            graph.settings.update { it.copy(backupContent = content) }
+            // Does nothing while backup is off.
+            graph.backup.backUpNow()
+        }
+    }
+
     fun backUpNow() = graph.backup.backUpNow()
     suspend fun folderIntent(): Intent? = graph.backup.folderIntent()
 
