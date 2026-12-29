@@ -70,6 +70,10 @@ data class ActivityState(
         get() = if (backup.total == 0) 0
         else ((backup.done * 100 + backup.uploads.values.sum()) / backup.total).coerceIn(0, 100)
 
+    /** Transcripts are coming from Drive. */
+    val restoring: Boolean get() = backup.restore?.let { it.running && it.total > 0 } == true
+    val restorePercent: Int get() = backup.restore?.takeIf { it.total > 0 }?.let { it.done * 100 / it.total } ?: 0
+
     val backupWaitsForWifi: Boolean get() = network.online && network.metered && !backupOnMetered
 
     /**
@@ -78,7 +82,7 @@ data class ActivityState(
      */
     val backupWaits: Boolean
         get() = backsUpRecordings && backup.connected && notBackedUp > 0 && backupWaitsForWifi && problem == null &&
-            batch.current == null && !backup.running && model !is ModelState.Downloading
+            batch.current == null && !backup.running && !restoring && model !is ModelState.Downloading
 
     /** What the user has to fix, if anything. Being offline is not a problem to report: backup waits by itself. */
     val problem: BackupProblem?
@@ -102,7 +106,7 @@ data class ActivityState(
 
     /** False when idle: then the library shows no status at all. */
     val worthShowing: Boolean
-        get() = problem != null || batch.current != null || backup.running || model is ModelState.Downloading || needsModel || needsSpace || backupWaits
+        get() = problem != null || batch.current != null || backup.running || restoring || model is ModelState.Downloading || needsModel || needsSpace || backupWaits
 }
 
 class ActivityMonitor(

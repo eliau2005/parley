@@ -62,6 +62,11 @@ class SettingsTest {
         assertFalse("choosing does not turn backup on", settings.backupEnabled)
     }
 
+    @Test fun `restoring looks in Drive, and what it finds is queued`() {
+        SettingsViewModel(graph).restore()
+        assertEquals(1 to 1, graph.backup.reconciled to graph.transcription.queueings)
+    }
+
     @Test fun `closing Google's screen leaves everything as it was`() {
         val viewModel = SettingsViewModel(graph)
         viewModel.connector.onConsentResult(granted = false, data = null)

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import app.parley.languages.languageName
 import app.parley.fake.SampleData
+import app.parley.core.RestoreState
 import app.parley.core.Settings
 import app.parley.activity.ActivitySheet
 import app.parley.activity.ActivityViewModel
@@ -544,6 +545,14 @@ class ScreenshotTest(private val variant: Variant) {
         shoot("settings-backup-transcripts")
         compose.onNodeWithText(text(R.string.backup_content)).performClick()
         shoot("settings-backup-content")
+    }
+
+    @Test fun settingsRestored() {
+        graph.backup.state.update { it.copy(restore = RestoreState(done = 214, total = 214, restored = 211, damaged = 1, tooNew = 2, complete = true)) }
+        val viewModel = SettingsViewModel(graph)
+        val updates = UpdateViewModel(graph)
+        show { SettingsRoute(viewModel, updates, {}, {}, {}, {}) }
+        shoot("settings-restored")
     }
 
     @Test fun settingsBackupOff() {

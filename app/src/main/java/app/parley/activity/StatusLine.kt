@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -76,12 +77,13 @@ private val ActivityState.icon
     get() = when {
         problem != null -> Icons.Outlined.ErrorOutline
         batch.current != null || needsSpace -> Icons.Outlined.GraphicEq
+        restoring -> Icons.Outlined.CloudDownload
         backup.running || backupWaits -> Icons.Outlined.CloudUpload
         else -> Icons.Outlined.Download
     }
 
 private val ActivityState.working: Boolean
-    get() = problem == null && (batch.current != null || backup.running || model is ModelState.Downloading && !modelWaitsForWifi)
+    get() = problem == null && (batch.current != null || backup.running || restoring || model is ModelState.Downloading && !modelWaitsForWifi)
 
 /** Null when it cannot be said in one number. */
 private val ActivityState.percent: Int?
@@ -89,8 +91,9 @@ private val ActivityState.percent: Int?
         val job = batch.current
         return when {
             // One bar cannot stand for two things; the sentence has both.
-            job != null && backup.running -> null
+            job != null && (backup.running || restoring) -> null
             job != null -> (batch.finished * 100 + job.percent) / batch.total
+            restoring -> restorePercent
             backup.running -> backupPercent
             model is ModelState.Downloading -> model.percent
             else -> null
@@ -108,7 +111,9 @@ fun statusText(state: ActivityState): String {
             if (state.batch.total == 1) stringResource(R.string.status_transcribing_one)
             else stringResource(R.string.status_transcribing, state.batch.position, state.batch.total),
         )
-        if (state.backup.running) add(stringResource(R.string.status_backing_up, state.backupPercent))
+        // A backup run begins with it, and has nothing to say yet.
+        if (state.restoring) add(stringResource(R.string.status_restoring, state.restorePercent))
+        else if (state.backup.running) add(stringResource(R.string.status_backing_up, state.backupPercent))
         if (model is ModelState.Downloading) add(
             if (state.modelWaitsForWifi) stringResource(R.string.status_model_waiting)
             else stringResource(R.string.status_model, model.percent),

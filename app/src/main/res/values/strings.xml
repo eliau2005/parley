@@ -69,6 +69,7 @@
     <string name="status_transcribing">Transcribing call %1$d of %2$d</string>
     <string name="status_transcribing_one">Transcribing a call</string>
     <string name="status_backing_up">Backing up, %1$d%%</string>
+    <string name="status_restoring">Restoring from Drive, %1$d%%</string>
     <string name="status_model">Downloading the speech model, %1$d%%</string>
     <string name="status_backup_waits">Backup is waiting for unmetered Wi-Fi</string>
     <string name="status_needs_model">Download the speech model to read your calls</string>
@@ -181,6 +182,24 @@
     <string name="connecting">Connecting to Google</string>
     <string name="metered">Back up over mobile data</string>
     <string name="metered_detail">When off, backup waits for Wi-Fi. A phone hotspot counts as mobile data.</string>
+    <string name="restore_title">Restore from Drive</string>
+    <string name="restore_detail">Brings back recordings and transcripts that are in your Drive and not on this phone. Your corrections here are kept.</string>
+    <string name="restore_looking">Looking in Drive</string>
+    <string name="restoring">Restoring transcripts, %1$d of %2$d</string>
+    <string name="restore_unfinished">Not everything was restored. Tap to go on.</string>
+    <string name="restore_nothing">Everything that is in Drive is already here.</string>
+    <plurals name="restored">
+        <item quantity="one">1 transcript was restored.</item>
+        <item quantity="other">%1$d transcripts were restored.</item>
+    </plurals>
+    <plurals name="restore_damaged">
+        <item quantity="one">1 file in Drive can\'t be read. It was left as it is.</item>
+        <item quantity="other">%1$d files in Drive can\'t be read. They were left as they are.</item>
+    </plurals>
+    <plurals name="restore_too_new">
+        <item quantity="one">1 transcript needs a newer version of Parley. Update the app, then restore again.</item>
+        <item quantity="other">%1$d transcripts need a newer version of Parley. Update the app, then restore again.</item>
+    </plurals>
     <string name="open_folder">Open the backup folder</string>
     <string name="no_folder_yet">The folder is created with the first backup.</string>
     <string name="disconnect">Disconnect</string>
@@ -392,7 +411,7 @@
     <string name="i_am">I\'m %1$s</string>
     <string name="voices_unclear">Parley couldn\'t tell who is speaking in this call.</string>
     <string name="sides_not_certain">Who said what isn\'t always right.</string>
-    <string name="audio_missing_transcript_kept">Parley can\'t find the audio of this call. It may have been deleted, or be on a memory card that is not in the phone. The transcript is kept.</string>
+    <string name="audio_missing_transcript_kept">Parley can\'t find the audio of this call. It may have been deleted, be on a memory card that is not in the phone, or never have been backed up from another phone. The transcript is kept.</string>
     <string name="failure_quota">Today\'s free Gemini quota is used up. Try again tomorrow, or transcribe on this phone.</string>
     <string name="failure_key">Google didn\'t accept your Gemini key. Check it in Settings.</string>
     <string name="failure_model">Google doesn\'t offer the Gemini model you chose with your key. Choose another one in Settings.</string>

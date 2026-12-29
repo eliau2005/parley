@@ -61,6 +61,7 @@ import app.parley.R
 import app.parley.activity.ActivityState
 import app.parley.activity.BackupCount
 import app.parley.activity.ModelStatus
+import app.parley.activity.restoreText
 import app.parley.activity.sentence
 import app.parley.backup.ConnectState
 import app.parley.backup.attemptSentence
@@ -101,6 +102,7 @@ data class SettingsActions(
     val backUpNow: () -> Unit = {},
     val setMetered: (Boolean) -> Unit = {},
     val setBackupContent: (BackupContent) -> Unit = {},
+    val restore: () -> Unit = {},
     val openFolder: () -> Unit = {},
     val disconnect: () -> Unit = {},
     val freeUp: () -> Unit = {},
@@ -240,6 +242,10 @@ private fun Backup(state: SettingsUiState, connect: ConnectState, actions: Setti
             }
         }
         if (backup.connected) {
+            row {
+                SettingRow(stringResource(R.string.restore_title), restoreText(backup.restore), actions.restore, Icons.Outlined.CloudDownload,
+                    enabled = backup.restore?.running != true)
+            }
             row { SettingRow(stringResource(R.string.open_folder), onClick = actions.openFolder, icon = Icons.Outlined.FolderOpen) }
             row {
                 SettingRow(stringResource(R.string.disconnect), backup.accountEmail?.let(::isolate), { ask(Dialog.DISCONNECT) },
