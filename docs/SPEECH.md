@@ -12,11 +12,16 @@ for Gemini all read the list, and `CallLanguagesTest` checks every entry.
 |---|---|---|---|
 | English | Parakeet TDT 110M int8, NVIDIA (CC-BY-4.0) | `NEMO_TRANSDUCER` | 165 MB |
 | Hebrew | zipformer2-66m-streaming-he int8, Yakov Kolani, trained on ivrit.ai data (CC-BY-4.0) | `ZIPFORMER2_STREAMING` | 101 MB |
-| Both | | | 237 MB |
+| German | Parakeet Ultra int8, Moondream, from NVIDIA's Parakeet TDT 0.6B v3 (CC-BY-4.0) | `NEMO_TRANSDUCER` | 700 MB |
+| English and Hebrew | | | 237 MB |
+| English and German | Parakeet Ultra alone | | 700 MB |
+| All three | | | 772 MB |
+
+A model may hear a language that has a model of its own (`alsoHears`). Whoever chose both then gets only the one that hears both.
 
 `ZIPFORMER2_STREAMING` hears a call as it goes, in parts of up to five minutes, as described next. `NEMO_TRANSDUCER` gets speech
 cut at pauses of 0.3 s into stretches of at most 15 s. **It must never get a long recording at once:** on the phone 226 s took
-1.9 GB, 15 s about 330 MB.
+1.9 GB, 15 s about 330 MB. Parakeet Ultra is larger: about 1.35 GB at its peak on a laptop, with the same short stretches.
 
 ## Recognition (`research/zt.py`)
 Online transducer, `modelType=zipformer2`, `modified_beam_search` with 4 paths. Append 2 s of silence, `inputFinished`,
@@ -27,8 +32,8 @@ of single spoken digits ("4, 1, 3" -> "413"). Automatic gain did not help regula
 With one language its model is used directly. With more, every model hears the whole call, and each stretch of speech keeps the words
 of one of them: the one with the most points (`Evidence`, `chooseLanguages`). Points are for how sure the model was, where
 sherpa-onnx tells (not for offline models on Android), and for letters per second, letters in a foreign script and
-common words. Stretches under a second go with their neighbour. Languages that share a model are not told apart, as there is
-nothing to choose. The call menu can transcribe a call again in one language.
+common words. Stretches under a second go with their neighbour. Languages that are heard by one model are not told apart, as
+there is nothing to choose. The call menu can transcribe a call again in one language.
 
 The weights are a logistic regression, fitted on 261 public Hebrew and 290 English clips in telephone quality, with mistakes about
 Hebrew counting eight times. Word error rate in percent, on calls put together from other clips of the same public sources
@@ -45,7 +50,32 @@ Hebrew counting eight times. Word error rate in percent, on calls put together f
 So whoever speaks only English on the phone does better with only English chosen. The level that counts as speech was chosen on these
 calls, so expect a little less on others. The two kinds of speech differ too much to say which language is recognised better.
 
-Not measured: real calls, more than two languages, two languages in the same script, and battery. A word of one language inside a
+### German
+Compared on 240 clips (46 minutes) in telephone quality, in stretches as the app cuts them. Free speech is from the European
+Parliament (VoxPopuli, CC0), read speech from FLEURS. Word error rate in percent, and the most memory the
+process took on a laptop:
+
+| Model, int8 | Files | Free speech | Read | Memory |
+|---|---|---|---|---|
+| **Parakeet Ultra** | 672 MB | **9.7** | **6.4** | 1.36 GB |
+| Parakeet Redux, int4 | 388 MB | 10.0 | 11.5 | 0.74 GB |
+| Parakeet primeline, tuned for German | 671 MB | 10.6 | 8.1 | 1.37 GB |
+| FastConformer German, NVIDIA | 136 MB | 10.9 | 7.5 | 0.48 GB |
+| Parakeet TDT 0.6B v3, NVIDIA | 672 MB | 11.8 | 7.1 | 1.37 GB |
+
+Ultra was chosen for accuracy. FastConformer is the one to go to if its size, memory or speed turns out to be a problem. TinyASR was
+not measured, because sherpa-onnx 2.0.4 cannot run it. NVIDIA trained on other parts of VoxPopuli, so real calls will come out worse than
+this, for every model here.
+
+Ultra also hears English, and better than the English model, so it does both for those who chose both. Two models in the same
+script were measured first: German speech then lost 10 to 12 words in a hundred to the English model.
+Its weights against the Hebrew model were fitted on 237 clips of German and English and 83 of Hebrew. The whole table is in
+[LANGUAGES.md](LANGUAGES.md#5-what-the-pull-request-must-show): Hebrew calls lose about 1 in a hundred when German is chosen too, and German calls 0.5 to 1 beside Hebrew.
+
+Not measured for German: a phone (speed, memory, battery), real calls, dialects, and Austrian or Swiss speech.
+
+### Limits
+Not measured: real calls, two models for languages in the same script beyond the above, and battery. A word of one language inside a
 sentence of the other often comes out wrong. More in [ENGLISH.md](ENGLISH.md).
 
 ## Who is speaking

@@ -24,7 +24,7 @@ Another kind needs code in `SherpaRecognizer.kt` as well. Say so in the request 
 - **Address:** on Hugging Face at a full commit, `…/resolve/<40 characters>/…`, never `main`. The app refuses a file whose SHA-256 is
   not the one in the list, so a file that changes would stop everybody's downloads.
 - **Licence:** CC BY 4.0, Apache 2.0 or MIT. Not one that forbids commercial use, asks people to sign in, or is missing.
-- **Size:** everybody who chooses the language downloads it. English is 137 MB and Hebrew 72 MB, without the 28 MB for telling voices apart.
+- **Size:** everybody who chooses the language downloads it. English is 137 MB, Hebrew 72 MB and German 672 MB, without the 28 MB for telling voices apart.
 - **Several languages in one model** are fine: each gets an entry with the same `SpeechModelInfo` object, and it is downloaded once.
   Parley does not work out which of them is spoken, so the model has to do that by itself.
 
@@ -62,7 +62,9 @@ often each language went to the new model, also for clips it was not fitted on. 
 - `commonWords` are about 150 of the most common words, in lower case and without punctuation. They matter most for a language that
   shares its script with another.
 - `sure` works only for `ZIPFORMER2_STREAMING`. sherpa-onnx does not tell Android how sure an offline model is.
-- **Nobody has measured two languages in the same script yet.** If yours is the first, expect to find that something here is not enough.
+- **Two models in the same script are hard to tell apart.** English and German were measured: German calls got 10 to 12 more words in a
+  hundred wrong. If the new model also hears the other language at least as well, name it in `alsoHears` (`also_hears` in
+  `languages.py`), and whoever chose both gets only the new model. `weights.py` and `measure.py` take that into account.
 
 ### 4. Add the entry
 One entry in [`CallLanguages.kt`](../core/domain/src/main/java/app/parley/core/CallLanguages.kt), and nothing else. Setup, settings,
@@ -88,18 +90,22 @@ Title: `feat: transcribe calls in <language>`. In the text:
 There is no fixed limit for errors, because the recordings differ too much between languages. As a guide, these are the languages
 there are now, in percent of words, from these scripts:
 
-| Calls | Minutes | en | he | en + he |
-|---|---|---|---|---|
-| en, spontaneous | 4 | 25.2 | 91.9 | 28.9 |
-| en, read | 9 | 42.4 | 74.2 | 42.9 |
-| he, spontaneous | 11 | 99.9 | 28.6 | 28.9 |
-| he, read | 9 | 99.9 | 25.8 | 25.8 |
-| en + he, spontaneous | 15 | 71.9 | 47.7 | 26.2 |
-| en + he, read | 18 | 76.3 | 56.4 | 45.1 |
+| Calls | Minutes | en | he | de | en + he | en + de | he + de | en + he + de |
+|---|---|---|---|---|---|---|---|---|
+| en, spontaneous | 4 | 25.2 | 91.9 | 16.6 | 28.9 | 16.6 | 16.6 | 16.6 |
+| en, read | 9 | 42.4 | 74.2 | 38.7 | 42.9 | 38.7 | 38.2 | 38.2 |
+| he, spontaneous | 11 | 99.9 | 28.6 | 99.8 | 28.9 | 99.8 | 30.1 | 30.1 |
+| he, read | 9 | 99.9 | 25.8 | 99.9 | 25.8 | 99.9 | 26.7 | 26.7 |
+| de, spontaneous | 9 | 99.7 | 99.8 | 10.8 | 99.7 | 10.8 | 11.3 | 11.3 |
+| de, read | 11 | 100.1 | 99.4 | 6.1 | 99.9 | 6.1 | 7.0 | 7.0 |
+| en + he + de, spontaneous | 24 | 82.3 | 69.8 | 47.3 | 54.8 | 47.3 | 19.1 | 19.1 |
+| en + he + de, read | 29 | 82.5 | 71.5 | 52.4 | 62.6 | 52.4 | 32.1 | 32.1 |
+
+Calls that mix only English and Hebrew: 26.2 spontaneous and 45.1 read with both chosen.
 
 These clips are not the ones behind the table in [SPEECH.md](SPEECH.md#more-than-one-language), so the numbers differ a little. A few
 minutes of speech give a rough figure: do not read anything into a difference of one or two. English loses 4 in spontaneous calls
-when both are chosen. The weights lean towards Hebrew on purpose: see step 3.
+when Hebrew is chosen too, unless German is as well, whose model does English then. The weights lean towards Hebrew on purpose: see step 3.
 
 What decides is whether the result is useful to read and search, and that **calls in the other languages do not get worse** by more
 than about one word in a hundred when yours is chosen too.

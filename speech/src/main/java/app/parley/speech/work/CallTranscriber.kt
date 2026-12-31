@@ -1,7 +1,6 @@
 package app.parley.speech.work
 
 import app.parley.core.AudioAccess
-import app.parley.core.CallLanguages
 import app.parley.core.Engine
 import app.parley.core.ModelType
 import app.parley.core.Recording
@@ -148,7 +147,7 @@ internal class CallTranscriber(
         /** Only the phone's own recordings are content addresses; whatever else we were given is a copy from Drive. */
         private val fromDrive = !uri.startsWith("content:")
         /** One for each language, or fewer when languages share one. */
-        private val models = CallLanguages.models(languages)
+        private val models = this@CallTranscriber.engines.models(languages)
         private val separate = pcm.layout == Layout.SEPARATE
         private val rightEnergy = if (separate) pcm.right.energy(EchoMask.FRAME, alive) else FloatArray(0)
         private val leftEnergy = if (separate) pcm.left.energy(EchoMask.FRAME, alive) else FloatArray(0)

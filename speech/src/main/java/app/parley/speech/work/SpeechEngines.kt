@@ -17,6 +17,8 @@ internal interface SpeechEngines {
     suspend fun ready(languages: Set<String> = emptySet()): Boolean
     /** Quicker, and without a look inside the files. */
     val present: Boolean
+    /** The models to hear [languages] with, of those that the user's languages need. */
+    fun models(languages: Set<String>): List<SpeechModelInfo>
     /** For a model that hears a whole call. */
     fun streaming(model: SpeechModelInfo): SpeechRecognizer
     /** For a model that hears a stretch of speech at a time. */
@@ -32,7 +34,12 @@ internal class SherpaEngines(private val store: ModelStore) : SpeechEngines {
     private var embedder: SherpaEmbedder? = null
 
     override suspend fun ready(languages: Set<String>) = store.verify() &&
-        store.files.map { it.path }.containsAll(CallLanguages.models(languages).flatMap { it.files.all }.map { it.path })
+        store.files.map { it.path }.containsAll(models(languages).flatMap { it.files.all }.map { it.path })
+
+    override fun models(languages: Set<String>): List<SpeechModelInfo> {
+        val needed = store.files.map { it.path }
+        return CallLanguages.modelsAmong(languages) { it.files.encoder.path in needed }
+    }
 
     override val present get() = store.state.value == ModelState.Ready
 

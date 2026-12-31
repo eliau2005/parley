@@ -24,13 +24,7 @@ object CallLanguages {
                 },
                 evidence = Evidence(
                     script = listOf('a'..'z', 'A'..'Z'), rate = .18, common = 3.17, bias = -5.76,
-                    commonWords = (
-                        "the be to of and a in that have i it for not on with he as you do at this but his by from they we say her she or " +
-                            "an will my one all would there their what so up out if about who get which go me when make can like time no just " +
-                            "him know take into your good some could them see other than then now only come its over think also back after " +
-                            "use two how our work first well way even want because any these give day most us is are was were been has had " +
-                            "did does am im dont thats youre yeah yes okay ok oh um uh right really very here where why more got going gonna"
-                        ).split(' ').toSet(),
+                    commonWords = ENGLISH_WORDS,
                 ),
             ),
         ),
@@ -52,6 +46,29 @@ object CallLanguages {
                 evidence = Evidence(script = listOf('א'..'ת'), sure = 2.12, foreign = -3.54, rate = .15),
             ),
         ),
+        CallLanguage(
+            "de",
+            SpeechModelInfo(
+                // It knows 25 languages, but only German and English were measured: see docs/SPEECH.md.
+                id = "parakeet-tdt-0.6b-ultra", type = ModelType.NEMO_TRANSDUCER, folder = "parakeet-tdt-0.6b-ultra",
+                name = "Parakeet Ultra", author = "Moondream, from NVIDIA's Parakeet TDT 0.6B v3, converted by sherpa-onnx",
+                source = "https://huggingface.co/moondream/parakeet-ultra", licence = Licence.CC_BY_4,
+                // Better at it than the English model, which is a fifth of the size and stays for those who do not need German.
+                alsoHears = setOf("en"),
+                files = huggingFace("csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8", "4b0343cafa24552cee726dedd0c36d7aaf97d87d").run {
+                    TransducerFiles(
+                        encoder = file("encoder.int8.onnx", 653312951, "11c856ea0e80397aeff33bdb14ff80e7adf67d331da1797626a9c57b16aa1250"),
+                        decoder = file("decoder.int8.onnx", 11845274, "1fab98fe6c12aded87d2da66272cc9e148d0a0044ce3850a12fe56302ec4a922"),
+                        joiner = file("joiner.int8.onnx", 6355277, "8a71aaccfdba3d451775507a889afd2257d2e754463fd81095a8c8f290f924c2"),
+                        tokens = file("tokens.txt", 93939, "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"),
+                    )
+                },
+                evidence = Evidence(
+                    script = listOf('a'..'z', 'A'..'Z', 'ä'..'ä', 'ö'..'ö', 'ü'..'ü', 'Ä'..'Ä', 'Ö'..'Ö', 'Ü'..'Ü', 'ß'..'ß'),
+                    foreign = -2.46, rate = .14, common = 7.75, bias = -5.64, commonWords = ENGLISH_WORDS + GERMAN_WORDS,
+                ),
+            ),
+        ),
     )
 
     /** Tells voices apart. Needed whatever the language. The release tag really is spelled that way. */
@@ -65,11 +82,18 @@ object CallLanguages {
     /** In the order of [ALL]. A code that this version does not know is left out. */
     fun of(codes: Set<String>): List<CallLanguage> = ALL.filter { it.code in codes }
 
-    /** One for each model: languages may share one. */
-    fun models(codes: Set<String>): List<SpeechModelInfo> = of(codes).map { it.model }.distinctBy { it.id }
+    /** Those that hear [codes] together. Languages may share one, and one that hears another chosen language too makes that one's own unnecessary. */
+    fun models(codes: Set<String>): List<SpeechModelInfo> = of(codes).map { it.model }.let { own -> modelsAmong(codes) { it in own } }
+
+    /** The same for a part of the user's languages, when only the models that are [here] can be used. */
+    fun modelsAmong(codes: Set<String>, here: (SpeechModelInfo) -> Boolean): List<SpeechModelInfo> =
+        of(codes).map { language -> ALL.map { it.model }.firstOrNull { language.code in it.alsoHears && here(it) } ?: language.model }.distinctBy { it.id }
 
     /** Everything that has to be on the phone. */
     fun files(codes: Set<String>): List<ModelFile> = models(codes).flatMap { it.files.all } + VOICES
+
+    /** Everything that may be on the phone, whatever was chosen. */
+    val everyFile: List<ModelFile> get() = ALL.map { it.model }.distinctBy { it.id }.flatMap { it.files.all } + VOICES
 
     fun bytes(codes: Set<String>): Long = files(codes).sumOf { it.bytes }
 }
@@ -92,10 +116,13 @@ class TransducerFiles(val encoder: ModelFile, val decoder: ModelFile, val joiner
     val all get() = listOf(encoder, decoder, joiner, tokens)
 }
 
-/** [id] is written into transcripts, so it never changes. [name] and [author] are the credit. */
+/**
+ * [id] is written into transcripts, so it never changes. [name] and [author] are the credit. [alsoHears]: codes of languages that have a
+ * model of their own, but which this one writes at least as well. Whoever chose both needs only this one.
+ */
 class SpeechModelInfo(
     val id: String, val type: ModelType, folder: String, val name: String, val author: String, val source: String, val licence: Licence,
-    files: TransducerFiles, val evidence: Evidence,
+    files: TransducerFiles, val evidence: Evidence, val alsoHears: Set<String> = emptySet(),
 ) {
     val files = if (folder.isEmpty()) files else {
         fun ModelFile.inFolder() = ModelFile("$folder/$path", url, bytes, sha256)
@@ -136,3 +163,22 @@ private class Repository(private val base: String) {
 /** Always a [revision], never a branch: what was measured is what everybody gets. */
 private fun huggingFace(repository: String, revision: String, folder: String = "") =
     Repository("https://huggingface.co/$repository/resolve/$revision/$folder")
+
+private val ENGLISH_WORDS = (
+    "the be to of and a in that have i it for not on with he as you do at this but his by from they we say her she or an will my " +
+        "one all would there their what so up out if about who get which go me when make can like time no just him know take into " +
+        "your good some could them see other than then now only come its over think also back after use two how our work first well " +
+        "way even want because any these give day most us is are was were been has had did does am im dont thats youre yeah yes okay " +
+        "ok oh um uh right really very here where why more got going gonna"
+    ).split(' ').toSet()
+
+/** Without those that are English words too, such as "was" and "in". */
+private val GERMAN_WORDS = (
+    "ich sie das ist du nicht die und es der wir zu er ein ja mir mit wie den mich auf dass aber eine haben hier war wenn für ihr " +
+        "sind von dich dir noch da nein nur einen uns kann dem auch als hab schon ihn habe um doch aus mal jetzt wo sein muss einem " +
+        "nach oder mehr wird bei wer alles nichts werden sehr warum immer etwas dann im wollen können einer denn vor weil machen gibt " +
+        "okay zum weiß wieder diese soll dein mein würde ihnen über zeit meine heute keine danke wirklich morgen genau vielleicht des " +
+        "sich hatte wurde durch unter bis kein ganz viel dieser deine damit hallo tschüss bitte müssen halt eigentlich eben natürlich " +
+        "zur vom sagen gesagt gemacht waren wäre möchte machst hast bist gehen geht kommt ihre ihrer seine seiner eines beim wurden " +
+        "konnte viele andere anderen jahre jahr zwischen während dieses einige könnte sondern"
+    ).split(' ').toSet()

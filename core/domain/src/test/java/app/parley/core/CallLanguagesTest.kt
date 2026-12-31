@@ -54,6 +54,20 @@ class CallLanguagesTest {
         assertEquals(100_598_125L, CallLanguages.bytes(setOf("he")))
     }
 
+    @Test fun `a model that hears another chosen language too is enough for both`() {
+        fun ids(vararg codes: String) = CallLanguages.models(codes.toSet()).map { it.id }
+        assertEquals(listOf("parakeet-tdt-110m-en"), ids("en"))
+        assertEquals(listOf("parakeet-tdt-0.6b-ultra"), ids("en", "de"))
+        assertEquals(setOf("parakeet-tdt-0.6b-ultra", "zipformer2-66m-streaming-he"), ids("en", "de", "he").toSet())
+        val english = CallLanguages.of(setOf("en")).single().model
+        val german = CallLanguages.of(setOf("de")).single().model
+        assertEquals("a call in English, with German chosen too", listOf(german), CallLanguages.modelsAmong(setOf("en")) { it == german })
+        assertEquals(listOf(english), CallLanguages.modelsAmong(setOf("en")) { it == english })
+        assertTrue("it can still be deleted", CallLanguages.everyFile.map { it.path }.containsAll(english.files.all.map { it.path }))
+        val known = CallLanguages.ALL.map { it.code }
+        for (model in models) assertTrue(model.id, known.containsAll(model.alsoHears))
+    }
+
     @Test fun `everybody gets credit`() {
         for (model in models) {
             assertTrue(model.id, model.name.isNotBlank() && model.author.isNotBlank())
@@ -73,6 +87,9 @@ class CallLanguagesTest {
     @Test fun `sums are over what is needed, and no more`() {
         assertEquals(164_771_586L, CallLanguages.bytes(setOf("en")))
         assertEquals(237_088_546L, CallLanguages.bytes(setOf("he", "en")))
+        assertEquals(699_888_606L, CallLanguages.bytes(setOf("de")))
+        assertEquals("one model for both", 699_888_606L, CallLanguages.bytes(setOf("de", "en")))
+        assertEquals(772_205_566L, CallLanguages.bytes(setOf("de", "en", "he")))
         assertEquals("one from a later version", CallLanguages.bytes(setOf("he")), CallLanguages.bytes(setOf("he", "xx")))
     }
 }

@@ -73,6 +73,15 @@ class LanguagesTest {
         assertEquals(text(hebrew) + " " + english + " " + text(said), text(chosen))
     }
 
+    @Test fun germanAndHebrewAreToldApart() {
+        val german = "ja das ist gut dann sehen wir uns"
+        val chosen = chooseLanguages(
+            listOf(heard("de", words(0, "Shalom mashlom haym") + words(4, german) + words(8, english)), heard("he", hebrew + words(4, "יא דס איז", -1.8f) + words(8, "סווטה יו", -1.8f))),
+            listOf(0f..3f, 4f..7f, 8f..11f),
+        )
+        assertEquals("its model hears English too", text(hebrew) + " " + german + " " + english, text(chosen))
+    }
+
     private fun tones(seconds: Int, vararg spoken: ClosedFloatingPointRange<Double>, level: Double = .2) = FloatArray(seconds * 16_000).also { out ->
         val tone = tone(400.0, 16_000, seconds.toDouble(), level)
         for (s in spoken) for (i in (s.start * 16_000).toInt() until (s.endInclusive * 16_000).toInt()) out[i] = tone[i]

@@ -112,7 +112,10 @@ fun LanguagesDialog(chosen: Set<String>, ready: Boolean, onSave: (Set<String>) -
                 val had = CallLanguages.files(chosen).map { it.path }
                 val needs = CallLanguages.files(selected)
                 val more = needs.filter { it.path !in had }.sumOf { it.bytes }
-                val gone = CallLanguages.of(chosen).filter { language -> needs.none { it.path == language.model.files.encoder.path } }
+                // A language that stays may move to another model, which is not worth a word.
+                val gone = CallLanguages.of(chosen - selected).filter { language ->
+                    language.model.files.encoder.path.let { path -> path in had && needs.none { it.path == path } }
+                }
                 if (selected.isNotEmpty() && more > 0) Text(stringResource(
                     R.string.languages_download, formats.size(if (ready) more else CallLanguages.bytes(selected))))
                 if (selected.isNotEmpty() && gone.isNotEmpty()) Text(stringResource(

@@ -69,6 +69,14 @@ def knesset(count):
         return [(f.read_bytes(), r["text"]) for f, r in zip(files, rows)]
 
 
+def voxpopuli_de(count):
+    """German speeches and answers in the European Parliament (CC0). Mostly free speech, but to an audience and not on the phone."""
+    rows = pq.read_table(download(DATA + "facebook/voxpopuli/resolve/main/de/test-00000-of-00001.parquet", WORK / "raw" / "voxpopuli-de.parquet"),
+                         columns=["audio", "normalized_text"]).to_pylist()
+    rows = [r for r in rows if len(r["normalized_text"].split()) >= 6 and usable(r["normalized_text"])]
+    return [(r["audio"]["bytes"], r["normalized_text"]) for r in random.sample(rows, count)]
+
+
 def like_a_call(sound, to):
     """300-3400 Hz at 8 kHz through a speech codec at 16 kbit/s, then the 16 kHz that the models take."""
     to.parent.mkdir(parents=True, exist_ok=True)

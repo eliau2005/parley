@@ -2,7 +2,7 @@
 
 An Android app for reading, searching and keeping your recorded calls.
 
-- **Transcribes calls on the phone** in the languages you choose, today Hebrew, English or both, and shows who said what. No server,
+- **Transcribes calls on the phone** in the languages you choose, today Hebrew, English and German, and shows who said what. No server,
   no account.
 - **Search** names, numbers and everything that was said. Tap a line to hear it.
 - **Backs up to your own Google Drive**, if you want: recordings, transcripts or both. It can then free space on the phone: a call
@@ -81,7 +81,8 @@ Drive backup works only in a build that Google knows by its signature. For your 
 
 ## Credits
 English speech recognition: [Parakeet TDT 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m) by NVIDIA,
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hebrew speech recognition: [zipformer2-66m-streaming-he](https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he) by
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). German speech recognition, and English for those who chose both: [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) by
+Moondream, made from NVIDIA’s Parakeet TDT 0.6B v3, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hebrew speech recognition: [zipformer2-66m-streaming-he](https://huggingface.co/ivrit-ai/zipformer2-66m-streaming-he) by
 Yakov Kolani, trained on ivrit.ai data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Telling voices apart:
 3D-Speaker CAM++. Running them on the phone: sherpa-onnx. See [third-party notices](THIRD_PARTY_NOTICES.md).
 
