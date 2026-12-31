@@ -64,6 +64,8 @@ a:hover { text-decoration-thickness: 2px; }
 .button { display: inline-flex; align-items: center; gap: .75rem; min-height: 3.75rem; padding: .75rem 1.75rem; border-radius: 1.25rem; background: var(--me); color: var(--button-text); font: 700 1.25rem/1.2 Rubik, system-ui, sans-serif; text-decoration: none; transition: border-radius .2s; }
 .button:hover, .button:active { border-radius: 2rem; }
 .button svg { width: 1.5rem; height: 1.5rem; fill: currentColor; }
+.buttons { display: flex; flex-wrap: wrap; gap: .75rem; }
+.button.other-way { background: none; color: var(--me); box-shadow: inset 0 0 0 2px currentColor; }
 .about { margin-top: .75rem; color: var(--soft); }
 .source { max-width: 33rem; margin-top: 1.75rem; padding-inline-start: 1rem; border-inline-start: 4px solid var(--other); }
 
@@ -209,6 +211,7 @@ a:hover { text-decoration-thickness: 2px; }
 .install :focus-visible { outline-color: currentColor; }
 .install .three p, .install .about { color: var(--band-soft); }
 .install .button { background: var(--band-text); color: var(--band); }
+.install .button.other-way { background: none; color: var(--band-text); }
 .install .shape { color: #5F174A; }
 .install .shape > svg { fill: #F6DFEB; }
 .install .three li:nth-child(2) .shape { color: #334C10; }

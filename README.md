@@ -26,13 +26,15 @@ or by the recorder built into [Samsung](docs/RECORDERS.md#samsung) and [vivo](do
 The calls in these pictures are invented.
 
 [Website](https://eliau2005.github.io/parley/) · [Privacy policy](https://eliau2005.github.io/parley/privacy/) ·
-[Releases](https://github.com/eliau2005/parley/releases)
+[F-Droid](https://f-droid.org/packages/app.parley/) · [Releases](https://github.com/eliau2005/parley/releases)
 
 ## Install
+From [F-Droid](https://f-droid.org/packages/app.parley/), which also brings the updates, a few days after they are released here. Or from GitHub:
+
 1. Download `parley-….apk` from the [latest release](https://github.com/eliau2005/parley/releases/latest) on the phone.
 2. Open it and allow the browser or file app to install it when Android asks.
 
-Parley then looks for a newer release when it opens and once a day (this can be turned off), shows it in the library, and installs one only after you tap and Android
+Installed from GitHub, Parley looks for a newer release when it opens and once a day (this can be turned off), shows it in the library, and installs one only after you tap and Android
 asks you. New versions are also announced in the [Telegram channel](https://t.me/ParleyAndroid). Your calls, transcripts and settings stay.
 
 To check a download: `gh attestation verify parley-0.1.0.apk --repo eliau2005/parley` proves that it was built from this
