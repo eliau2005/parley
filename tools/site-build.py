@@ -189,6 +189,7 @@ def self_test():
                 page = (out / home).read_text(encoding="utf-8")
                 assert page.count(apk) == (2 if state == "release" else 0), (state, home)
                 assert page.count(releases) == (2 if state == "failure" else 0), (state, home)
+                assert page.count("https://f-droid.org/packages/app.parley/") == (0 if state == "soon" else 2), (state, home)
                 assert ("<ol" in page) == (state != "soon"), (state, home)
                 assert ("1.2k" in page) == (state == "release"), (state, home)
         words = [json.loads(re.search(r'id="demo-words">(.*?)</script>', (SITE / home).read_text(encoding="utf-8"), re.S)[1])
