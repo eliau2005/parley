@@ -27,7 +27,7 @@ android {
     }
     androidResources {
         generateLocaleConfig = true
-        localeFilters += listOf("en", "iw")
+        localeFilters += listOf("en", "iw", "de")
     }
     signingConfigs {
         if (keystore.isNotEmpty()) create("release") {

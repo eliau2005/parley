@@ -15,5 +15,5 @@ Open an issue before a large change, so that no work is wasted.
 and screenshots. Use invented ones, such as Dana, 052-1234567 and `me@example.com`. `tools/check-public.sh` finds common
 slips.
 
-Text on screen is in every language the app has (`values/` is English, `values-iw/` Hebrew), never only in one. If you do not know
+Text on screen is in every language the app has (`values/` is English, `values-iw/` Hebrew, `values-de/` German), never only in one. If you do not know
 one of them, say so in the pull request.
