@@ -102,7 +102,7 @@ interface WordRepository {
 
 data class Occurrences(val places: Int, val calls: Int)
 
-enum class AppLanguage(val tag: String?) { SYSTEM(null), ENGLISH("en"), HEBREW("iw") }
+enum class AppLanguage(val tag: String?) { SYSTEM(null), ENGLISH("en"), HEBREW("iw"), GERMAN("de") }
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 /** What the backup to Drive puts there. */
 enum class BackupContent(val recordings: Boolean, val transcripts: Boolean) {

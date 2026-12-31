@@ -11,7 +11,7 @@ An Android app for reading, searching and keeping your recorded calls.
   library, with your corrections and who said what.
 - **Exports transcripts as JSON files**, if you want, to a folder on the phone where [other apps can use
   them](docs/TRANSCRIPT-FILES.md).
-- The app itself is in English and Hebrew. Android 13 or later, 64-bit ARM.
+- The app itself is in English, Hebrew and German. Android 13 or later, 64-bit ARM.
 
 **Parley does not record calls.** It reads the recordings that JemRec makes in `Recordings/JemRec`,
 and those in other folders that you add in Settings, made by JemRec, by [Call Recorder - SKVALEX](docs/RECORDERS.md#skvalex)

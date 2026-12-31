@@ -93,7 +93,6 @@ import app.parley.settings.WordsViewModel
 import app.parley.ui.theme.ParleyTheme
 import app.parley.updates.UpdateViewModel
 import java.io.File
-import java.util.Locale
 import java.time.Instant
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
@@ -451,7 +450,7 @@ class ScreenshotTest(private val variant: Variant) {
         shoot("settings-transcription")
         // With large text the row is partly under the title, where a tap would miss it.
         compose.onNodeWithText(text(R.string.call_languages)).performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithText(languageName(if (hebrew) "en" else "he", Locale.forLanguageTag(if (hebrew) "he" else "en"))).performScrollTo().performClick()
+        compose.onNodeWithText(languageName(if (hebrew) "en" else "he", RuntimeEnvironment.getApplication().resources.configuration.locales[0])).performScrollTo().performClick()
         shoot("settings-call-languages")
     }
 
@@ -642,6 +641,8 @@ class ScreenshotTest(private val variant: Variant) {
             Variant("iw-light", "+iw-notnight"), Variant("iw-dark", "+iw-night"),
             Variant("iw-dynamic", "+iw-notnight", dynamic = true), Variant("en-dynamic-dark", "+en-night", dynamic = true),
             Variant("iw-large-text", "+iw-notnight", fontScale = 2f),
+            // Its words are the longest.
+            Variant("de-light", "+de-notnight"), Variant("de-large-text", "+de-notnight", fontScale = 2f),
         )
     }
 }

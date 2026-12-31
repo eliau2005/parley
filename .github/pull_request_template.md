@@ -7,4 +7,4 @@
 
 
 - [ ] No real recordings, names, numbers or addresses, also not in tests and screenshots
-- [ ] New text on screen is in English and Hebrew
+- [ ] New text on screen is in English, Hebrew and German
