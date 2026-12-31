@@ -106,8 +106,7 @@ internal class SpeechController(
             // Nothing chosen is no reason to delete anything.
             if (languages.isNotEmpty()) {
                 val needed = CallLanguages.files(languages)
-                val known = CallLanguages.files(CallLanguages.ALL.map { it.code }.toSet())
-                modelStore.choose(needed, unwanted = known.filter { file -> needed.none { it.path == file.path } })
+                modelStore.choose(needed, unwanted = CallLanguages.everyFile.filter { file -> needed.none { it.path == file.path } })
             }
         }
         reschedule()

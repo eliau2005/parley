@@ -8,7 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import soundfile as sf
 
-from languages import LANGUAGES, MODELS
+from languages import LANGUAGES, MODELS, model_of, models_for
 from measure import model
 from prepare import WORK
 from speech import features, points
@@ -19,11 +19,11 @@ CARE = 8
 
 
 def hear(job):
-    clip, names = job
+    clip, names, codes = job
     sound, rate = sf.read(WORK / clip["file"], dtype="float32")
     seconds = len(sound) / rate
     heard = {name: model(name).hear(sound, [(0, min(seconds, 15.))]) for name in names}
-    return LANGUAGES[clip["language"]]["model"], {
+    return model_of(clip["language"], codes), {
         name: (features(w, MODELS[name], seconds), points(w, MODELS[name], seconds)) if w else None for name, w in heard.items()}
 
 
@@ -32,11 +32,11 @@ def main():
     parser.add_argument("codes", nargs="+")
     parser.add_argument("--fit", required=True, help="the language whose model gets new weights")
     options = parser.parse_args()
-    names = sorted({LANGUAGES[c]["model"] for c in options.codes})
+    names = sorted(models_for(options.codes))
     new = LANGUAGES[options.fit]["model"]
     clips = [c for c in json.loads((WORK / "clips.json").read_text(encoding="utf8")) if c["language"] in options.codes]
     with ProcessPoolExecutor(6) as pool:
-        heard = list(pool.map(hear, [(c, names) for c in clips]))
+        heard = list(pool.map(hear, [(c, names, options.codes) for c in clips]))
 
     # Where one side heard nothing, there is nothing to weigh.
     rows = [(c["use"], c["language"], right == new, found[new][0], max(found[n][1] for n in names if n != new and found[n]))

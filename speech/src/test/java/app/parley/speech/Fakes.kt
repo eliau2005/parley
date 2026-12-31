@@ -2,6 +2,7 @@ package app.parley.speech
 
 import app.parley.core.AudioAccess
 import app.parley.core.CallApp
+import app.parley.core.CallLanguages
 import app.parley.core.Direction
 import app.parley.core.Engine
 import app.parley.core.LibraryFilter
@@ -145,6 +146,7 @@ internal class FakeEngines(
     var releases = 0
     override suspend fun ready(languages: Set<String>) = ready && this.languages.containsAll(languages)
     override val present get() = ready
+    override fun models(languages: Set<String>) = CallLanguages.models(languages)
     override fun streaming(model: SpeechModelInfo) = recognizer ?: error("no recogniser")
     override fun stretches(model: SpeechModelInfo) = stretches ?: error("no recogniser of stretches")
     override fun embedder() = embedder ?: error("no embedder")

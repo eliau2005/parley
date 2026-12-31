@@ -1,6 +1,6 @@
 # Can Parley transcribe English, and calls that mix both languages?
 
-Measured 2026-12-25, before Parley had English. It has since been built, with both languages as equals and another way to choose between
+Measured 2026-12-25, before Parley had English or German. It has since been built, with both languages as equals and another way to choose between
 them: [SPEECH.md](SPEECH.md#more-than-one-language).
 
 **Recommendation: two models.** Keep today's Hebrew model as it is and offer NVIDIA Parakeet TDT 110M as an optional English

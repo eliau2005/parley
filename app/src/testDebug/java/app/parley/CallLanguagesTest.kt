@@ -90,6 +90,8 @@ class CallLanguagesTest {
 
     @Test fun `setting up for Hebrew`() = setUp("Hebrew")
     @Test fun `setting up for English`() = setUp("English")
+    @Test fun `setting up for German`() = setUp("German")
+
     @Test fun `setting up for both`() = setUp("Hebrew", "English")
 
     @Test fun `a change says what it downloads and deletes, and does it only when saved`() {
@@ -111,6 +113,20 @@ class CallLanguagesTest {
         tap(text(R.string.save))
         assertEquals(setOf("en"), graph.settings.settings.value.callLanguages)
         assertEquals(1, graph.transcription.languageChanges)
+    }
+
+    @Test fun `German with English is one model, and English is not said to go`() {
+        val graph = graph("en")
+        val viewModel = SettingsViewModel(graph)
+        val updates = UpdateViewModel(graph)
+        show(graph) { SettingsRoute(viewModel, updates, {}, {}, {}, {}) }
+        compose.onNodeWithText(text(R.string.call_languages)).performScrollTo()
+        tap(text(R.string.call_languages))
+        compose.onNodeWithText("German").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(shown("672 MB"))
+        assertFalse(shown(text(R.string.languages_delete, "English")))
+        assertFalse("nothing to choose between", shown(text(R.string.several_languages)))
     }
 
     @Test fun `a call can be transcribed in one language, where there are more`() {

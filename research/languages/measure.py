@@ -10,7 +10,7 @@ from itertools import combinations
 import numpy as np
 import soundfile as sf
 
-from languages import LANGUAGES, MODELS
+from languages import LANGUAGES, MODELS, models_for
 from prepare import WORK
 from speech import RATE, Model, choose_languages, speech_stretches
 
@@ -82,13 +82,13 @@ def measure(job):
     call, choices = job
     sound = np.concatenate([part for clip in call for part in (sf.read(WORK / clip["file"], dtype="float32")[0], PAUSE)])
     stretches = speech_stretches(sound)
-    names = sorted({LANGUAGES[code]["model"] for choice in choices for code in choice})
+    names = sorted({name for choice in choices for name in models_for(choice)})
     heard = {name: model(name).hear(sound, stretches) for name in names}
     said = " ".join(clip["text"] for clip in call)
     out = []
     for choice in choices:
         # Languages may share a model, and then there is nothing to choose between them.
-        used = list(dict.fromkeys(LANGUAGES[code]["model"] for code in choice))
+        used = models_for(choice)
         kept = choose_languages([heard[n] for n in used], [MODELS[n] for n in used], [model(n).lag for n in used], stretches)
         out.append((choice, *errors(said, " ".join(w.text for w in kept))))
     return out

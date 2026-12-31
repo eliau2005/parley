@@ -32,6 +32,7 @@ import app.parley.speech.voice.VoiceBook
 import app.parley.speech.work.ModelDownloadWorker
 import app.parley.speech.work.RequestQueue
 import app.parley.speech.work.ScratchStore
+import app.parley.speech.work.SherpaEngines
 import app.parley.speech.work.SpeechWork
 import app.parley.speech.work.TranscriptionRunner
 import app.parley.speech.work.requestsWork
@@ -332,5 +333,28 @@ class ControllerTest {
         settings.update { it.copy(callLanguages = emptySet()) }
         controller.languagesChanged()
         assertEquals("settings that cannot be read delete nothing", 5, onPhone())
+    }
+
+    @Test fun germanTakesOverEnglishAndGivesItBack() = runBlocking {
+        put("en")
+        val module = SpeechModule(app, library, library.asTranscripts, settings, FakeAudio(), scope)
+        val controller = module.controller
+        settings.update { it.copy(callLanguages = setOf("en", "de")) }
+        controller.languagesChanged()
+        assertEquals(ModelState.Missing, controller.models.value)
+        assertEquals("only the voices are left", 1, onPhone())
+        put("de")
+        settings.update { it.copy(callLanguages = setOf("en")) }
+        controller.languagesChanged()
+        assertEquals("English needs its own model again", ModelState.Missing, controller.models.value)
+        assertEquals(1, onPhone())
+    }
+
+    @Test fun aCallInEnglishUsesTheModelThatIsHere() = runBlocking {
+        val german = CallLanguages.models(setOf("de"))
+        val store = ModelStore(File(app.noBackupFilesDir, "engines"), OkHttpClient(), CallLanguages.files(setOf("en", "de", "he")))
+        assertEquals(german, SherpaEngines(store).models(setOf("en")))
+        val small = ModelStore(File(app.noBackupFilesDir, "engines"), OkHttpClient(), CallLanguages.files(setOf("en", "he")))
+        assertEquals(CallLanguages.models(setOf("en")), SherpaEngines(small).models(setOf("en")))
     }
 }
